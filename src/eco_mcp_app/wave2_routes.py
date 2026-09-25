@@ -165,8 +165,10 @@ def register_wave2_routes(registry: DualRouteRegistry, invoke: ToolInvoker) -> N
         name="get_species",
         title="Eco - species profile",
         description=(
-            "Show real-world taxonomy and imagery plus live in-server population history "
-            "for one Eco species."
+            "Profile one animal or plant species, such as elk, salmon, or cedar: its "
+            "real-world taxonomy and imagery, plus its population on this server over "
+            "time. Answers 'is the elk population falling'. For the whole world's biomes and "
+            "every species at once use get_region."
         ),
         rest_path=WAVE2_PATHS["get_species"],
         input_model=SpeciesInput,
@@ -177,8 +179,10 @@ def register_wave2_routes(registry: DualRouteRegistry, invoke: ToolInvoker) -> N
         name="explain_item",
         title="Eco - explain item",
         description=(
-            "Look up an Eco item on Wikidata and Wikipedia and return its image, short "
-            "description, and category-specific facts."
+            "Explain what an Eco item is in real life: looks it up on Wikidata and "
+            "Wikipedia and returns its image, a short description, and category-specific "
+            "facts. Answers 'what is basalt in the real world'. For how to make it in game "
+            "use get_recipes, and for an animal or plant use get_species."
         ),
         rest_path=WAVE2_PATHS["explain_item"],
         input_model=ExplainItemInput,
@@ -189,8 +193,11 @@ def register_wave2_routes(registry: DualRouteRegistry, invoke: ToolInvoker) -> N
         name="get_crafting_atlas",
         title="Eco - crafting activity atlas",
         description=(
-            "Reconstruct bounded crafting, harvesting, and mining activity from Eco's "
-            "action exporter. Requires the server-side admin API key."
+            "Show who has been producing the most and what: the busiest players by "
+            "crafting, harvesting, hunting, tree chopping, and mining actions, the most "
+            "crafted and gathered items, and the busiest crafting stations. Answers 'who is "
+            "the busiest miner' and 'what gets crafted most'. Requires the "
+            "server-side admin API key."
         ),
         rest_path=WAVE2_PATHS["get_crafting_atlas"],
         input_model=BoundedServerInput,
@@ -201,8 +208,11 @@ def register_wave2_routes(registry: DualRouteRegistry, invoke: ToolInvoker) -> N
         name="get_trades",
         title="Eco - trades ledger",
         description=(
-            "Return the detailed Eco trade ledger and its buyer, seller, currency, item, "
-            "and price-history aggregates. Requires the server-side admin API key."
+            "List individual past trades: who bought what from whom, at which store, for "
+            "how much, and when, plus top buyers and sellers per currency. Answers 'list "
+            "today's copper ore trades' and 'who bought my iron'. For where "
+            "to buy or sell an item now use find_trade, and for price trends get_market. "
+            "Requires the server-side admin API key."
         ),
         rest_path=WAVE2_PATHS["get_trades"],
         input_model=BoundedServerInput,
@@ -225,8 +235,9 @@ def register_wave2_routes(registry: DualRouteRegistry, invoke: ToolInvoker) -> N
         name="get_region",
         title="Eco - biodiversity and ecoregion match",
         description=(
-            "Classify the world's biome composition against WWF ecoregions and report "
-            "per-species population drift."
+            "Show what biomes the world is made of, which real-world WWF ecoregion it "
+            "most resembles, and how every species' population is drifting. Answers "
+            "'how much of the world is desert or forest'. For one species use get_species."
         ),
         rest_path=WAVE2_PATHS["get_region"],
         input_model=ServerInput,

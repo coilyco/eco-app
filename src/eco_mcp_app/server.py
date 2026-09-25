@@ -2058,12 +2058,13 @@ def build_server(route_registry: DualRouteRegistry | None = None) -> Server:
                 name="trade_watchers",
                 title="Eco — trade watchers",
                 description=(
-                    "Host-agnostic trade watchers — the website-and-MCP answer to "
-                    "DiscordLink's WatchTradeFeed / WatchTradeDisplay / "
-                    "UnwatchTradeFeed / ListTradeWatchers, with no Discord "
-                    "dependency. Watch an item, a store, a trader, or a price "
-                    "threshold (e.g. 'iron ingot under 2.5'), then evaluate against "
-                    "the trades the server already exports. `evaluate` returns both "
+                    "Set up and check trade alerts: watch an item, a store, a "
+                    "trader, or a price threshold (e.g. 'iron ingot under 2.5' or "
+                    "'tell me when clay drops under 3'), then check which trades "
+                    "match. Watchers are stored and matched when `evaluate` runs, "
+                    "they send no notification on their own. This replaces "
+                    "DiscordLink's WatchTradeFeed family with no Discord "
+                    "dependency. `evaluate` returns both "
                     "the feed (matching trades new since the watcher last checked) "
                     "and the display (the current matching state). Watchers persist "
                     "in SQLite and survive restarts; they also show on the SPA "
