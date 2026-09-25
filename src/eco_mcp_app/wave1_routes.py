@@ -105,12 +105,15 @@ def register_wave1_routes(registry: DualRouteRegistry, invoke: ToolInvoker) -> N
         name="get_currency",
         title="Eco - currency and money supply",
         description=(
-            "Show the currencies on this server: which exist and who founded them, "
-            "which are minted or backed and by how much, trade activity per "
-            "currency, total money supply, and who holds the most of a currency. "
-            "Currency names are invented by players, so an unfamiliar capitalized "
-            "name in a money question is usually a currency. Pass currency to get "
-            "one currency's top holders. Questions about exchanging or converting "
+            "Show the currencies on this server and who holds them. Currency names "
+            "are invented by players and can be any word, so 'who holds the most "
+            "X' or 'who is richest in X', where X is not an item, animal, or "
+            "reputation, is a currency question and belongs here. Reputation is "
+            "get_social's. Covers which "
+            "currencies exist and who founded them, which are minted or backed and "
+            "by how much, trade activity per currency, total money supply, and each "
+            "currency's top holders. Pass currency to get one currency's holders. Questions about "
+            "exchanging or converting "
             "one currency into another start here, with which currencies are "
             "backed and actively traded. For stores pricing in one currency use "
             "find_trade with its currency filter. "
