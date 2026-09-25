@@ -157,7 +157,8 @@ def register_wave3_routes(registry: DualRouteRegistry, invoke: ToolInvoker) -> N
             "Look up how to make things in Eco: each recipe's ingredients, products, "
             "required skill, crafting station, and craft time. Answers 'what do I need to "
             "make X' and 'what can I make at a sawmill'. Filter by product, skill, or "
-            "station. For what making it costs in currency use price_recipe. Summary-first, "
+            "station. Each recipe lists its inputs, so the graph also shows what an item is "
+            "used in. For what making it costs in currency use price_recipe. Summary-first, "
             "the full graph is ~1,450 recipes, so pass a filter or raise `limit`. The "
             "payload names its source "
             "and whether it is the running server's modded graph or the vanilla seed."
@@ -188,8 +189,9 @@ def register_wave3_routes(registry: DualRouteRegistry, invoke: ToolInvoker) -> N
         title="Eco - skills and recipe coverage",
         description=(
             "List every Eco skill and specialty with how many recipes each one unlocks, "
-            "from the recipe data rather than from players. Answers 'how many "
-            "recipes does Masonry unlock'. For which players hold a specialty use get_progression."
+            "from the recipe data rather than from players: the recipe count behind whether "
+            "a specialty is worth taking. Answers 'how many recipes does Masonry unlock'. "
+            "For which players hold a specialty use get_progression."
         ),
         rest_path=WAVE3_PATHS["get_skills"],
         input_model=SkillsInput,

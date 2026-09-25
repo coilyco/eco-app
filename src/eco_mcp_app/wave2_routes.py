@@ -126,7 +126,9 @@ def register_wave2_routes(registry: DualRouteRegistry, invoke: ToolInvoker) -> N
         title="Eco - economic health dashboard",
         description=(
             "Show live economic vitals for an Eco server, including trades, contracts, "
-            "loans, wages, tax flow, culture, and volatile-series trends. A KPI is null "
+            "loans, wages, tax flow, and volatile-series trends. Answers whether the "
+            "economy as a whole is healthy. For culture score and culture achievements "
+            "use get_milestones, and for one currency use get_currency. A KPI is null "
             "when its dataset could not be read and zero only when the server reported "
             "no activity; `datasets_unavailable` names every dataset behind a null."
         ),
@@ -153,8 +155,9 @@ def register_wave2_routes(registry: DualRouteRegistry, invoke: ToolInvoker) -> N
         name="get_milestones",
         title="Eco - milestone tracker",
         description=(
-            "Show progress toward server-wide culture achievements and total culture "
-            "for a public Eco server."
+            "Show the server's total culture score and how close it is to each "
+            "server-wide culture achievement, for a public Eco server. Any question about "
+            "culture points or culture goals lands here."
         ),
         rest_path=WAVE2_PATHS["get_milestones"],
         input_model=ServerInput,
@@ -167,8 +170,8 @@ def register_wave2_routes(registry: DualRouteRegistry, invoke: ToolInvoker) -> N
         description=(
             "Profile one animal or plant species, such as elk, salmon, or cedar: its "
             "real-world taxonomy and imagery, plus its population on this server over "
-            "time. Answers 'is the elk population falling'. For the whole world's biomes and "
-            "every species at once use get_region."
+            "time. Answers 'what is an elk' and 'is the elk population falling'. For the "
+            "whole world's biomes and every species at once use get_region."
         ),
         rest_path=WAVE2_PATHS["get_species"],
         input_model=SpeciesInput,
@@ -223,8 +226,10 @@ def register_wave2_routes(registry: DualRouteRegistry, invoke: ToolInvoker) -> N
         name="fair_price",
         title="Eco - fair-price advisor",
         description=(
-            "Compare an Eco item's in-game market evidence with an advisory real-world "
-            "commodity benchmark and optional cycle calibration."
+            "Judge what a fair price for an Eco item is: what it has actually sold for on "
+            "this server beside an advisory real-world commodity benchmark, with optional "
+            "cycle calibration. Answers 'am I overcharging for X' and 'what should I "
+            "charge for X'. For how its price has moved over time use get_market."
         ),
         rest_path=WAVE2_PATHS["fair_price"],
         input_model=FairPriceInput,

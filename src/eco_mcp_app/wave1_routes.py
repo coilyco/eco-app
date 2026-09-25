@@ -91,9 +91,10 @@ def register_wave1_routes(registry: DualRouteRegistry, invoke: ToolInvoker) -> N
         name="get_server_status",
         title="Eco - server status",
         description=(
-            "Show a public Eco server's online players, meteor countdown, world "
-            "statistics, economy, and version. Returns a readable summary and "
-            "structured JSON. Omit server to use the configured default."
+            "Show a public Eco server as it is right now: whether it is up, who is "
+            "online, the meteor countdown, world statistics, economy headline, and "
+            "game version. For how active the community has been over recent days "
+            "use get_social. Omit server to use the configured default."
         ),
         rest_path="/preview.json",
         input_model=ServerInput,
@@ -107,8 +108,12 @@ def register_wave1_routes(registry: DualRouteRegistry, invoke: ToolInvoker) -> N
             "Show the currencies on this server: which exist and who founded them, "
             "which are minted or backed and by how much, trade activity per "
             "currency, total money supply, and who holds the most of a currency. "
-            "Pass currency to get one currency's top holders. For where to spend "
-            "or earn a currency, use find_trade with its currency filter. "
+            "Currency names are invented by players, so an unfamiliar capitalized "
+            "name in a money question is usually a currency. Pass currency to get "
+            "one currency's top holders. Questions about exchanging or converting "
+            "one currency into another start here, with which currencies are "
+            "backed and actively traded. For stores pricing in one currency use "
+            "find_trade with its currency filter. "
             "Admin-backed data degrades to the public server headline when the "
             "server-side key is absent."
         ),
@@ -124,10 +129,11 @@ def register_wave1_routes(registry: DualRouteRegistry, invoke: ToolInvoker) -> N
             "Show how an item's price has moved over time: daily median, low, and "
             "high price, trade volume, and whether the price is rising, falling, "
             "or flat, per item and currency, from past trades. Answers 'is X "
-            "getting cheaper' and 'what has X been selling for'. Optional item "
-            "and currency filters narrow the report. For where to buy or sell an "
-            "item right now use find_trade, and for individual trades use "
-            "get_trades. Requires the server-side admin API key."
+            "getting cheaper' and 'which items change hands most by volume'. "
+            "Optional item and currency filters narrow the report. For whether a "
+            "given price is fair use fair_price, for where to buy or sell an item "
+            "right now use find_trade, and for individual trades use get_trades. "
+            "Requires the server-side admin API key."
         ),
         rest_path="/preview/market.json",
         input_model=TradeInput,
@@ -175,8 +181,9 @@ def register_wave1_routes(registry: DualRouteRegistry, invoke: ToolInvoker) -> N
         title="Eco - civics and governance",
         description=(
             "Show the civic history of this server: past election outcomes and "
-            "turnout, population movement, settlements, and homesteads. For the "
-            "laws and elected titles in force right now use get_government. "
+            "turnout, population movement, settlements, and homestead claims over "
+            "time. For the laws and elected titles in force right now use "
+            "get_government, and for who owns a particular plot use get_map. "
             "Requires the server-side admin API key."
         ),
         rest_path="/preview/civics.json",
@@ -205,9 +212,11 @@ def register_wave1_routes(registry: DualRouteRegistry, invoke: ToolInvoker) -> N
         name="get_world",
         title="Eco - world and industry activity",
         description=(
-            "Reconstruct construction, terraforming, roads, pollution, garbage, "
-            "and other world activity from Eco's action history. Requires the "
-            "server-side admin API key."
+            "Show what players have done to the world and who did it: "
+            "construction, terraforming, road building, polluting actions, "
+            "garbage dumping, and other world activity from the action history. "
+            "For current pollution levels in the air, water, and ground use "
+            "get_climate. Requires the server-side admin API key."
         ),
         rest_path="/preview/world.json",
         input_model=BoundedServerInput,
