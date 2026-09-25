@@ -170,7 +170,8 @@ def register_wave2_routes(registry: DualRouteRegistry, invoke: ToolInvoker) -> N
         description=(
             "Profile one animal or plant species, such as elk, salmon, or cedar: its "
             "real-world taxonomy and imagery, plus its population on this server over "
-            "time. Answers 'what is an elk' and 'is the elk population falling'. For the "
+            "time. Answers 'what is an elk', 'how many elk are left', and 'is the elk "
+            "population falling'. For the "
             "whole world's biomes and every species at once use get_region."
         ),
         rest_path=WAVE2_PATHS["get_species"],
@@ -199,7 +200,8 @@ def register_wave2_routes(registry: DualRouteRegistry, invoke: ToolInvoker) -> N
             "Show who has been producing the most and what: the busiest players by "
             "crafting, harvesting, hunting, tree chopping, and mining actions, the most "
             "crafted and gathered items, and the busiest crafting stations. Answers 'who is "
-            "the busiest miner' and 'what gets crafted most'. Requires the "
+            "the busiest miner' and 'what gets crafted most'. For what a station can "
+            "make use get_recipes. Requires the "
             "server-side admin API key."
         ),
         rest_path=WAVE2_PATHS["get_crafting_atlas"],
@@ -213,8 +215,9 @@ def register_wave2_routes(registry: DualRouteRegistry, invoke: ToolInvoker) -> N
         description=(
             "List individual past trades: who bought what from whom, at which store, for "
             "how much, and when, plus top buyers and sellers per currency. Answers 'list "
-            "today's copper ore trades' and 'who bought my iron'. For where "
-            "to buy or sell an item now use find_trade, and for price trends get_market. "
+            "today's copper ore trades' and 'who bought my iron'. For which "
+            "players or stores trade the most overall use get_stores, for where to buy "
+            "or sell an item now use find_trade, and for price trends get_market. "
             "Requires the server-side admin API key."
         ),
         rest_path=WAVE2_PATHS["get_trades"],
@@ -253,8 +256,10 @@ def register_wave2_routes(registry: DualRouteRegistry, invoke: ToolInvoker) -> N
         name="get_climate",
         title="Eco - climate and pollution",
         description=(
-            "Show atmospheric state, sea-level evidence, ground pollution, real-world "
-            "CO2 context, and available Eco pollution attribution."
+            "Show the world's climate and pollution levels now: atmospheric state and CO2, "
+            "sea-level evidence, ground pollution, real-world CO2 context, and available "
+            "pollution attribution by source. For which players built, dumped, or "
+            "polluted use get_world."
         ),
         rest_path=WAVE2_PATHS["get_climate"],
         input_model=BoundedServerInput,

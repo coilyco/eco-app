@@ -164,8 +164,9 @@ def register_wave1_routes(registry: DualRouteRegistry, invoke: ToolInvoker) -> N
             "Answer where to buy or sell an item on this server: the cheapest "
             "store selling it, the store paying the most for it, whether anyone "
             "is buying it, buy-low-sell-high spreads between stores, and items "
-            "with buyers but no sellers, which a new store could stock. "
-            " Reads live store shelves, falling back to recent "
+            "with buyers but no sellers. That supply-gap board is the answer to "
+            "what a store should carry to earn money. Reads live store shelves, falling back to "
+            "recent "
             "trade prices. Pass item for one item, or currency for offers priced "
             "in that currency. For price trends use get_market, for individual "
             "past trades get_trades, and for who owns which store get_stores. "
@@ -181,9 +182,11 @@ def register_wave1_routes(registry: DualRouteRegistry, invoke: ToolInvoker) -> N
         title="Eco - civics and governance",
         description=(
             "Show the civic history of this server: past election outcomes and "
-            "turnout, population movement, settlements, and homestead claims over "
-            "time. For the laws and elected titles in force right now use "
-            "get_government, and for who owns a particular plot use get_map. "
+            "turnout, population movement, and settlements, including how many "
+            "settlements and homesteads have been started. For the laws and elected titles in "
+            "force right now use "
+            "get_government, and for who owns one particular plot or deed use "
+            "get_map. "
             "Requires the server-side admin API key."
         ),
         rest_path="/preview/civics.json",
