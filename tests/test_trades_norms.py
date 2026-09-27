@@ -24,12 +24,13 @@ def _o(day: float, item: str, unit: float, cur: str) -> dict:
 
 def _two_cycles() -> list[dict]:
     """Cycle A trades in Souls for 40 days, a 4-day gap, then cycle B in Sparks at
-    ten times the price. Lumber and Brick trade every day in both."""
+    ten times the price. One Lumber and eight Brick trade every day in both, enough
+    volume for a turnover window."""
     obs = []
     for d in range(40):
-        obs += [_o(d, "Lumber", 2.0, "Souls"), _o(d, "Brick", 1.0, "Souls")]
+        obs += [_o(d, "Lumber", 2.0, "Souls"), *[_o(d, "Brick", 1.0, "Souls")] * 8]
     for d in range(44, 90):
-        obs += [_o(d, "Lumber", 20.0, "Sparks"), _o(d, "Brick", 10.0, "Sparks")]
+        obs += [_o(d, "Lumber", 20.0, "Sparks"), *[_o(d, "Brick", 10.0, "Sparks")] * 8]
     return obs
 
 
@@ -46,14 +47,14 @@ def test_segment_finds_the_currency_turnover_and_snaps_to_the_gap() -> None:
     cycles = segment(_two_cycles(), latest_cycle=14)
     assert [c["cycle"] for c in cycles] == [13, 14]
     assert cycles[1]["start"] == (T0 + timedelta(days=44)).date().isoformat()
-    assert cycles[1]["boundary"] == "currency-turnover+activity-gap"
+    assert cycles[1]["boundary"] == "activity-gap+currency-turnover"
     assert cycles[0]["boundary"] == "first-trade"
 
 
 def test_a_currency_change_inside_one_cycle_is_not_a_boundary() -> None:
     # A second currency joins mid-cycle while the first keeps trading.
-    obs = [_o(d, "Lumber", 2.0, "Souls") for d in range(60)]
-    obs += [_o(d, "Brick", 3.0, "Sparks") for d in range(30, 60)]
+    obs = [_o(d, "Lumber", 2.0, "Souls") for d in range(60) for _ in range(10)]
+    obs += [_o(d, "Brick", 3.0, "Sparks") for d in range(30, 60) for _ in range(10)]
     assert len(segment(obs, latest_cycle=14)) == 1
 
 
@@ -86,3 +87,13 @@ def test_the_cross_cycle_view_cancels_the_currency_level() -> None:
     assert per["13"]["byCurrency"]["Souls"]["median"] == 2.0
     assert per["14"]["byCurrency"]["Sparks"]["median"] == 20.0
     assert cross["median"] == pytest.approx(2.0 / by_cycle[13]["basketIndex"], rel=1e-3)
+
+
+def test_a_long_idle_gap_splits_even_when_currency_names_recur() -> None:
+    # Personal credits keep their player's name from one cycle to the next.
+    obs = [_o(d, "Lumber", 2.0, "Theo Credit") for d in range(40)]
+    obs += [_o(d, "Lumber", 3.0, "Theo Credit") for d in range(70, 110)]
+    cycles = segment(obs, latest_cycle=14)
+    assert [c["boundary"] for c in cycles] == ["first-trade", "activity-gap"]
+    assert cycles[1]["idleDaysBefore"] == 30
+    assert cycles[0]["end"] == (T0 + timedelta(days=39)).date().isoformat()

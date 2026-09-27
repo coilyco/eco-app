@@ -2,7 +2,7 @@
 
 Builds `data/eco_trades_norms.json.gz` from the same raw dump as the baseline
 (`just trades-baseline norms <dump>`). Kai's spec, method and caveats:
-docs/trades-norms.md. teable:coilyco-gaming/eco-app#6215.
+docs/price-history.md. teable:coilyco-gaming/eco-app#6215.
 """
 
 from __future__ import annotations
@@ -15,10 +15,12 @@ from datetime import UTC, date, datetime, timedelta
 
 # Every cycle's players mint their own currencies, so these two never mark one.
 NOT_A_CURRENCY = frozenset({"Barter", "unknown"})
-WINDOW_DAYS = 7
+WINDOW_ACTIVE_DAYS = 7
 TURNOVER_MIN = 0.5
+MIN_GAP_DAYS = 3
+MIN_WINDOW_LINES = 50
+LONG_GAP_DAYS = 14
 MIN_CYCLE_DAYS = 21
-GAP_SNAP_DAYS = 3
 BASKET_MIN_OBS = 5
 BASKET_CYCLE_SHARE = 0.75
 
@@ -37,80 +39,74 @@ def upgrade_stage(item: str) -> int:
     return TIERS.index(m[1]) * 4 + int(m[2]) if m else 0
 
 
-def _turnover(days: list[date], by_day: dict[date, Counter], first: dict, last: dict) -> dict:
-    """Per day, the least of the share of the prior week in currencies that end before
-    it and the share of the next week in currencies that start on or after it."""
-    scores = {}
-    week = timedelta(days=WINDOW_DAYS)
-    for b in days:
-        before: Counter[str] = Counter()
-        after: Counter[str] = Counter()
-        for d, cur_counts in by_day.items():
-            if b - week <= d < b:
-                before.update(cur_counts)
-            elif b <= d < b + week:
-                after.update(cur_counts)
-        nb, na = sum(before.values()), sum(after.values())
-        if not nb or not na:
-            continue
-        gone = sum(n for c, n in before.items() if last[c] < b) / nb
-        new = sum(n for c, n in after.items() if first[c] >= b) / na
-        scores[b] = min(gone, new)
-    return scores
+def _turnover(before: Counter[str], after: Counter[str]) -> float | None:
+    """The lesser of the share of `before` in currencies absent from `after`, and the
+    share of `after` in currencies absent from `before`. Names recur across cycles
+    (personal credits, reused mints), so it compares neighbours, not global spans."""
+    nb, na = sum(before.values()), sum(after.values())
+    if nb < MIN_WINDOW_LINES or na < MIN_WINDOW_LINES:
+        return None
+    gone = sum(n for c, n in before.items() if c not in after) / nb
+    new = sum(n for c, n in after.items() if c not in before) / na
+    return min(gone, new)
 
 
 def segment(obs: list[dict], latest_cycle: int) -> list[dict]:
-    """Split the history into cycles. Each boundary is a day where currency turnover
-    peaks, snapped to the end of an activity gap when one is within a few days."""
-    by_day: dict[date, Counter] = defaultdict(Counter)
-    first: dict[str, date] = {}
-    last: dict[str, date] = {}
-    active: set[date] = set()
+    """Split the history into cycles at idle gaps and currency turnover. Method and
+    thresholds: docs/price-history.md."""
+    by_day: dict[date, Counter[str]] = defaultdict(Counter)
+    active_set: set[date] = set()
     for o in obs:
         d = _ts(o).date()
-        active.add(d)
-        if o["cur"] in NOT_A_CURRENCY:
-            continue
-        by_day[d][o["cur"]] += 1
-        first[o["cur"]] = min(first.get(o["cur"], d), d)
-        last[o["cur"]] = max(last.get(o["cur"], d), d)
-    if not active:
+        active_set.add(d)
+        if o["cur"] not in NOT_A_CURRENCY:
+            by_day[d][o["cur"]] += 1
+    if not active_set:
         return []
-    start, end = min(active), max(active)
-    days = [start + timedelta(days=i) for i in range((end - start).days + 1)]
-    scores = _turnover(days, by_day, first, last)
+    active = sorted(active_set)
 
-    # Non-maximum suppression: strongest turnover first, nothing within a cycle length.
-    chosen: list[date] = []
-    for b, score in sorted(scores.items(), key=lambda kv: -kv[1]):
-        if score < TURNOVER_MIN or b == start:
-            continue
-        if all(abs((b - c).days) >= MIN_CYCLE_DAYS for c in chosen):
-            chosen.append(b)
-    boundaries = []
-    for b in sorted(chosen):
-        idle = [
-            d
-            for d in days
-            if abs((d - b).days) <= GAP_SNAP_DAYS and d not in active and d + timedelta(1) in active
-        ]
-        if idle:
-            snapped = max(idle) + timedelta(days=1)
-            boundaries.append((snapped, "currency-turnover+activity-gap", scores[b]))
-        else:
-            boundaries.append((b, "currency-turnover", scores[b]))
+    def window(days: list[date]) -> Counter[str]:
+        total: Counter[str] = Counter()
+        for d in days:
+            total.update(by_day.get(d, Counter()))
+        return total
 
-    edges = [(start, "first-trade", None), *boundaries]
+    def unbroken(days: list[date]) -> list[date]:
+        # A window stops at an idle gap, so it never compares across a reset.
+        for k in range(1, len(days)):
+            if (days[k] - days[k - 1]).days - 1 >= MIN_GAP_DAYS:
+                return days[:k]
+        return days
+
+    w = WINDOW_ACTIVE_DAYS
+    # (rank, start day, method, turnover, idle days). Lower rank is chosen first.
+    candidates = []
+    for j in range(1, len(active)):
+        before = unbroken(active[max(0, j - w) : j][::-1])[::-1]
+        score = _turnover(window(before), window(unbroken(active[j : j + w])))
+        idle = (active[j] - active[j - 1]).days - 1
+        if idle >= LONG_GAP_DAYS:
+            candidates.append((0, active[j], "activity-gap", score, idle))
+        elif idle >= MIN_GAP_DAYS and score is not None and score >= TURNOVER_MIN:
+            candidates.append((1, active[j], "activity-gap+currency-turnover", score, idle))
+        elif score is not None and score >= TURNOVER_MIN:
+            candidates.append((2, active[j], "currency-turnover", score, idle))
+    chosen: list[tuple] = []
+    for cand in sorted(candidates, key=lambda c: (c[0], -(c[3] or 0))):
+        if all(abs((cand[1] - c[1]).days) >= MIN_CYCLE_DAYS for c in chosen):
+            chosen.append(cand)
+    edges = [(0, active[0], "first-trade", None, None), *sorted(chosen, key=lambda c: c[1])]
     cycles = []
-    for i, (b, method, score) in enumerate(edges):
-        stop = edges[i + 1][0] if i + 1 < len(edges) else end + timedelta(days=1)
+    for i, (_, b, method, score, idle) in enumerate(edges):
+        stop = edges[i + 1][1] if i + 1 < len(edges) else active[-1] + timedelta(days=1)
         cycles.append(
             {
                 "cycle": latest_cycle - (len(edges) - 1 - i),
                 "start": b.isoformat(),
-                "end": (stop - timedelta(days=1)).isoformat(),
+                "end": max(d for d in active if b <= d < stop).isoformat(),
                 "boundary": method,
                 "turnover": round(score, 3) if score is not None else None,
+                "idleDaysBefore": idle,
             }
         )
     return cycles

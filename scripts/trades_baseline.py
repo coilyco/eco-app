@@ -294,7 +294,7 @@ def build_norms(raws: list[Path], latest_cycle: int) -> dict:
     return {
         "_comment": (
             "Per-item price norms per cycle and per upgrade stage within a cycle, from the "
-            "full #eco-trades history. Generated, not authored: see docs/trades-norms.md."
+            "full #eco-trades history. Generated, not authored: see docs/price-history.md."
         ),
         "source": {
             "channel": "#eco-trades (Sirens Discord)",
