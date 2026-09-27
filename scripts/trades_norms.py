@@ -211,6 +211,11 @@ def norms(obs: list[dict], latest_cycle: int) -> dict:
             "cycles": len(points),
             "n": sum(n for _, n in points),
         }
+    order = {name: i for i, name in enumerate(STAGES)}
+    for entry in items.values():
+        entry["crossCycle"] = dict(sorted(entry["crossCycle"].items(), key=lambda kv: order[kv[0]]))
+        for slot in entry["cycles"].values():
+            slot["stages"] = dict(sorted(slot["stages"].items(), key=lambda kv: order[kv[0]]))
     return {
         "cycles": cycles,
         "basket": basket,
