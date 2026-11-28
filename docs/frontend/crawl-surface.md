@@ -1,6 +1,8 @@
 # The crawl surface
 
-What a search engine is told about each URL on `eco-app.coilysiren.me`.
+What a search engine is told about each URL on `eco.coilyco.ai`.
+
+The origin in every absolute URL (sitemap, robots, canonical, `og:url`, `og:image`) is the deploy's `ECO_PUBLIC_SITE_URL`, falling back to the manifest's `site`. The browser bundle uses the origin serving it, so no host is compiled in (COI-3919).
 
 Every path used to answer `200` with the same React shell, `/robots.txt` included. That gave soft 404s, query-keyed duplicates (`/item?name=`), retired paths indexed beside their replacements, and unlinked pages crawlable. Nothing leaked, since the shell is `index.html`, never data.
 

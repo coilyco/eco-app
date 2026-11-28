@@ -65,6 +65,8 @@ class Head:
     url: str | None
     image: str | None = None
     """Absolute URL of the route's own card, or None for the shell's default."""
+    site: str | None = None
+    """The public origin the shell's own absolute default card is moved onto."""
 
 
 @dataclass(frozen=True)
@@ -156,6 +158,11 @@ def routes() -> RouteTable:
     return _load(str(_manifest_path()))
 
 
+def public_site() -> str:
+    """The public origin: the deploy's `ECO_PUBLIC_SITE_URL`, else the manifest's `site`."""
+    return (os.getenv("ECO_PUBLIC_SITE_URL") or routes().site).rstrip("/")
+
+
 def _normalize(path: str) -> str:
     """`/trade/` and `trade` both mean `/trade`; `/` stays `/`."""
     stripped = "/" + path.strip("/")
@@ -208,7 +215,7 @@ def classify(path: str, query: str = "") -> Verdict:
         return Verdict(known=False, indexable=False)
     _, crawl = matched
     indexable = crawl == "index" and not query
-    canonical = f"{table.site}{bare}" if indexable else None
+    canonical = f"{public_site()}{bare}" if indexable else None
     return Verdict(known=True, indexable=indexable, canonical=canonical)
 
 
@@ -226,8 +233,9 @@ def head_for(path: str) -> Head | None:
     if matched is None:
         return None
     page = table.pages.get(matched[0], Page())
-    image = f"{table.site}{page.image}" if page.image else None
-    return Head(page.title, page.description, classify(bare).canonical, image)
+    site = public_site()
+    image = f"{site}{page.image}" if page.image else None
+    return Head(page.title, page.description, classify(bare).canonical, image, site)
 
 
 def robots_txt() -> str:
@@ -240,7 +248,7 @@ def robots_txt() -> str:
     table = routes()
     lines = ["User-agent: *"]
     lines += [f"Disallow: {path}" for path in table.disallow]
-    lines += ["Allow: /", "", f"Sitemap: {table.site}/sitemap.xml", ""]
+    lines += ["Allow: /", "", f"Sitemap: {public_site()}/sitemap.xml", ""]
     return "\n".join(lines)
 
 
@@ -251,9 +259,9 @@ def sitemap_xml() -> str:
     of them changed since the crawler last looked, and saying so on all of them
     carries no signal.
     """
-    table = routes()
+    table, site = routes(), public_site()
     urls = "\n".join(
-        f"  <url><loc>{escape(table.site + path)}</loc></url>" for path in table.sitemap_paths
+        f"  <url><loc>{escape(site + path)}</loc></url>" for path in table.sitemap_paths
     )
     return (
         '<?xml version="1.0" encoding="UTF-8"?>\n'

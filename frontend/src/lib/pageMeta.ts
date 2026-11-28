@@ -1,9 +1,8 @@
-import manifest from "../../../data/spa_routes.json"
-
 // Per-route title, description and OpenGraph tags, from the route manifest. The
 // server sends the same shell for every route, so this is what fixes the tab and
 // what Google reads once it runs the bundle. Link-preview scrapers do not run it:
-// that half is eco-app#8576. docs/frontend/page-meta.md.
+// that half is eco-app#8576. docs/frontend/page-meta.md. URLs take the serving
+// origin, which the server's ECO_PUBLIC_SITE_URL names, not a host compiled in.
 
 export interface MetaSpec {
   path: string
@@ -29,7 +28,7 @@ export function canonicalFor(spec: MetaSpec, pathname: string, search: string): 
   const deep = wildcard && pathname.replace(/\/$/, "") !== bare
   const posture = deep ? (spec.deepCrawl ?? "noindex") : (spec.crawl ?? "index")
   if (posture !== "index" || search) return null
-  return `${manifest.site}${bare}`
+  return `${window.location.origin}${bare}`
 }
 
 interface ShellDefaults {
@@ -74,7 +73,7 @@ export function applyPageMeta({ title, description, image, canonical }: PageMeta
   put('meta[name="description"]', "name", "description", description ?? shell.description)
   put('meta[property="og:title"]', "property", "og:title", title ?? shell.ogTitle)
   put('meta[property="og:description"]', "property", "og:description", description ?? shell.ogDescription)
-  put('meta[property="og:image"]', "property", "og:image", image ? `${manifest.site}${image}` : shell.ogImage)
+  put('meta[property="og:image"]', "property", "og:image", image ? `${window.location.origin}${image}` : shell.ogImage)
   // Like the server: a route's own card takes the route's title as its alt.
   put('meta[property="og:image:alt"]', "property", "og:image:alt", image ? (title ?? shell.ogImageAlt) : shell.ogImageAlt)
   put('meta[property="og:url"]', "property", "og:url", canonical ?? null)

@@ -52,7 +52,7 @@ describe("render", () => {
   })
 
   it("survives a title far longer than any page has, rather than overflowing the card", async () => {
-    const png = await render({ title: "A ".repeat(120), description: "word ".repeat(200), url: "eco-app.coilysiren.me/x", seed: "/x" })
+    const png = await render({ title: "A ".repeat(120), description: "word ".repeat(200), url: "eco.coilyco.ai/x", seed: "/x" })
     expect(dimensions(png)).toEqual({ width: WIDTH, height: HEIGHT })
   })
 

@@ -1,6 +1,6 @@
 {
   "_comment": "The SPA route table and its crawl policy, owned here and read by both consumers: frontend/src/routes.tsx builds the react-router table from it, and src/eco_mcp_app/seo.py builds robots.txt, sitemap.xml, the 404 rule for unknown paths, and the per-response X-Robots-Tag. Two hand-maintained lists is how the crawl policy drifts back out of sync with the router, so there is one.",
-  "site": "https://eco-app.coilysiren.me",
+  "site": "https://eco.coilyco.ai",
   "routes": [
     {
       "path": "/",

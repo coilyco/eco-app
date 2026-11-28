@@ -6,9 +6,9 @@ const SHELL = `
   <meta name="description" content="shell description" />
   <meta property="og:title" content="shell og title" />
   <meta property="og:description" content="shell og description" />
-  <meta property="og:image" content="https://eco-app.coilysiren.me/og/default.png" />
+  <meta property="og:image" content="https://eco.coilyco.ai/og/default.png" />
   <meta property="og:image:alt" content="shell og title" />
-  <meta property="og:url" content="https://eco-app.coilysiren.me/" />
+  <meta property="og:url" content="https://eco.coilyco.ai/" />
 `
 const content = (selector: string) => document.head.querySelector(selector)?.getAttribute("content") ?? null
 
@@ -23,30 +23,30 @@ afterEach(() => {
 
 describe("applyPageMeta", () => {
   it("sets the title, description and the OpenGraph pair from a route's words", () => {
-    applyPageMeta({ title: "Castle", description: "A splat.", canonical: "https://eco-app.coilysiren.me/cycle-14/castle" })
+    applyPageMeta({ title: "Castle", description: "A splat.", canonical: "https://eco.coilyco.ai/cycle-14/castle" })
     expect(document.title).toBe("Castle")
     expect(content('meta[name="description"]')).toBe("A splat.")
     expect(content('meta[property="og:title"]')).toBe("Castle")
     expect(content('meta[property="og:description"]')).toBe("A splat.")
-    expect(content('meta[property="og:url"]')).toBe("https://eco-app.coilysiren.me/cycle-14/castle")
+    expect(content('meta[property="og:url"]')).toBe("https://eco.coilyco.ai/cycle-14/castle")
   })
 
   it("puts the shell's words back for a route with none, so a title never outlives its page", () => {
-    applyPageMeta({ title: "Castle", description: "A splat.", canonical: "https://eco-app.coilysiren.me/cycle-14/castle" })
-    applyPageMeta({ canonical: "https://eco-app.coilysiren.me/items" })
+    applyPageMeta({ title: "Castle", description: "A splat.", canonical: "https://eco.coilyco.ai/cycle-14/castle" })
+    applyPageMeta({ canonical: "https://eco.coilyco.ai/items" })
     expect(document.title).toBe("shell title")
     expect(content('meta[name="description"]')).toBe("shell description")
     expect(content('meta[property="og:title"]')).toBe("shell og title")
     expect(content('meta[property="og:description"]')).toBe("shell og description")
-    expect(content('meta[property="og:url"]')).toBe("https://eco-app.coilysiren.me/items")
+    expect(content('meta[property="og:url"]')).toBe("https://eco.coilyco.ai/items")
   })
 
   it("points og:image at the route's card, and back at the shell's default for a route with none", () => {
     applyPageMeta({ title: "Castle", image: "/og/cycle-14-castle.png", canonical: null })
-    expect(content('meta[property="og:image"]')).toBe("https://eco-app.coilysiren.me/og/cycle-14-castle.png")
+    expect(content('meta[property="og:image"]')).toBe(`${location.origin}/og/cycle-14-castle.png`)
     expect(content('meta[property="og:image:alt"]')).toBe("Castle")
     applyPageMeta({ canonical: null })
-    expect(content('meta[property="og:image"]')).toBe("https://eco-app.coilysiren.me/og/default.png")
+    expect(content('meta[property="og:image"]')).toBe("https://eco.coilyco.ai/og/default.png")
     expect(content('meta[property="og:image:alt"]')).toBe("shell og title")
   })
 
@@ -58,14 +58,14 @@ describe("applyPageMeta", () => {
   it("creates a tag the shell lacks instead of failing", () => {
     document.head.innerHTML = "<title>bare</title>"
     resetPageMeta()
-    applyPageMeta({ title: "T", description: "D", canonical: "https://eco-app.coilysiren.me/map" })
+    applyPageMeta({ title: "T", description: "D", canonical: "https://eco.coilyco.ai/map" })
     expect(content('meta[name="description"]')).toBe("D")
-    expect(content('meta[property="og:url"]')).toBe("https://eco-app.coilysiren.me/map")
+    expect(content('meta[property="og:url"]')).toBe("https://eco.coilyco.ai/map")
   })
 })
 
 describe("canonicalFor", () => {
-  const site = "https://eco-app.coilysiren.me"
+  const site = location.origin
   it("names an indexed route's own path", () => {
     expect(canonicalFor({ path: "/trade" }, "/trade", "")).toBe(`${site}/trade`)
     expect(canonicalFor({ path: "/", crawl: "index" }, "/", "")).toBe(`${site}/`)

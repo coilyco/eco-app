@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import html
 import re
+from urllib.parse import urlsplit
 
 from .seo import Head
 
@@ -35,6 +36,17 @@ def _set_meta(doc: str, attr: str, name: str, value: str) -> str:
     return closing.sub(lambda m: f"    {tag}\n  {m.group(0)}", doc, count=1)
 
 
+def _rebase(doc: str, attr: str, name: str, site: str) -> str:
+    """Move the tag's absolute URL onto `site`, so the built shell's origin never reaches a page."""
+    tag = _meta(attr, name).search(doc)
+    value = tag and re.search(r"""\bcontent\s*=\s*(?:"([^"]*)"|'([^']*)')""", tag.group(0))
+    if not value:
+        return doc
+    old = urlsplit(html.unescape(value.group(1) or value.group(2) or ""))
+    new = f"{site}{old.path}" + (f"?{old.query}" if old.query else "")
+    return _set_meta(doc, attr, name, new) if old.netloc else doc
+
+
 def apply(doc: str, head: Head) -> str:
     """The shell with `head` applied. A field that is None keeps the shell's default,
     except `url`, whose tag is removed so the shell's home-page default names no page.
@@ -50,6 +62,8 @@ def apply(doc: str, head: Head) -> str:
         doc = _set_meta(doc, "property", "og:image", head.image)
         if head.title:
             doc = _set_meta(doc, "property", "og:image:alt", head.title)
+    elif head.site:
+        doc = _rebase(doc, "property", "og:image", head.site)
     if head.url:
         doc = _set_meta(doc, "property", "og:url", head.url)
     else:
