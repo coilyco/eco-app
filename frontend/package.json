@@ -1,6 +1,6 @@
 {
   "name": "eco-app-frontend",
-  "description": "React SPA for eco-app.coilysiren.me, served by the fused eco-app service",
+  "description": "React SPA for eco.coilyco.ai, served by the fused eco-app service",
   "private": true,
   "version": "0.0.1",
   "type": "module",

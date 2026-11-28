@@ -17,13 +17,15 @@ from eco_mcp_app import seo
 from eco_mcp_app.http_app import create_app
 
 MANIFEST = Path("data/spa_routes.json")
+SITE = json.loads(MANIFEST.read_text(encoding="utf-8"))["site"]
 
 
 @pytest.fixture(autouse=True)
-def _fresh_manifest() -> None:
+def _fresh_manifest(monkeypatch: pytest.MonkeyPatch) -> None:
     # The table is cached per path; a test that repoints ECO_SPA_ROUTES would
     # otherwise read whatever the previous test loaded.
     seo._load.cache_clear()
+    monkeypatch.delenv("ECO_PUBLIC_SITE_URL", raising=False)
 
 
 def test_robots_is_served_by_the_app_not_the_spa_shell() -> None:
@@ -38,7 +40,7 @@ def test_robots_is_served_by_the_app_not_the_spa_shell() -> None:
     assert r.headers["content-type"].startswith("text/plain")
     assert "<html" not in r.text.lower()
     assert r.text.startswith("User-agent: *")
-    assert "Sitemap: https://eco-app.coilysiren.me/sitemap.xml" in r.text
+    assert f"Sitemap: {SITE}/sitemap.xml" in r.text
 
 
 def test_robots_disallows_the_data_planes_and_no_pages() -> None:
@@ -64,12 +66,12 @@ def test_sitemap_lists_the_canonical_pages_only() -> None:
     assert "xml" in r.headers["content-type"]
     ns = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9"}
     locs = {el.text for el in ET.fromstring(r.text).findall("s:url/s:loc", ns)}
-    assert "https://eco-app.coilysiren.me/trade" in locs
-    assert "https://eco-app.coilysiren.me/jobs" in locs
+    assert f"{SITE}/trade" in locs
+    assert f"{SITE}/jobs" in locs
     # Noindex routes, retired paths, and wildcard sub-paths are not canonical.
     uncanonical = ("/item", "/recipe", "/social", "/replay", "/users", "/world")
     for absent in (*uncanonical, "/jobs/professions"):
-        assert f"https://eco-app.coilysiren.me{absent}" not in locs
+        assert f"{SITE}{absent}" not in locs
 
 
 @pytest.mark.usefixtures("dist")
@@ -105,6 +107,18 @@ def test_a_retired_path_keeps_its_query_string_across_the_redirect() -> None:
     assert r.headers["location"] == "/map?server=alt"
 
 
+def test_the_deploy_env_names_the_origin_over_the_manifest(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The pod's ECO_PUBLIC_SITE_URL is the one public origin (COI-3919)."""
+    monkeypatch.setenv("ECO_PUBLIC_SITE_URL", "https://moved.example/")
+    client = TestClient(create_app())
+    assert "Sitemap: https://moved.example/sitemap.xml" in client.get("/robots.txt").text
+    ns = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9"}
+    sitemap = ET.fromstring(client.get("/sitemap.xml").text)
+    locs = [el.text or "" for el in sitemap.findall("s:url/s:loc", ns)]
+    assert locs and all(loc.startswith("https://moved.example/") for loc in locs)
+    assert seo.classify("/trade", "").canonical == "https://moved.example/trade"
+
+
 @pytest.mark.usefixtures("dist")
 def test_a_canonical_page_carries_a_canonical_link_and_no_noindex() -> None:
     client = TestClient(create_app())
@@ -112,7 +126,7 @@ def test_a_canonical_page_carries_a_canonical_link_and_no_noindex() -> None:
         r = client.get(path)
         assert r.status_code == 200
         assert "spa-shell" in r.text
-        assert r.headers["link"] == f'<https://eco-app.coilysiren.me{path}>; rel="canonical"'
+        assert r.headers["link"] == f'<{SITE}{path}>; rel="canonical"'
         assert "x-robots-tag" not in r.headers, path
 
 

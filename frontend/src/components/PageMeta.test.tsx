@@ -7,7 +7,7 @@ import PageMeta from "./PageMeta"
 const spec = { path: "/cycle-14/castle", crawl: "index", title: "Castle", description: "A splat." }
 
 beforeEach(() => {
-  document.head.innerHTML = '<title>shell</title><meta property="og:url" content="https://eco-app.coilysiren.me/" />'
+  document.head.innerHTML = '<title>shell</title><meta property="og:url" content="https://eco.coilyco.ai/" />'
   resetPageMeta()
 })
 afterEach(() => {
@@ -27,7 +27,7 @@ describe("PageMeta", () => {
     )
     await act(async () => {})
     expect(document.title).toBe("Castle")
-    expect(ogUrl()).toBe("https://eco-app.coilysiren.me/cycle-14/castle")
+    expect(ogUrl()).toBe(`${location.origin}/cycle-14/castle`)
   })
 
   it("drops og:url once a query string makes the URL non-canonical", async () => {

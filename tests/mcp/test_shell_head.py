@@ -18,9 +18,9 @@ from fastapi.testclient import TestClient
 from eco_mcp_app import seo, shell_head
 from eco_mcp_app.http_app import create_app
 
-SITE = "https://eco-app.coilysiren.me"
 SHELL = Path("frontend/index.html")
 MANIFEST = Path("data/spa_routes.json")
+SITE = json.loads(MANIFEST.read_text(encoding="utf-8"))["site"]
 
 WORDS = {
     "/items": ("Items", "Every item on the server."),
@@ -41,8 +41,9 @@ PNG = b"\x89PNG\r\n\x1a\n"
 
 
 @pytest.fixture(autouse=True)
-def _fresh_manifest() -> None:
+def _fresh_manifest(monkeypatch: pytest.MonkeyPatch) -> None:
     seo._load.cache_clear()
+    monkeypatch.delenv("ECO_PUBLIC_SITE_URL", raising=False)
 
 
 @pytest.fixture
@@ -117,6 +118,21 @@ def test_routes_with_a_card_name_it_and_the_rest_keep_the_default(served: TestCl
     assert _title(doc) == "Item"
     assert _tag(doc, "property", "og:image") == DEFAULT_CARD
     assert _tag(doc, "property", "og:image:alt") != "Item"
+
+
+def test_the_deploy_env_moves_every_absolute_url_in_the_head(
+    served: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """ECO_PUBLIC_SITE_URL wins over the host the shell was built with (COI-3919)."""
+    monkeypatch.setenv("ECO_PUBLIC_SITE_URL", "https://moved.example")
+    assert _tag(served.get("/items").text, "property", "og:url") == "https://moved.example/items"
+    assert (
+        _tag(served.get("/items").text, "property", "og:image")
+        == "https://moved.example/og/items.png"
+    )
+    assert (
+        _tag(served.get("/").text, "property", "og:image") == "https://moved.example/og-default.png"
+    )
 
 
 def test_a_wildcard_route_gives_deeper_paths_its_card(served: TestClient) -> None:

@@ -831,7 +831,7 @@ def _fetch_failure(exc: Exception) -> str:
 # by necessity — the response cap is real (#240 family 3) — so every tool
 # points at the page that carries the whole thing (#241). Tools with no page
 # of their own are absent rather than pointed somewhere approximate.
-PUBLIC_SITE_URL = os.environ.get("ECO_PUBLIC_SITE_URL", "https://eco-app.coilysiren.me").rstrip("/")
+PUBLIC_SITE_URL = os.environ.get("ECO_PUBLIC_SITE_URL", "https://eco.coilyco.ai").rstrip("/")
 
 TOOL_SITE_PATHS: dict[str, str] = {
     "get_server_status": "/info",
@@ -1613,7 +1613,7 @@ def build_server(
     server: Server = Server(
         "eco-mcp-app",
         instructions=SERVER_INSTRUCTIONS,
-        website_url="https://eco-app.coilysiren.me",
+        website_url=PUBLIC_SITE_URL,
         icons=[_eco_icon()],
     )
 
@@ -2546,7 +2546,7 @@ def build_initialization_options(server: Server) -> InitializationOptions:
         ),
         # Stdio parity with the Server-object values the HTTP transport reads.
         instructions=SERVER_INSTRUCTIONS,
-        website_url="https://eco-app.coilysiren.me",
+        website_url=PUBLIC_SITE_URL,
         icons=[_eco_icon()],
     )
 

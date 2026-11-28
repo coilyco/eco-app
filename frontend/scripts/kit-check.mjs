@@ -27,7 +27,6 @@ const flag = (name, fallback) => {
   const i = args.indexOf(name)
   return i === -1 ? fallback : args[i + 1]
 }
-const BASE = flag("--base", "https://eco-app.coilysiren.me").replace(/\/$/, "")
 const ONLY = flag("--only", "")
 const JSON_OUT = args.includes("--json")
 const PAGES = flag("--pages", "")
@@ -80,6 +79,7 @@ const SAMPLE = {
   "/recipe": "/recipe?id=IronBar",
 }
 const manifest = JSON.parse(readFileSync(path.join(ROOT, "data", "spa_routes.json"), "utf8"))
+const BASE = flag("--base", manifest.site).replace(/\/$/, "")
 let routes = manifest.routes.filter((r) => r.gate !== "password").map((r) => SAMPLE[r.path] ?? r.path)
 if (PAGES) routes = JSON.parse(readFileSync(path.resolve(PAGES), "utf8")).pages.map(([, url]) => url)
 if (ONLY) routes = routes.filter((r) => ONLY.split(",").includes(r.split("?")[0]))
