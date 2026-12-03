@@ -11,6 +11,7 @@ export default function Footer({ fetchedAtISO }: { fetchedAtISO?: string }) {
         Unofficial fan project. Eco is a trademark of{" "}
         <a href="https://strangeloopgames.com/">Strange Loop Games</a>.
       </span>
+      <a href="https://coilyco.ai/privacy/">Privacy</a>
       {fetchedAtISO && <span className="footer-stamp">snapshot {formatFetchedAt(fetchedAtISO)}</span>}
     </footer>
   )
