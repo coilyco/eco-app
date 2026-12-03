@@ -43,7 +43,7 @@ from starlette.responses import (
 from starlette.routing import BaseRoute, Mount, Route
 from starlette.staticfiles import StaticFiles
 
-from . import norms, page_auth, seo, shell_head
+from . import norms, page_auth, seo, shell_head, web_analytics
 from .cost import CostParams
 from .dual_routes import DualRouteRegistry
 from .food import fetch_food_report
@@ -308,6 +308,7 @@ def create_app(route_registry: DualRouteRegistry | None = None) -> Starlette:
     )
 
     shell_cache: dict[str, tuple[tuple[int, int], str]] = {}
+    beacon_token = web_analytics.token_from_env()
 
     def _shell_source() -> str:
         """The built shell, re-read only when the file changes on disk."""
@@ -334,6 +335,7 @@ def create_app(route_registry: DualRouteRegistry | None = None) -> Starlette:
         head = seo.head_for(path)
         if head is not None:
             document = shell_head.apply(document, head)
+        document = web_analytics.apply(document, beacon_token)
         etag = f'"{hashlib.sha256(document.encode()).hexdigest()[:32]}"'
         headers = {"Cache-Control": SHELL_CACHE_CONTROL, "ETag": etag}
         verdict = seo.classify(path, query)
