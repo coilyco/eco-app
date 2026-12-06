@@ -33,4 +33,7 @@ public record ClimateSettingsDto(
     [property: JsonPropertyName("maxSeaLevelRise"), JsonProperty("maxSeaLevelRise")] double? MaxSeaLevelRise = null,
     [property: JsonPropertyName("maxSeaLevelRiseRatePerDay"), JsonProperty("maxSeaLevelRiseRatePerDay")] double? MaxSeaLevelRiseRatePerDay = null,
     [property: JsonPropertyName("maxTemperatureRise"), JsonProperty("maxTemperatureRise")] double? MaxTemperatureRise = null,
-    [property: JsonPropertyName("maxTemperatureChangePerDay"), JsonProperty("maxTemperatureChangePerDay")] double? MaxTemperatureChangePerDay = null);
+    [property: JsonPropertyName("maxTemperatureChangePerDay"), JsonProperty("maxTemperatureChangePerDay")] double? MaxTemperatureChangePerDay = null,
+    // Eco 14.3's temperature-driven sea level, in place of the two CO2 sea fields above.
+    [property: JsonPropertyName("seaLevelTemperatureDeltaC"), JsonProperty("seaLevelTemperatureDeltaC")] double? SeaLevelTemperatureDeltaC = null,
+    [property: JsonPropertyName("degreesPerSeaLevelMeter"), JsonProperty("degreesPerSeaLevelMeter")] double? DegreesPerSeaLevelMeter = null);

@@ -1182,12 +1182,28 @@ def _resolve_rules(settings: dict[str, Any] | None) -> dict[str, Any]:
                 return float(v)
         return None
 
+    # Eco 14.3 drives sea level from temperature, so the mod asks for the CO2 rule
+    # and answers an explicit null for both halves. A missing key is an older mod.
+    sea_follows_temperature = bool(settings) and all(
+        key in settings and settings[key] is None  # type: ignore[operator, index]
+        for key in ("seaLevelThresholdPpm", "co2PpmPerMeter")
+    )
+
     rules: dict[str, Any] = {
         "min_co2_ppm": pick("minCo2Ppm", _RULE_MIN_CO2_PPM),
         "temp_threshold_ppm": pick("temperatureThresholdPpm", _RULE_TEMP_THRESHOLD_PPM),
         "ppm_per_degree": pick("co2PpmPerDegree", _RULE_PPM_PER_DEGREE),
-        "sea_threshold_ppm": pick("seaLevelThresholdPpm", _RULE_SEA_THRESHOLD_PPM),
-        "ppm_per_meter": pick("co2PpmPerMeter", _RULE_PPM_PER_METER),
+        "sea_threshold_ppm": (
+            None
+            if sea_follows_temperature
+            else pick("seaLevelThresholdPpm", _RULE_SEA_THRESHOLD_PPM)
+        ),
+        "ppm_per_meter": (
+            None if sea_follows_temperature else pick("co2PpmPerMeter", _RULE_PPM_PER_METER)
+        ),
+        "sea_driver": "temperature" if sea_follows_temperature else "co2",
+        "sea_temperature_delta_c": pick_optional("seaLevelTemperatureDeltaC"),
+        "degrees_per_meter": pick_optional("degreesPerSeaLevelMeter"),
         "pollution_multiplier": pick_optional("pollutionMultiplier"),
         "max_co2_per_day_from_animals": pick_optional("maxCo2PerDayFromAnimals"),
         "min_co2_per_day_from_plants": pick_optional("minCo2PerDayFromPlants"),
@@ -1228,7 +1244,7 @@ def _compute_effects(
     sea_base = _series_baseline(sea_series)
 
     temp_headroom = temp_threshold - co2_now
-    sea_headroom = sea_threshold - co2_now
+    sea_headroom = sea_threshold - co2_now if sea_threshold is not None else None
     effects: dict[str, Any] = {
         "co2_now": round(co2_now, 1) if co2_series else None,
         "co2_peak": round(co2_peak, 1) if co2_series else None,
@@ -1248,14 +1264,19 @@ def _compute_effects(
             ),
         },
         "sea_level": {
+            "driver": rules["sea_driver"],
             "threshold_ppm": sea_threshold,
             "ppm_per_meter": ppm_per_meter,
-            "headroom_ppm": round(sea_headroom, 1) if co2_series else None,
+            "temperature_delta_c": rules["sea_temperature_delta_c"],
+            "degrees_per_meter": rules["degrees_per_meter"],
+            "headroom_ppm": (
+                round(sea_headroom, 1) if co2_series and sea_headroom is not None else None
+            ),
             "current_m": round(sea_now, 2) if sea_series else None,
             "risen_m": round(sea_now - sea_base, 2) if sea_series else None,
             "peak_drives_m": (
                 round((co2_peak - sea_threshold) / ppm_per_meter, 2)
-                if co2_series and co2_peak > sea_threshold and ppm_per_meter
+                if co2_series and ppm_per_meter and co2_peak > sea_threshold
                 else 0.0
             ),
         },
@@ -1337,11 +1358,22 @@ def _build_explainer(breakdown: dict[str, Any], effects: dict[str, Any]) -> list
             out.append("Sources and sinks are roughly balanced — CO2 is holding steady.")
 
     # 3. The warming / sea-level mechanic and how much margin remains.
-    out.append(
+    warming = (
         f"Past {temp['threshold_ppm']:.0f} ppm, every {temp['ppm_per_degree']:.0f} ppm of CO2 "
-        f"adds 1 °C of warming, and every {sea['ppm_per_meter']:.0f} ppm above "
-        f"{sea['threshold_ppm']:.0f} ppm raises the sea 1 m."
+        "adds 1 °C of warming"
     )
+    if sea["driver"] == "co2":
+        out.append(
+            f"{warming}, and every {sea['ppm_per_meter']:.0f} ppm above "
+            f"{sea['threshold_ppm']:.0f} ppm raises the sea 1 m."
+        )
+    elif sea["temperature_delta_c"] is not None and sea["degrees_per_meter"] is not None:
+        out.append(
+            f"{warming}. The sea follows temperature: past {sea['temperature_delta_c']:g} °C of "
+            f"warming, every {sea['degrees_per_meter']:g} °C raises it 1 m."
+        )
+    else:
+        out.append(f"{warming}. The sea follows temperature, not CO2 directly.")
     headroom = temp.get("headroom_ppm")
     if headroom is not None and headroom > 0:
         out.append(
@@ -1357,7 +1389,7 @@ def _build_explainer(breakdown: dict[str, Any], effects: dict[str, Any]) -> list
     # 4. What's already baked in from the cycle's peak.
     co2_peak = effects.get("co2_peak")
     risen_m = sea.get("risen_m") or 0.0
-    if co2_peak and co2_peak > sea["threshold_ppm"] and risen_m > 0.05:
+    if co2_peak and sea["driver"] == "co2" and co2_peak > sea["threshold_ppm"] and risen_m > 0.05:
         out.append(
             f"Earlier in the cycle CO2 peaked at {co2_peak:.0f} ppm, which is what raised the "
             f"sea {risen_m:.2f} m so far — that rise holds at its high-water mark even as CO2 "

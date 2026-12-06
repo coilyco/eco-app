@@ -48,7 +48,9 @@ internal static class ClimateSettingsReader
             MaxSeaLevelRise: AsDouble(GetMember(settings, "MaxSeaLevelRise")),
             MaxSeaLevelRiseRatePerDay: AsDouble(GetMember(settings, "MaxSeaLevelRiseRatePerDay")),
             MaxTemperatureRise: AsDouble(GetMember(settings, "MaxTemperatureRise")),
-            MaxTemperatureChangePerDay: AsDouble(GetMember(settings, "MaxTemperatureChangePerDay")));
+            MaxTemperatureChangePerDay: AsDouble(GetMember(settings, "MaxTemperatureChangePerDay")),
+            SeaLevelTemperatureDeltaC: AsDouble(GetMember(settings, "SeaLevelRisesAtTemperatureDelta")),
+            DegreesPerSeaLevelMeter: AsDouble(GetMember(settings, "DegreesPerSeaLevelMeterRise")));
     }
 
     // EcoDef.Obj.ClimateSettings. EcoDef is a singleton in Eco.Simulation; we

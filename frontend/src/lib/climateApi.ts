@@ -60,12 +60,13 @@ export interface Breakdown {
 }
 
 export interface EffectAxis {
-  threshold_ppm: number
+  // Null on the sea axis when the server drives sea level from temperature (Eco 14.3).
+  threshold_ppm: number | null
   headroom_ppm: number | null
   peak_drives_c?: number
   peak_drives_m?: number
   ppm_per_degree?: number
-  ppm_per_meter?: number
+  ppm_per_meter?: number | null
   current_c?: number | null
   current_m?: number | null
   risen_c?: number | null

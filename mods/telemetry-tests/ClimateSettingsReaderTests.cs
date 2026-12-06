@@ -53,4 +53,17 @@ public class ClimateSettingsReaderTests
         Assert.Null(dto.MaxSeaLevelRise);
         Assert.Null(dto.MinCo2Ppm);
     }
+
+    // The 14.3 template's names (SeaLevelsRiseAtCO2ppm is gone there).
+    [Fact]
+    public void The_14_3_temperature_driven_sea_fields_read()
+    {
+        var dto = ClimateSettingsReader.From(
+            new { SeaLevelRisesAtTemperatureDelta = 4.0, DegreesPerSeaLevelMeterRise = 1.0 });
+
+        Assert.Equal(4, dto.SeaLevelTemperatureDeltaC);
+        Assert.Equal(1, dto.DegreesPerSeaLevelMeter);
+        Assert.Null(dto.SeaLevelThresholdPpm);
+        Assert.Null(dto.Co2PpmPerMeter);
+    }
 }
