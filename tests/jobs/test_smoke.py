@@ -8,12 +8,14 @@ mount (public /jobs/api/v1/* paths) is covered in tests/mcp.
 
 from __future__ import annotations
 
+from types import SimpleNamespace
+
 import httpx
 import pytest
 import respx
 from fastapi.testclient import TestClient
 
-from eco_spec_tracker import upstream
+from eco_spec_tracker import mock_data, upstream
 from eco_spec_tracker.main import app
 
 
@@ -106,3 +108,30 @@ def test_upstream_unset_falls_back_to_mock(monkeypatch: pytest.MonkeyPatch) -> N
 
     rows = asyncio.run(run())
     assert rows, "mock fallback returned no rows"
+
+
+def test_professions_come_from_the_recipe_index(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A modded specialty lands under the profession the server's own export gives it."""
+    skills = [
+        {"name": "ScientistSkill", "displayName": "Scientist", "profession": None},
+        {"name": "LibrarianSkill", "displayName": "Librarian", "profession": "ScientistSkill"},
+        {"name": "SurvivalistSkill", "displayName": "Survivalist", "profession": None},
+        {
+            "name": "SelfImprovementSkill",
+            "displayName": "Self Improvement",
+            "profession": "SurvivalistSkill",
+        },
+    ]
+    monkeypatch.setattr(mock_data, "load_recipe_index", lambda: SimpleNamespace(skills=skills))
+    rows = [mock_data.PlayerSpecialty("alice", "Librarian", 2, None)]
+
+    async def fetch() -> list[mock_data.PlayerSpecialty]:
+        return rows
+
+    monkeypatch.setattr(upstream, "fetch_rows", fetch)
+
+    professions = client.get("/v1/professions").json()
+    assert [(p["profession"], p["players"]) for p in professions] == [("Scientist", ["alice"])]
+    assert client.get("/v1/specialties").json()[0]["profession"] == "Scientist"

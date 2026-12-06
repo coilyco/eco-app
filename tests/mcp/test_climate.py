@@ -32,6 +32,8 @@ from eco_mcp_app.climate import (
     POLLUTION_DATASET_CANDIDATES,
     SEA_LEVEL_DATASET_CANDIDATES,
     ClimateSnapshot,
+    _build_explainer,
+    _compute_effects,
     _earth_year_for_ppm,
     _parse_dataset_point,
     _parse_layer_pct,
@@ -1479,3 +1481,36 @@ def test_thin_series_at_limit_zero_is_a_no_op() -> None:
     eco_server._thin_series(payload, 0, "co2Series")
 
     assert payload["co2Series"] == points
+
+
+def test_a_14_3_server_gets_no_co2_sea_rule() -> None:
+    """14.3 drives sea level from temperature. Falling back to the Eco default here
+    told players the sea rises 1 m per 25 ppm, labelled as the live value."""
+    settings = {
+        "temperatureThresholdPpm": 340.0,
+        "co2PpmPerDegree": 20.0,
+        "seaLevelThresholdPpm": None,
+        "co2PpmPerMeter": None,
+    }
+    for extra, expected in (
+        ({}, "The sea follows temperature, not CO2 directly."),
+        (
+            {"seaLevelTemperatureDeltaC": 4.0, "degreesPerSeaLevelMeter": 1.0},
+            "past 4 °C of warming, every 1 °C raises it 1 m.",
+        ),
+    ):
+        effects = _compute_effects(
+            co2_series=[(0.0, 500.0)],
+            sea_series=[(0.0, 60.0), (1.0, 61.0)],
+            temp_series=[(0.0, 0.0)],
+            rules=_resolve_rules({**settings, **extra}),
+        )
+        sea = effects["sea_level"]
+        assert (sea["driver"], sea["threshold_ppm"], sea["headroom_ppm"]) == (
+            "temperature",
+            None,
+            None,
+        )
+        text = " ".join(_build_explainer({"has_data": False}, effects))
+        assert expected in text
+        assert "ppm raises the sea" not in text

@@ -12,6 +12,9 @@ import os
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
+from eco_mcp_app.crafting import prettify_eco_name
+from eco_mcp_app.recipes import load_recipe_index
+
 ACTIVE_WINDOW_DAYS = int(os.getenv("ACTIVE_WINDOW_DAYS", "7"))
 
 
@@ -43,22 +46,25 @@ class PlayerSpecialty:
         return bool(self.roles & {"Active", "Long Term"})
 
 
-# Canonical profession → specialties map, mirroring Eco's skill tree roughly.
-# (Final list will come from the mod; this is just for UI iteration.)
-PROFESSION_SPECIALTIES: dict[str, list[str]] = {
-    "Carpentry": ["Basic Carpentry", "Advanced Carpentry", "Furniture Making", "Lumber"],
-    "Masonry": ["Basic Masonry", "Advanced Masonry", "Pottery", "Brick Making"],
-    "Smelting": ["Basic Smelting", "Advanced Smelting", "Composites", "Alloys"],
-    "Glassworking": ["Glassworking", "Hand-Plane Glass"],
-    "Cooking": ["Campfire Cooking", "Baking", "Cutting Edge Cooking", "Advanced Baking"],
-    "Farming": ["Farming", "Gardening", "Fertilizers"],
-    "Hunting": ["Hunting", "Butchery"],
-    "Mining": ["Mining", "Advanced Mining"],
-    "Logging": ["Logging", "Advanced Logging"],
-    "Engineering": ["Mechanics", "Electronics", "Industry"],
-    "Tailoring": ["Tailoring", "Advanced Tailoring"],
-    "Paper Milling": ["Paper Milling", "Printing"],
-}
+# Survivalist holds only Self Improvement, which every citizen has (eco-app#94).
+_UNIVERSAL_PROFESSION = "SurvivalistSkill"
+
+
+def profession_specialties() -> dict[str, list[str]]:
+    """Profession -> specialty display names, from the recipe index.
+
+    The same source the /jobs skill trees read, so a server's modded specialties
+    land under its own professions instead of a list typed here.
+    """
+    skills = load_recipe_index().skills
+    labels = {s["name"]: s["displayName"] for s in skills}
+    out: dict[str, list[str]] = {}
+    for skill in skills:
+        root = skill.get("profession")
+        if root and root != _UNIVERSAL_PROFESSION:
+            label = labels.get(root) or prettify_eco_name(root)
+            out.setdefault(label, []).append(skill["displayName"])
+    return out
 
 
 def _build_mock_rows() -> list[PlayerSpecialty]:
@@ -95,16 +101,16 @@ def _build_mock_rows() -> list[PlayerSpecialty]:
     }
 
     rows_by_player: dict[str, list[tuple[str, int]]] = {
-        "coilysiren": [("Basic Carpentry", 5), ("Advanced Carpentry", 3), ("Furniture Making", 2)],
-        "ekans": [("Basic Carpentry", 4), ("Lumber", 1), ("Mining", 6)],
-        "redwood": [("Glassworking", 5), ("Basic Masonry", 2), ("Pottery", 3)],
-        "salt": [("Campfire Cooking", 4), ("Baking", 2), ("Farming", 5), ("Gardening", 3)],
-        "quill": [("Paper Milling", 4), ("Printing", 2)],
-        "hammerhand": [("Basic Masonry", 5), ("Brick Making", 4), ("Advanced Masonry", 3)],
+        "coilysiren": [("Carpentry", 5), ("Composites", 3), ("Shipwright", 2)],
+        "ekans": [("Carpentry", 4), ("Logging", 1), ("Mining", 6)],
+        "redwood": [("Glassworking", 5), ("Masonry", 2), ("Pottery", 3)],
+        "salt": [("Campfire Cooking", 4), ("Baking", 2), ("Farming", 5), ("Gathering", 3)],
+        "quill": [("Paper Milling", 4), ("Milling", 2)],
+        "hammerhand": [("Masonry", 5), ("Pottery", 4), ("Advanced Masonry", 3)],
         "voltaic": [("Mechanics", 5), ("Electronics", 4), ("Industry", 2)],
         "fernweh": [("Farming", 3), ("Fertilizers", 2), ("Hunting", 4), ("Butchery", 3)],
-        "ore-ge": [("Basic Smelting", 5), ("Advanced Smelting", 3), ("Alloys", 2)],
-        "tinkerbell": [("Tailoring", 4), ("Advanced Tailoring", 2)],
+        "ore-ge": [("Smelting", 5), ("Advanced Smelting", 3), ("Blacksmith", 2)],
+        "tinkerbell": [("Tailoring", 4)],
     }
 
     rows: list[PlayerSpecialty] = []
@@ -137,7 +143,7 @@ def profession_stats(rows: list[PlayerSpecialty] | None = None) -> list[Professi
     """Per-profession counts: active (>=1 active learned specialty) / total (any learned)."""
     source = _MOCK_ROWS if rows is None else rows
     stats: list[ProfessionStat] = []
-    for profession, specialties in PROFESSION_SPECIALTIES.items():
+    for profession, specialties in profession_specialties().items():
         specialty_set = set(specialties)
         scoped = [r for r in source if r.specialty in specialty_set]
         players_all = {r.player for r in scoped}
@@ -202,7 +208,7 @@ class SpecialtyView:
 
 
 def _specialty_to_profession() -> dict[str, str]:
-    return {s: prof for prof, specs in PROFESSION_SPECIALTIES.items() for s in specs}
+    return {s: prof for prof, specs in profession_specialties().items() for s in specs}
 
 
 def specialties(rows: list[PlayerSpecialty] | None = None) -> list[SpecialtyView]:
