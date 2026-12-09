@@ -93,7 +93,8 @@
         { "name": "Mixology", "summary": "Coffee, drinks, cocktails, and a Mixology profession.", "author": "HolyTiti", "href": "https://mod.io/g/eco/m/mixology-140", "source": "mod.io" },
         { "name": "Pan Drippings", "summary": "Filter and purify the pan drippings cooking leaves behind.", "author": "AnAngryRedHead", "href": "https://mod.io/g/eco/m/pan-drippings", "source": "mod.io" },
         { "name": "Storage More", "summary": "More storage containers and larger variants.", "author": "Plex_", "href": "https://mod.io/g/eco/m/stockagemore-9", "source": "mod.io" },
-        { "name": "Winter Holiday", "summary": "Christmas trees in four sizes, gift-wrapped presents that each hold one item, a snowman and an inflatable Santa, all with housing value.", "author": "DrEmixam", "href": "https://mod.io/g/eco/m/winter-holiday", "source": "mod.io" }
+        { "name": "Winter Holiday", "summary": "Christmas trees in four sizes, gift-wrapped presents that each hold one item, a snowman and an inflatable Santa, all with housing value.", "author": "DrEmixam", "href": "https://mod.io/g/eco/m/winter-holiday", "source": "mod.io" },
+        { "name": "Aero Club", "summary": "A helicopter (Mechanics 5) and an airship (Mechanics 2), built at the Assembly Line. Rotor blades and propellers wear out in flight, and you repair or replace them in the Parts tab.", "author": "Marlon2025c", "href": "https://mod.io/g/eco/m/aero-club", "source": "mod.io" }
       ]
     },
     {
@@ -128,7 +129,6 @@
   ],
   "heldUntilTested": [
     { "record": "COI-4344", "target": "mods Content", "item": { "name": "Railworks Workshop", "summary": "Track, minecarts, handcars, stations and locomotives on Basic Engineering and Mechanics. The roller coaster set, the Heritage Tram and the electric rail drives need Industry 3.", "author": "Teirdalin", "href": "https://mod.io/g/eco/m/railworks-workshop", "source": "mod.io" } },
-    { "record": "COI-4379", "target": "mods Content", "item": { "name": "Aero Club", "summary": "A hot-air balloon, an airship, a helicopter and a plane, from Mechanics 1 up to Industry 3. Propellers and rotor blades wear out and need replacing.", "author": "Marlon2025c", "href": "https://mod.io/g/eco/m/aero-club", "source": "mod.io" } },
     { "record": "COI-4368", "target": "configs World", "note": "Map shape rows wait for Kai's map pick. Main still carries the cycle 15 seed on the 2-continent generator, so these describe that generator and change if an image map is picked.", "items": [
       { "label": "Map shape", "value": "Two large continents and up to one small island, about 35 to 39% land, the rest ocean" },
       { "label": "Rivers", "value": "5 to 10 (vanilla 2 to 5)" },
