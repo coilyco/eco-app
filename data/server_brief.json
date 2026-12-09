@@ -62,6 +62,10 @@
     {
       "group": "World",
       "items": [
+        { "label": "Map", "value": "A custom 200 x 200 map, about 2 km on a side (vanilla 72 x 72)" },
+        { "label": "Rivers", "value": "Three fresh rivers, west, east and south, run mostly straight into one freshwater lake in the middle. Each is about 45 blocks wide and at least 5 deep, room enough for boats" },
+        { "label": "River mouths", "value": "A dry sill closes each river mouth, so the Wooden Transport Ship can't cross from the ocean into the rivers" },
+        { "label": "Biomes", "value": "Grassland between the west and south rivers, cold forest across the west landmass, desert in the southeast" },
         { "label": "Height limit", "value": "Build up to 200 blocks (vanilla 160). Terrain generates to the vanilla 120" },
         { "label": "Deep ocean building", "value": "Off" },
         { "label": "Restarts", "value": "Once a day, with a cleanup 15 minutes before" }
@@ -72,7 +76,7 @@
       "items": [
         { "label": "Pollution", "value": "0.5x" },
         { "label": "Temperature rise", "value": "Capped at 5 (vanilla 30)" },
-        { "label": "Sea level rise", "value": "Capped at 3 (vanilla 20)" }
+        { "label": "Sea level rise", "value": "Off this cycle" }
       ]
     }
   ],
@@ -128,12 +132,7 @@
     { "name": "Nutri View", "summary": "Hover your food stats to see the ideal nutrient balance.", "reason": "No Eco 0.14 build upstream.", "href": "https://mod.io/g/eco/m/opennutriview", "source": "mod.io" }
   ],
   "heldUntilTested": [
-    { "record": "COI-4344", "target": "mods Content", "item": { "name": "Railworks Workshop", "summary": "Track, minecarts, handcars, stations and locomotives on Basic Engineering and Mechanics. The roller coaster set, the Heritage Tram and the electric rail drives need Industry 3.", "author": "Teirdalin", "href": "https://mod.io/g/eco/m/railworks-workshop", "source": "mod.io" } },
-    { "record": "COI-4368", "target": "configs World", "note": "Map shape rows wait for Kai's map pick. Main still carries the cycle 15 seed on the 2-continent generator, so these describe that generator and change if an image map is picked.", "items": [
-      { "label": "Map shape", "value": "Two large continents and up to one small island, about 35 to 39% land, the rest ocean" },
-      { "label": "Rivers", "value": "5 to 10 (vanilla 2 to 5)" },
-      { "label": "Coastlines", "value": "Wider beaches and shallows" }
-    ] }
+    { "record": "COI-4344", "target": "mods Content", "item": { "name": "Railworks Workshop", "summary": "Track, minecarts, handcars, stations and locomotives on Basic Engineering and Mechanics. The roller coaster set, the Heritage Tram and the electric rail drives need Industry 3.", "author": "Teirdalin", "href": "https://mod.io/g/eco/m/railworks-workshop", "source": "mod.io" } }
   ],
   "serverPlumbing": [
     { "name": "NidToolbox", "summary": "Server tooling behind the welcome message, chat tags, timed messages, rules, laws, news, player management, cleanup and logging.", "author": "nid", "href": "https://mod.io/g/eco/m/nidtoolbox-full-pack", "source": "mod.io", "includes": [
