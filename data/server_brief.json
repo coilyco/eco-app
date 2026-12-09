@@ -28,6 +28,7 @@
       "items": [
         { "label": "Skill cost", "value": "3x" },
         { "label": "Late joiner XP", "value": "Boosted, 33 (vanilla 12)" },
+        { "label": "Claims per skill learned", "value": "5 claim papers and 0.25 claim stakes (vanilla 0)" },
         { "label": "Abandon a specialty", "value": "Not allowed, choose carefully" }
       ]
     },
@@ -47,7 +48,7 @@
     {
       "group": "Housing",
       "items": [
-        { "label": "Painted blocks", "value": "Raise a room's tier, with a tier bonus of 0.5 (vanilla 0), on top of the housing value painting already adds" }
+        { "label": "Painted blocks", "value": "Housing bonus 0.5 (vanilla 0.2), and they raise a room's tier with a tier bonus of 0.5 (vanilla 0)" }
       ]
     },
     {
@@ -185,8 +186,8 @@
       "body": "Three parties a day count toward the bonus. Spread them across time zones so everyone gets a seat, and remember prepared food stays fresh for 600 minutes."
     },
     {
-      "title": "Skills no longer pay claims",
-      "body": "Learning a skill no longer grants claim papers or stakes. Claims follow vanilla 14.3 settlement rules this cycle."
+      "title": "Every skill pays claims",
+      "body": "Learning any skill grants 5 claim papers and 0.25 claim stakes, so land grows with what you know."
     },
     {
       "title": "Plan your supports",
