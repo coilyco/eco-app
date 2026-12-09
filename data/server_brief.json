@@ -28,6 +28,7 @@
       "items": [
         { "label": "Skill cost", "value": "3x" },
         { "label": "Late joiner XP", "value": "Boosted, 33 (vanilla 12)" },
+        { "label": "Claims per skill learned", "value": "5 claim papers and 0.25 claim stakes (vanilla 0)" },
         { "label": "Abandon a specialty", "value": "Not allowed, choose carefully" }
       ]
     },
@@ -47,7 +48,7 @@
     {
       "group": "Housing",
       "items": [
-        { "label": "Painted blocks", "value": "Raise a room's tier, with a tier bonus of 0.5 (vanilla 0), on top of the housing value painting already adds" }
+        { "label": "Painted blocks", "value": "Housing bonus 0.5 (vanilla 0.2), and they raise a room's tier with a tier bonus of 0.5 (vanilla 0)" }
       ]
     },
     {
@@ -101,7 +102,6 @@
         { "name": "BunWulf Agricultural", "summary": "Extended crops, processing, compost, paper, and oils.", "author": "BunWulf", "href": "https://github.com/coilyco/eco-mods/tree/main/mods/Mods/UserCode/BunWulfAgricultural", "source": "coilyco/eco-mods" },
         { "name": "Biochemist", "summary": "A plant-based path into industrial chemistry, from BunWulf Biochemical.", "author": "BunWulf", "href": "https://github.com/coilyco/eco-mods/tree/main/mods/Mods/UserCode/BunWulfBiochemical", "source": "coilyco/eco-mods" },
         { "name": "BunWulf HardwareCo", "summary": "The Sledgehammer and a low-tech streetlamp.", "author": "BunWulf", "href": "https://github.com/coilyco/eco-mods/tree/main/mods/Mods/UserCode/BunWulfHardwareCo", "source": "coilyco/eco-mods" },
-        { "name": "Direct Carbon Capture", "summary": "A powered Direct Air Capture Fan that burns Air Capture Cartridges, built to pull CO2 back out of the air.", "author": "Sirens", "href": "https://github.com/coilyco/eco-mods/tree/main/mods/Mods/UserCode/DirectCarbonCapture", "source": "coilyco/eco-mods" },
         { "name": "Mines & Quarries & Pits", "summary": "Expensive mines, quarries, and pits built for vertical integration.", "author": "Sirens", "href": "https://github.com/coilyco/eco-mods/tree/main/mods/Mods/UserCode/MinesQuarries", "source": "coilyco/eco-mods" },
         { "name": "Shop Boat", "summary": "A fuelled boat with its own store and storage.", "author": "Sirens", "href": "https://github.com/coilyco/eco-mods/tree/main/mods/Mods/UserCode/ShopBoat", "source": "coilyco/eco-mods" }
       ]
@@ -126,6 +126,7 @@
     { "name": "Nutri View", "summary": "Hover your food stats to see the ideal nutrient balance.", "reason": "No Eco 0.14 build upstream.", "href": "https://mod.io/g/eco/m/opennutriview", "source": "mod.io" }
   ],
   "heldUntilTested": [
+    { "record": "COI-3951", "target": "mods Sirens originals", "item": { "name": "Direct Carbon Capture", "summary": "A Direct Air Capture Fan on grid power that burns Air Capture Cartridges and lowers air pollution. The fan comes from the Assembly Line, the cartridges from the Chemical Laboratory.", "author": "Sirens", "href": "https://github.com/coilyco/eco-mods/tree/main/mods/Mods/UserCode/DirectCarbonCapture", "source": "coilyco/eco-mods" } },
     { "record": "COI-4344", "target": "mods Content", "item": { "name": "Railworks Workshop", "summary": "Track, minecarts, handcars, stations and locomotives on Basic Engineering and Mechanics. The roller coaster set, the Heritage Tram and the electric rail drives need Industry 3.", "author": "Teirdalin", "href": "https://mod.io/g/eco/m/railworks-workshop", "source": "mod.io" } },
     { "record": "COI-4379", "target": "mods Content", "item": { "name": "Aero Club", "summary": "A hot-air balloon, an airship, a helicopter and a plane, from Mechanics 1 up to Industry 3. Propellers and rotor blades wear out and need replacing.", "author": "Marlon2025c", "href": "https://mod.io/g/eco/m/aero-club", "source": "mod.io" } },
     { "record": "COI-4368", "target": "configs World", "note": "Map shape rows wait for Kai's map pick. Main still carries the cycle 15 seed on the 2-continent generator, so these describe that generator and change if an image map is picked.", "items": [
@@ -185,8 +186,8 @@
       "body": "Three parties a day count toward the bonus. Spread them across time zones so everyone gets a seat, and remember prepared food stays fresh for 600 minutes."
     },
     {
-      "title": "Skills no longer pay claims",
-      "body": "Learning a skill no longer grants claim papers or stakes. Claims follow vanilla 14.3 settlement rules this cycle."
+      "title": "Every skill pays claims",
+      "body": "Learning any skill grants 5 claim papers and 0.25 claim stakes, so land grows with what you know."
     },
     {
       "title": "Plan your supports",
