@@ -1,6 +1,6 @@
 {
   "_comment": "Player-facing server brief rendered by the homepage (frontend/src/pages/Home.tsx). The inputs live in eco-ops (configs/Configs/*.diff.json, mods/Mods, mods/Configs/SkillsRequirements.eco), but this page describes the world players join, so where the live server has drifted from eco-ops the live value wins (restarts). This file is a reviewed copy, so bump reviewedOn whenever it is re-checked. Cycle number, world size, meteor length, meteor state and the Eco version are deliberately absent: the homepage reads them from live status, and a second copy here is how the old Discord block went stale. Each mod carries its attribution (author, href, source), and source doubles as the reason when there is no public link. serverPlumbing and servicePlugins feed /mods only, never the homepage count. heldUntilTested renders nowhere: it holds rows written ahead of an in-world test, and each row moves into mods or configs only when its record says pass.",
-  "reviewedOn": "2026-12-08",
+  "reviewedOn": "2026-12-09",
   "join": {
     "serverName": "Eco via Sirens",
     "discordUrl": "https://discord.gg/mGhwcAb98y",
@@ -103,7 +103,8 @@
         { "name": "Biochemist", "summary": "A plant-based path into industrial chemistry, from BunWulf Biochemical.", "author": "BunWulf", "href": "https://github.com/coilyco/eco-mods/tree/main/mods/Mods/UserCode/BunWulfBiochemical", "source": "coilyco/eco-mods" },
         { "name": "BunWulf HardwareCo", "summary": "The Sledgehammer and a low-tech streetlamp.", "author": "BunWulf", "href": "https://github.com/coilyco/eco-mods/tree/main/mods/Mods/UserCode/BunWulfHardwareCo", "source": "coilyco/eco-mods" },
         { "name": "Mines & Quarries & Pits", "summary": "Expensive mines, quarries, and pits built for vertical integration.", "author": "Sirens", "href": "https://github.com/coilyco/eco-mods/tree/main/mods/Mods/UserCode/MinesQuarries", "source": "coilyco/eco-mods" },
-        { "name": "Shop Boat", "summary": "A fuelled boat with its own store and storage.", "author": "Sirens", "href": "https://github.com/coilyco/eco-mods/tree/main/mods/Mods/UserCode/ShopBoat", "source": "coilyco/eco-mods" }
+        { "name": "Shop Boat", "summary": "A fuelled boat with its own store and storage.", "author": "Sirens", "href": "https://github.com/coilyco/eco-mods/tree/main/mods/Mods/UserCode/ShopBoat", "source": "coilyco/eco-mods" },
+        { "name": "Direct Carbon Capture", "summary": "A Direct Air Capture Fan on grid power that burns Air Capture Cartridges. It clears air pollution within 20 blocks of it and pulls down world CO2. The fan comes from the Assembly Line, the cartridges from the Chemical Laboratory.", "author": "Sirens", "href": "https://github.com/coilyco/eco-mods/tree/main/mods/Mods/UserCode/DirectCarbonCapture", "source": "coilyco/eco-mods" }
       ]
     },
     {
@@ -126,7 +127,6 @@
     { "name": "Nutri View", "summary": "Hover your food stats to see the ideal nutrient balance.", "reason": "No Eco 0.14 build upstream.", "href": "https://mod.io/g/eco/m/opennutriview", "source": "mod.io" }
   ],
   "heldUntilTested": [
-    { "record": "COI-3951", "target": "mods Sirens originals", "item": { "name": "Direct Carbon Capture", "summary": "A Direct Air Capture Fan on grid power that burns Air Capture Cartridges and lowers air pollution. The fan comes from the Assembly Line, the cartridges from the Chemical Laboratory.", "author": "Sirens", "href": "https://github.com/coilyco/eco-mods/tree/main/mods/Mods/UserCode/DirectCarbonCapture", "source": "coilyco/eco-mods" } },
     { "record": "COI-4344", "target": "mods Content", "item": { "name": "Railworks Workshop", "summary": "Track, minecarts, handcars, stations and locomotives on Basic Engineering and Mechanics. The roller coaster set, the Heritage Tram and the electric rail drives need Industry 3.", "author": "Teirdalin", "href": "https://mod.io/g/eco/m/railworks-workshop", "source": "mod.io" } },
     { "record": "COI-4379", "target": "mods Content", "item": { "name": "Aero Club", "summary": "A hot-air balloon, an airship, a helicopter and a plane, from Mechanics 1 up to Industry 3. Propellers and rotor blades wear out and need replacing.", "author": "Marlon2025c", "href": "https://mod.io/g/eco/m/aero-club", "source": "mod.io" } },
     { "record": "COI-4368", "target": "configs World", "note": "Map shape rows wait for Kai's map pick. Main still carries the cycle 15 seed on the 2-continent generator, so these describe that generator and change if an image map is picked.", "items": [
