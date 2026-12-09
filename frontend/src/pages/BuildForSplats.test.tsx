@@ -95,10 +95,10 @@ describe("Build for a splat guide", () => {
 
   it("invites a nomination in Discord and promises no capture, ending the page", () => {
     renderGuide()
-    const closing = section(/Build for cycle 15/)
+    const closing = section(/Build for cycle 16/)
     expect(within(closing).getByText(/Not every build gets captured/)).toBeInTheDocument()
-    expect(within(closing).getByText(/nominate it in #eco-cycle-15/)).toBeInTheDocument()
+    expect(within(closing).getByText(/nominate it in #eco-cycle-16/)).toBeInTheDocument()
     const headings = screen.getAllByRole("heading", { level: 2 })
-    expect(headings[headings.length - 1]).toHaveTextContent("Build for cycle 15")
+    expect(headings[headings.length - 1]).toHaveTextContent("Build for cycle 16")
   })
 })

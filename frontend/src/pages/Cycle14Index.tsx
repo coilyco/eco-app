@@ -31,7 +31,7 @@ export default function Cycle14Index({ specs = splatSpecs() }: { specs?: SplatSp
         <h1 className="k-display">Cycle 14 in 3D</h1>
         <p className="castle-sub">Places on the server captured as 3D scenes. Open one and look around.</p>
         <p className="k-hint">
-          Building in cycle 15? <Link to="/build-for-splats">Build for a splat</Link>
+          Building in cycle 16? <Link to="/build-for-splats">Build for a splat</Link>
         </p>
       </section>
 
