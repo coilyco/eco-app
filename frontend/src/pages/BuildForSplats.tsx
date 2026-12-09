@@ -22,7 +22,7 @@ interface Point {
 }
 
 const INTRO = [
-  "Your cycle 15 build could end up on this site as a 3D scene anyone can spin around. Three builds from cycle 14 already are.",
+  "Your cycle 16 build could end up on this site as a 3D scene anyone can spin around. Three builds from cycle 14 already are.",
   "For each one, a camera flew rings around the build, looking down, and saved about 300 screenshots. Training turned those into hundreds of thousands of points you can orbit. The camera only learns what it saw, and some builds come out sharper than others. Here is what Kai learned capturing cycle 14, in her words, with the splat that shows each one.",
 ]
 
@@ -71,7 +71,7 @@ const POINTS: Point[] = [
 const CLOSING = [
   "Not every build gets captured. Kai picks which ones, and each player gets one splat at most.",
   "You do not need to change what you build. Change where you put the best of it, and what color sits next to what.",
-  "When your build is ready, nominate it in #eco-cycle-15 on the Sirens Discord.",
+  "When your build is ready, nominate it in #eco-cycle-16 on the Sirens Discord.",
 ]
 
 // "300 frames, 386,757 points", read from the route's own description so the counts live
@@ -150,9 +150,9 @@ export default function BuildForSplats({ specs = splatSpecs() }: { specs?: Retur
         </p>
       </section>
 
-      <section className="k-stack k-stack--3" aria-labelledby="guide-cycle-15">
-        <h2 className="k-h2" id="guide-cycle-15">
-          Build for cycle 15
+      <section className="k-stack k-stack--3" aria-labelledby="guide-cycle-16">
+        <h2 className="k-h2" id="guide-cycle-16">
+          Build for cycle 16
         </h2>
         {CLOSING.map((line) => (
           <p key={line}>{line}</p>
