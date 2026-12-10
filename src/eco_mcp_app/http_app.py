@@ -476,7 +476,7 @@ def create_app(route_registry: DualRouteRegistry | None = None) -> Starlette:
     async def page_auth_status(request: Request) -> JSONResponse:
         """`GET /page-auth` — does the SPA need to prompt for a password?
 
-        The SPA gates /replay and /social on this: `required=false` (no password
+        The SPA gates /replay on this: `required=false` (no password
         and mock replay data, e.g. a bare local checkout) renders straight
         through. `unlocked` is true when nothing is required or this request
         carries a valid cookie.

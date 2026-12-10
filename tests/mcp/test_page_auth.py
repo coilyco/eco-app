@@ -1,4 +1,4 @@
-"""The page-password check for /replay and /social (eco-app#73, COI-4434)."""
+"""The page-password check for /replay (eco-app#73, COI-4434)."""
 
 from __future__ import annotations
 

@@ -1,10 +1,9 @@
-"""Page-password gate for the URL-only surfaces (/replay, /social).
+"""Page-password gate for /replay and its data feed.
 
-The SPA prompts for a password before it shows /replay and /social, and posts the
+The SPA prompts for a password before it shows /replay (eco-app#73), and posts the
 answer to `POST /page-auth`. The /replay/api feed is behind the same password,
 enforced on the server (COI-4434): the feed lists every player action by name.
-A correct answer earns a cookie, and `http_app.ReplayGate` checks it. /social's
-data is not gated here.
+A correct answer earns a cookie, and `http_app.ReplayGate` checks it.
 
 The cookie is an HMAC keyed by the password, so there is no session store and
 changing the password revokes every unlock. `POST /page-auth` has no rate limit,
