@@ -63,10 +63,10 @@
       "group": "World",
       "items": [
         { "label": "Map", "value": "A custom 200 x 200 map, about 2 km on a side (vanilla 72 x 72)" },
-        { "label": "Rivers", "value": "Three fresh rivers, west, east and south, run mostly straight into one freshwater lake in the middle. Each is about 45 blocks wide and at least 5 deep, room enough for boats" },
+        { "label": "Rivers", "value": "Three fresh rivers, west, east and north, run mostly straight into one freshwater lake in the middle. Each is about 45 blocks wide and at least 5 deep, room enough for boats" },
         { "label": "River mouths", "value": "A dry sill closes each river mouth, so the Wooden Transport Ship can't cross from the ocean into the rivers" },
-        { "label": "Biomes", "value": "Grassland between the west and south rivers, cold forest across the west landmass, desert in the southeast" },
-        { "label": "Trash island", "value": "An ice island at the far southeast, set aside for the world's trash. It covers about 45,000 blocks, 1.5x cycle 15's trash island, which players filled past its shore. It sits 386 blocks of open sea from the nearest land and has no fresh water" },
+        { "label": "Biomes", "value": "Grassland between the west and north rivers, desert east and south of the lake, cold forest across the landmass to the southwest" },
+        { "label": "Trash island", "value": "An ice island at the far east, set aside for the world's trash. It covers about 45,000 blocks, 1.5x cycle 15's trash island, which players filled past its shore. It sits 386 blocks of open sea from the nearest land and has no fresh water" },
         { "label": "Height limit", "value": "Build up to 200 blocks (vanilla 160). Terrain generates to the vanilla 120" },
         { "label": "Deep ocean building", "value": "Off" },
         { "label": "Restarts", "value": "Once a day, with a cleanup 15 minutes before" }
