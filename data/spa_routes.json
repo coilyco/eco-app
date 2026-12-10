@@ -227,7 +227,7 @@
       "component": "Replay",
       "crawl": "noindex",
       "gate": "password",
-      "note": "URL-only and behind the soft password gate (eco-app#73)."
+      "note": "URL-only, page and data feed behind the page password (COI-4434)."
     }
   ],
   "redirects": [

@@ -1,26 +1,35 @@
-"""Page-password gate for the URL-only surfaces (/replay, /social).
+"""Page-password gate for /replay and its data feed.
 
-A deliberately lightweight gate (eco-app#73): the SPA prompts for a password
-before it shows /replay and /social, and posts the answer to `POST /page-auth`
-here. This is **not** a security boundary — the underlying JSON APIs
-(/replay/api) stay public — just a "don't wander in,
-don't index" speed bump for two surfaces that are otherwise URL-only.
+The SPA prompts for a password before it shows /replay (eco-app#73), and posts the
+answer to `POST /page-auth`. The /replay/api feed is behind the same password,
+enforced on the server (COI-4434): the feed lists every player action by name.
+A correct answer earns a cookie, and `http_app.ReplayGate` checks it.
 
-The password is a throwaway random string. Prefer the `ECO_PAGE_PASSWORD` env
-var (local dev, and the k3s deploy via ExternalSecret). Fall back to SSM
-`/coilyco/eco-app/page-password` in `us-east-1` via boto3, then the `aws` CLI —
-mirroring the admin-key lookup in `species.py`. When nothing is configured
-anywhere the gate stays open, so a bare local checkout is never locked out.
+The cookie is an HMAC keyed by the password, so there is no session store and
+changing the password revokes every unlock. `POST /page-auth` has no rate limit,
+so the password must be a long random string.
+
+Prefer the `ECO_PAGE_PASSWORD` env var. Fall back to SSM
+`/coilyco/eco-app/page-password` in `us-east-1` via boto3, then the `aws` CLI,
+mirroring the admin-key lookup in `species.py`. With nothing configured, mock
+replay data stays open so a bare checkout works, and a real replay source is
+refused.
 """
 
 from __future__ import annotations
 
+import hashlib
 import hmac
 import os
 
 _ENV_VAR = "ECO_PAGE_PASSWORD"
 _SSM_PARAM_NAME = "/coilyco/eco-app/page-password"
 _SSM_REGION = "us-east-1"
+
+UNLOCK_COOKIE = "eco_page_unlock"
+UNLOCK_MAX_AGE_SECONDS = 30 * 24 * 60 * 60
+# Names what the HMAC is for. Bump it to revoke every cookie without a new password.
+_UNLOCK_PURPOSE = b"eco-app/page-unlock/v1"
 
 # Cached for the life of the process — SSM round-trips are slow and the
 # password doesn't rotate mid-request. `None` means "not looked up yet or
@@ -60,7 +69,30 @@ def verify_password(candidate: str) -> bool:
     secret = get_page_password()
     if not secret:
         return False
-    return hmac.compare_digest(candidate, secret)
+    return _same(candidate, secret)
+
+
+def unlock_token() -> str | None:
+    """The cookie value that proves an unlock, or None when no password is set."""
+    secret = get_page_password()
+    if not secret:
+        return None
+    return hmac.new(_encode(secret), _UNLOCK_PURPOSE, hashlib.sha256).hexdigest()
+
+
+def is_unlocked(cookie: str | None) -> bool:
+    """Whether `cookie` was issued under the password in force now."""
+    token = unlock_token()
+    return bool(token and cookie) and _same(cookie or "", token or "")
+
+
+def _encode(value: str) -> bytes:
+    # A request can carry non-ASCII or a lone surrogate, which must not raise.
+    return value.encode("utf-8", "surrogatepass")
+
+
+def _same(left: str, right: str) -> bool:
+    return hmac.compare_digest(_encode(left), _encode(right))
 
 
 def _fetch_from_ssm() -> str | None:

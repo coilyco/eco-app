@@ -19,7 +19,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast
@@ -31,7 +31,7 @@ from starlette.applications import Starlette
 from starlette.datastructures import MutableHeaders
 from starlette.middleware.cors import CORSMiddleware
 from starlette.middleware.gzip import GZipMiddleware
-from starlette.requests import Request
+from starlette.requests import HTTPConnection, Request
 from starlette.responses import (
     FileResponse,
     HTMLResponse,
@@ -88,6 +88,47 @@ class FrameAncestorsCSP:
             await send(message)
 
         await self.app(scope, receive, send_with_csp)
+
+
+class ReplayGate:
+    """ASGI middleware - the /replay/api mount behind the page password (COI-4434).
+
+    Wraps the whole mount, so a route added later is gated too. `required` says
+    whether a caller needs the cookie. With no password it is still true for a
+    real replay source, so a missing secret refuses rather than publishes.
+    """
+
+    def __init__(self, app: ASGIApp, required: Callable[[], bool]) -> None:
+        self.app = app
+        self.required = required
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] == "websocket":
+            await send({"type": "websocket.close", "code": 1008})
+            return
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
+        async def send_uncached(message: Message) -> None:
+            if message["type"] == "http.response.start":
+                MutableHeaders(scope=message)["Cache-Control"] = "no-store"
+            await send(message)
+
+        cookie = HTTPConnection(scope).cookies.get(page_auth.UNLOCK_COOKIE)
+        if self.required() and not page_auth.is_unlocked(cookie):
+            refusal = JSONResponse(
+                {
+                    "error": {
+                        "code": "page_password_required",
+                        "message": "Enter the page password to read the chronicle.",
+                    }
+                },
+                status_code=401,
+            )
+            await refusal(scope, receive, send_uncached)
+            return
+        await self.app(scope, receive, send_uncached)
 
 
 class CoilycoDevCors:
@@ -428,27 +469,50 @@ def create_app(route_registry: DualRouteRegistry | None = None) -> Starlette:
     async def healthz(_: Request) -> JSONResponse:
         return JSONResponse({"ok": True})
 
-    async def page_auth_status(_: Request) -> JSONResponse:
+    def page_password_needed() -> bool:
+        # A real replay source with no password stays closed (COI-4434).
+        return page_auth.password_required() or not replay_using_mock()
+
+    async def page_auth_status(request: Request) -> JSONResponse:
         """`GET /page-auth` — does the SPA need to prompt for a password?
 
-        The SPA gates /replay and /social on this: `required=false` (nothing
-        configured, e.g. a bare local checkout) means render straight through.
+        The SPA gates /replay on this: `required=false` (no password
+        and mock replay data, e.g. a bare local checkout) renders straight
+        through. `unlocked` is true when nothing is required or this request
+        carries a valid cookie.
         """
-        return JSONResponse({"required": page_auth.password_required()})
+        required = page_password_needed()
+        cookie = request.cookies.get(page_auth.UNLOCK_COOKIE)
+        return JSONResponse(
+            {"required": required, "unlocked": not required or page_auth.is_unlocked(cookie)},
+            headers={"Cache-Control": "no-store"},
+        )
 
     async def page_auth_verify(request: Request) -> JSONResponse:
         """`POST {"password": ...}` — verify the page password (eco-app#73).
 
         Timing-safe compare against the configured password; the password
         itself never leaves the service. `ok=false` on mismatch or when no
-        password is set. A soft gate, not a security boundary.
+        password is set. Success sets the cookie /replay/api requires.
         """
         try:
             body = await request.json()
         except (ValueError, TypeError):
             body = {}
         candidate = body.get("password", "") if isinstance(body, dict) else ""
-        return JSONResponse({"ok": page_auth.verify_password(str(candidate))})
+        ok = page_auth.verify_password(str(candidate))
+        response = JSONResponse({"ok": ok}, headers={"Cache-Control": "no-store"})
+        token = page_auth.unlock_token()
+        if ok and token:
+            response.set_cookie(
+                page_auth.UNLOCK_COOKIE,
+                token,
+                max_age=page_auth.UNLOCK_MAX_AGE_SECONDS,
+                httponly=True,
+                secure=True,
+                samesite="strict",
+            )
+        return response
 
     # The `/preview*.json` family is the SPA's data plane: the React pages
     # (/info, /trade, /crafting, /jobs, the World map) fetch these. The HTML
@@ -598,6 +662,7 @@ def create_app(route_registry: DualRouteRegistry | None = None) -> Starlette:
     # /replay routes, served by the catch-all below. Imported here (not module
     # top) so the mounts only exist on the ASGI path, keeping stdio lean.
     from eco_replay.main import app as replay_app
+    from eco_replay.main import using_mock as replay_using_mock
     from eco_spec_tracker.main import app as jobs_app
 
     routes: list[BaseRoute] = [
@@ -625,7 +690,7 @@ def create_app(route_registry: DualRouteRegistry | None = None) -> Starlette:
         Route("/preview/{tool}", preview_tool, methods=["GET"]),
         Mount("/mcp", app=handle_mcp),
         Mount("/jobs/api", app=jobs_app),
-        Mount("/replay/api", app=replay_app),
+        Mount("/replay/api", app=ReplayGate(replay_app, page_password_needed)),
     ]
     if (frontend_dist / "assets").is_dir():
         routes.append(Mount("/assets", app=HashedAssets(directory=frontend_dist / "assets")))
