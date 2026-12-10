@@ -19,6 +19,7 @@ export default defineConfig({
       // Only the jobs API proxies - /jobs itself is an SPA route and a
       // broader prefix here would shadow it in dev.
       "/jobs/api": "http://localhost:4000",
+      "/replay/api": "http://localhost:4000",
     },
   },
   test: {
