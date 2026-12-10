@@ -15,7 +15,15 @@ function renderGate() {
 
 // A fetch stub that answers GET /page-auth (the required-check) and
 // POST /page-auth (the verify) from the given config.
-function stubFetch({ required, accept }: { required: boolean; accept?: string }) {
+function stubFetch({
+  required,
+  unlocked,
+  accept,
+}: {
+  required: boolean
+  unlocked?: boolean
+  accept?: string
+}) {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (_url: string, init?: RequestInit) => {
@@ -23,7 +31,7 @@ function stubFetch({ required, accept }: { required: boolean; accept?: string })
         const body = JSON.parse(String(init.body)) as { password: string }
         return new Response(JSON.stringify({ ok: body.password === accept }), { status: 200 })
       }
-      return new Response(JSON.stringify({ required }), { status: 200 })
+      return new Response(JSON.stringify({ required, unlocked }), { status: 200 })
     }),
   )
 }
@@ -69,6 +77,27 @@ describe("PagePassword", () => {
 
     await waitFor(() => expect(screen.getByTestId("gate-error")).toBeInTheDocument())
     expect(screen.queryByTestId("protected")).not.toBeInTheDocument()
+  })
+
+  it("prompts a flagged browser the server says is locked", async () => {
+    window.localStorage.setItem("eco-app:page-unlocked", "1")
+    stubFetch({ required: true, unlocked: false, accept: "open-sesame" })
+    renderGate()
+    await waitFor(() => expect(screen.getByTestId("page-gate")).toBeInTheDocument())
+    expect(screen.queryByTestId("protected")).not.toBeInTheDocument()
+  })
+
+  it("skips the prompt when the server says unlocked, with no local flag", async () => {
+    stubFetch({ required: true, unlocked: true })
+    renderGate()
+    await waitFor(() => expect(screen.getByTestId("protected")).toBeInTheDocument())
+    expect(screen.queryByTestId("page-gate")).not.toBeInTheDocument()
+  })
+
+  it("never prompts when no password is required, whatever `unlocked` says", async () => {
+    stubFetch({ required: false, unlocked: false })
+    renderGate()
+    await waitFor(() => expect(screen.getByTestId("protected")).toBeInTheDocument())
   })
 
   it("skips the prompt when the browser already unlocked", async () => {

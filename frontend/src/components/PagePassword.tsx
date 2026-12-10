@@ -2,12 +2,11 @@ import { useEffect, useState, type FormEvent, type ReactNode } from "react"
 import Layout from "./Layout"
 import Loading from "./Loading"
 
-// Soft password gate for the URL-only surfaces (/replay, /social). Asks the
-// service whether a password is configured (`GET /page-auth`); if so, and the
-// browser hasn't unlocked before, it shows a prompt and verifies the answer
-// server-side (`POST /page-auth`) so the password never ships to the client.
-// This is a speed bump, not a security boundary — the JSON APIs behind these
-// pages stay public (eco-app#73).
+// Password prompt for pages marked `gate: "password"` in spa_routes.json. Asks
+// `GET /page-auth` on every visit and verifies the answer server-side
+// (`POST /page-auth`) so the password never ships to the client. A server that
+// reports `unlocked` decides on its own (COI-4434). The localStorage flag only
+// counts against one that doesn't. This component hides pages, not data.
 
 const STORAGE_KEY = "eco-app:page-unlocked"
 
@@ -18,26 +17,24 @@ function alreadyUnlocked(): boolean {
 }
 
 export default function PagePassword({ children }: { children: ReactNode }) {
-  // A prior unlock in this browser skips the round-trip and the prompt — seed
-  // it in the initializer so the effect never has to setState synchronously.
-  const [state, setState] = useState<GateState>(() => (alreadyUnlocked() ? "unlocked" : "checking"))
+  const [state, setState] = useState<GateState>("checking")
   const [password, setPassword] = useState("")
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
 
   useEffect(() => {
-    if (alreadyUnlocked()) return
     const controller = new AbortController()
     fetch("/page-auth", { signal: controller.signal })
       .then((r) => r.json())
-      .then((data: { required?: boolean }) => {
-        setState(data.required ? "locked" : "unlocked")
+      .then((data: { required?: boolean; unlocked?: boolean }) => {
+        const unlocked = !data.required || (data.unlocked ?? alreadyUnlocked())
+        setState(unlocked ? "unlocked" : "locked")
       })
       .catch((err) => {
-        // Can't reach the gate check — fail closed so the surface stays
-        // behind the prompt, but a correct password will still let you in.
+        // Can't reach the gate check: a browser that unlocked before keeps the
+        // page, anyone else gets the prompt.
         if (err instanceof DOMException && err.name === "AbortError") return
-        setState("locked")
+        setState(alreadyUnlocked() ? "unlocked" : "locked")
       })
     return () => controller.abort()
   }, [])
