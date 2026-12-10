@@ -478,11 +478,13 @@ def create_app(route_registry: DualRouteRegistry | None = None) -> Starlette:
 
         The SPA gates /replay and /social on this: `required=false` (no password
         and mock replay data, e.g. a bare local checkout) renders straight
-        through, and `unlocked` is whether this request carries a valid cookie.
+        through. `unlocked` is true when nothing is required or this request
+        carries a valid cookie.
         """
+        required = page_password_needed()
         cookie = request.cookies.get(page_auth.UNLOCK_COOKIE)
         return JSONResponse(
-            {"required": page_password_needed(), "unlocked": page_auth.is_unlocked(cookie)},
+            {"required": required, "unlocked": not required or page_auth.is_unlocked(cookie)},
             headers={"Cache-Control": "no-store"},
         )
 

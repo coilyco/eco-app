@@ -27,6 +27,19 @@ def dist(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 
 
 @pytest.fixture(autouse=True)
+def no_page_password(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The /replay/api gate reads the page password (COI-4434). Tests start with
+    none, so a developer's AWS credentials can't supply the real one. A test that
+    wants a password sets ECO_PAGE_PASSWORD."""
+    from eco_mcp_app import page_auth
+
+    monkeypatch.setattr(page_auth, "_PASSWORD_CACHE", None)
+    monkeypatch.setattr(page_auth, "_LOOKED_UP", False)
+    monkeypatch.setattr(page_auth, "_fetch_from_ssm", lambda: None)
+    monkeypatch.delenv("ECO_PAGE_PASSWORD", raising=False)
+
+
+@pytest.fixture(autouse=True)
 def fixed_norms_context(monkeypatch: pytest.MonkeyPatch) -> None:
     """Price tools read the live cycle and stage for their norms. Tests pin them
     rather than reaching the live server (teable:coilyco/eco-app#8368)."""

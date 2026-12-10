@@ -136,6 +136,9 @@ def test_mounted_jobs_and_replay_use_distinct_upstreams(
     monkeypatch.setattr(jobs_upstream, "UPSTREAM_URL", "http://jobs.test/api/v1/skills")
     monkeypatch.setattr(replay_main, "ECO_REPLAY_FILE", None)
     monkeypatch.setattr(replay_main, "ECO_REPLAY_UPSTREAM_URL", "http://replay.test/api/v1/events")
+    monkeypatch.setenv("ECO_PAGE_PASSWORD", "correct-horse")
+    client.base_url = httpx.URL("https://testserver")  # the unlock cookie is Secure
+    assert client.post("/page-auth", json={"password": "correct-horse"}).json() == {"ok": True}
     jobs_route = respx.get("http://jobs.test/api/v1/skills").mock(
         return_value=httpx.Response(200, json=[{"player": "Kai", "specialties": []}])
     )

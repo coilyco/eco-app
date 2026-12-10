@@ -1,22 +1,11 @@
-"""The soft page-password gate for the URL-only surfaces (eco-app#73)."""
+"""The page-password check for /replay and /social (eco-app#73, COI-4434)."""
 
 from __future__ import annotations
 
 import pytest
 from fastapi.testclient import TestClient
 
-from eco_mcp_app import page_auth
 from eco_mcp_app.http_app import create_app
-
-
-@pytest.fixture(autouse=True)
-def _reset_cache(monkeypatch: pytest.MonkeyPatch) -> None:
-    # The SSM lookup memoizes on module globals; reset them per test and pin
-    # the fallback to "nothing configured" so a stray `aws` CLI can't leak in.
-    monkeypatch.setattr(page_auth, "_PASSWORD_CACHE", None)
-    monkeypatch.setattr(page_auth, "_LOOKED_UP", False)
-    monkeypatch.setattr(page_auth, "_fetch_from_ssm", lambda: None)
-    monkeypatch.delenv("ECO_PAGE_PASSWORD", raising=False)
 
 
 def test_status_reports_required_when_password_set(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -24,14 +13,14 @@ def test_status_reports_required_when_password_set(monkeypatch: pytest.MonkeyPat
     client = TestClient(create_app())
     r = client.get("/page-auth")
     assert r.status_code == 200
-    assert r.json() == {"required": True}
+    assert r.json() == {"required": True, "unlocked": False}
 
 
 def test_status_reports_not_required_when_unset() -> None:
     client = TestClient(create_app())
     r = client.get("/page-auth")
     assert r.status_code == 200
-    assert r.json() == {"required": False}
+    assert r.json() == {"required": False, "unlocked": True}
 
 
 def test_verify_accepts_the_right_password(monkeypatch: pytest.MonkeyPatch) -> None:
