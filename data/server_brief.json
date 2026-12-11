@@ -99,8 +99,7 @@
         { "name": "Pan Drippings", "summary": "Filter and purify the pan drippings cooking leaves behind.", "author": "AnAngryRedHead", "href": "https://mod.io/g/eco/m/pan-drippings", "source": "mod.io" },
         { "name": "Storage More", "summary": "More storage containers and larger variants.", "author": "Plex_", "href": "https://mod.io/g/eco/m/stockagemore-9", "source": "mod.io" },
         { "name": "Winter Holiday", "summary": "Christmas trees in four sizes, gift-wrapped presents that each hold one item, a snowman and an inflatable Santa, all with housing value.", "author": "DrEmixam", "href": "https://mod.io/g/eco/m/winter-holiday", "source": "mod.io" },
-        { "name": "Aero Club", "summary": "A helicopter (Mechanics 5) and an airship (Mechanics 2), built at the Assembly Line. Rotor blades and propellers wear out in flight, and you repair or replace them in the Parts tab.", "author": "Marlon2025c", "href": "https://mod.io/g/eco/m/aero-club", "source": "mod.io" },
-        { "name": "Railworks Workshop", "summary": "Track, minecarts, handcars, stations and locomotives on Basic Engineering and Mechanics. The roller coaster set, the Heritage Tram and the electric rail drives need Industry 3. Trains have no signals and stop when they touch, so run one train per line, or a loop with every train going the same way.", "author": "Teirdalin", "href": "https://mod.io/g/eco/m/railworks-workshop", "source": "mod.io" }
+        { "name": "Aero Club", "summary": "A helicopter (Mechanics 5) and an airship (Mechanics 2), built at the Assembly Line. Rotor blades and propellers wear out in flight, and you repair or replace them in the Parts tab.", "author": "Marlon2025c", "href": "https://mod.io/g/eco/m/aero-club", "source": "mod.io" }
       ]
     },
     {
@@ -133,7 +132,9 @@
     { "name": "XP Benefits", "summary": "Benefits tied to player experience.", "reason": "No Eco 0.14 build upstream, and its code was no longer installed.", "href": "https://mod.io/g/eco/m/xp-benefits", "source": "mod.io" },
     { "name": "Nutri View", "summary": "Hover your food stats to see the ideal nutrient balance.", "reason": "No Eco 0.14 build upstream.", "href": "https://mod.io/g/eco/m/opennutriview", "source": "mod.io" }
   ],
-  "heldUntilTested": [],
+  "heldUntilTested": [
+    { "record": "COI-4344", "target": "mods Content", "item": { "name": "Railworks Workshop", "summary": "Track, minecarts, handcars, stations and locomotives on Basic Engineering and Mechanics. The roller coaster set, the Heritage Tram and the electric rail drives need Industry 3.", "author": "Teirdalin", "href": "https://mod.io/g/eco/m/railworks-workshop", "source": "mod.io" } }
+  ],
   "serverPlumbing": [
     { "name": "NidToolbox", "summary": "Server tooling behind the welcome message, chat tags, timed messages, rules, laws, news, player management, cleanup and logging.", "author": "nid", "href": "https://mod.io/g/eco/m/nidtoolbox-full-pack", "source": "mod.io", "includes": [
         { "name": "Core", "summary": "Shared runtime for every module." },
