@@ -9,6 +9,8 @@ Norms, `price_by_stage`, upgrade shorthand. Code: `norms.py`, `upgrade_words.py`
 - **Cycles are inferred.** A 14+ day idle run is a boundary, as is a 3+ day run at currency turnover 0.5 or more. The newest is `--latest-cycle`, so one wrong boundary shifts every older number.
 - **Upgrade stage** is the highest upgrade traded so far in the cycle. It lags the true tech level.
 - **Cross-cycle** `crossCycle.<stage>` is each cycle's stage median over its `basketIndex`, medianed across cycles. 1.0 is a typical cycle. Tests: `tests/test_trades_norms.py`.
+- **Day 0** (COI-4517). A live cycle not in the file has no `basketIndex`, so 1.0 stands in. `normContext.referenceBasis` is then `typical-cycle` with `indexRange` (the past cycles' low and high index), `price_by_stage` sets `basis` and `basisNote`, and the item page shows a typical past price with that range. No `multiple`, since no live currency matches.
+- **Rebuild** by hand: `fetch`, then `norms --latest-cycle N`. A cycle indexes once its trades show a primary currency and basket items.
 
 ## The norm on every listed price
 

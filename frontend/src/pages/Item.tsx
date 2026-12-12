@@ -9,7 +9,7 @@ import { itemPageId, itemPageModel, pivotItemFor, recipeHref, sortMakes } from "
 import { fetchItemPivot, type ItemFeedRow, type ItemPivot } from "../lib/itemsApi"
 import { fetchRecipeIndex, fetchRecipesForProduct, type Recipe } from "../lib/recipesApi"
 import { formatCount, formatDuration, formatMoney, formatRelative, prettifyEcoName } from "../lib/format"
-import { POOLED_CURRENCY, type PriceNorm } from "../lib/priceNorm"
+import { isTypicalCycle, POOLED_CURRENCY, typicalSpan, type PriceNorm } from "../lib/priceNorm"
 import { suggestPrice } from "../lib/priceSuggestion"
 import { useFreshData } from "../lib/useFreshData"
 
@@ -97,6 +97,46 @@ function RecipeLinks({ recipes, testId }: { recipes: Recipe[]; testId: string })
 // recipe that makes it as a card, and, one tap away, what it goes into. Search / actor / type
 // filters and the page are deep-linkable (?q= ?actor= ?type= ?page=), and
 // /recipe?id= lands on its card here by anchor.
+// The day-0 suggestion: what the item went for in past cycles, labelled by what it is
+// relative to, since this cycle's own sales are not there yet (COI-4517).
+function ReferencePrice({ norm, item }: { norm: PriceNorm; item: string }) {
+  const price = norm.referencePrice as number
+  const typical = isTypicalCycle(norm)
+  const span = typical ? typicalSpan(norm) : null
+  const stage = norm.basis === "stage" && norm.stage ? ` at ${norm.stage}` : ""
+  const unit = typical ? "credits" : (norm.referenceCurrency ?? "credits")
+  const sales = `${formatCount(norm.n)} sale${norm.n === 1 ? "" : "s"}${norm.cycles ? ` over ${formatCount(norm.cycles)} cycles` : ""}`
+  return (
+    <>
+      <ul className="rank-rows" data-testid="item-reference-list">
+        <li>
+          <div className="rank-row">
+            <span className="rank-name">{typical ? "Typical past price" : "Usual price"}</span>
+            <span className="rank-count" data-testid="item-reference-price">
+              {formatMoney(price)} {unit} per unit
+            </span>
+          </div>
+        </li>
+        {span && (
+          <li>
+            <div className="rank-row">
+              <span className="rank-name">Range across past cycles</span>
+              <span className="rank-count" data-testid="item-reference-range">
+                {formatMoney(span[0])} to {formatMoney(span[1])} credits
+              </span>
+            </div>
+          </li>
+        )}
+      </ul>
+      <p className="empty-note" data-testid="item-reference-basis">
+        {typical
+          ? `Nothing has sold this cycle yet, so this is what ${item} went for${stage} in a typical past cycle, from ${sales}. Each cycle's credits run higher or lower than a typical one, so it is relative to past cycles' credits, not today's. Start near it and move toward what other stores ask.`
+          : `No sale of ${item} this cycle yet, so this is its usual price${stage} in ${unit}, the currency most of this cycle trades in, from ${sales}.`}
+      </p>
+    </>
+  )
+}
+
 export default function Item() {
   const [params, setParams] = useSearchParams()
   const location = useLocation()
@@ -174,6 +214,8 @@ export default function Item() {
 
   const summary = pivot?.summary
   const suggestion = pivot ? suggestPrice(pivot.trades) : null
+  // No sale this cycle to suggest from: past cycles' reference stands in (COI-4517).
+  const reference = pivot && !suggestion && pivot.norm?.referencePrice != null ? pivot.norm : null
   // Reference "now" for relative time: the world clock if we have it, else the
   // newest event on the page (formatRelative clamps future to "just now").
   // Plain consts — react-compiler memoizes; a manual useMemo here trips its
@@ -283,13 +325,15 @@ export default function Item() {
       )}
 
       {/* What to ask and bid, from the sales this page holds. Credits are not converted. */}
-      {pivot && pivot.tradeCount > 0 && (
+      {pivot && (pivot.tradeCount > 0 || reference) && (
         <section aria-labelledby="price-suggestion" data-testid="item-suggestion">
           <h2 className="section-title" id="price-suggestion">
             Suggested price{" "}
-            <span className="section-sub">(from what it sold for here)</span>
+            <span className="section-sub">{reference ? "(from past cycles)" : "(from what it sold for here)"}</span>
           </h2>
-          {!suggestion ? (
+          {reference ? (
+            <ReferencePrice norm={reference} item={pretty} />
+          ) : !suggestion ? (
             <p className="empty-note" data-testid="item-suggestion-empty">
               No sale of {pretty} has a price yet, so there is nothing to suggest.
             </p>
