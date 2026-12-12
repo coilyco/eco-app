@@ -13,7 +13,7 @@ Offers match a member by exact item id, so Corn does not count Charred Corn. The
 
 ## Who reads it
 
-The tag page (`pages/Tag.tsx`) and the tag's link preview, so the two cannot disagree. The page asks for it beside the recipe catalog rather than after it.
+The tag page (`pages/Tag.tsx`) and the tag's link preview, so the two cannot disagree. The page asks for it first and draws the headline from it alone, ahead of the recipe catalog that lists the members.
 
 ## See also
 

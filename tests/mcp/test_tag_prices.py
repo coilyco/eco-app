@@ -68,8 +68,8 @@ def test_capitals_find_the_tag_and_every_member_is_listed() -> None:
     assert found is not None
     name, items = found
     assert name == "Crop"
-    assert "WheatItem" in items
-    assert len(items) == len(set(items))
+    assert items["WheatItem"] == "Wheat"
+    assert items["BeanSproutItem"] == "Bean Sprout"
     assert tag_prices.members_of("NoSuchTag") is None
 
 

@@ -61,22 +61,16 @@ function OnSaleTotal({ prices }: { prices: TagPrices }) {
 
 // The one number for "what is a Crop worth" (COI-4532). Only typical past cycle
 // prices go in, since a price in one store's credit cannot be averaged with it.
-function TagPrice({ name, members, prices }: { name: string; members: CatalogItem[]; prices: TagPrices }) {
-  const byId = new Map(prices.members.map((m) => [m.item, m]))
-  const priced = members.flatMap((item) => {
-    const member = byId.get(item.id)
-    return member ? [{ item, member }] : []
-  })
-  const usual = priced
-    .flatMap(({ member }) =>
+function TagPrice({ name, prices }: { name: string; prices: TagPrices }) {
+  const { members } = prices
+  const usual = members
+    .flatMap((member) =>
       member.norm?.referencePrice != null && isTypicalCycle(member.norm) ? [member.norm.referencePrice] : [],
     )
     .sort((a, b) => a - b)
   const mid = usual.length >> 1
   const median = usual.length % 2 ? usual[mid] : (usual[mid - 1] + usual[mid]) / 2
-  const offers = priced.flatMap(({ item, member }) =>
-    member.offer ? [{ item, member, offer: member.offer }] : [],
-  )
+  const offers = members.flatMap((member) => (member.offer ? [{ member, offer: member.offer }] : []))
   const low = offers.length ? offers.reduce((a, b) => (b.offer.price < a.offer.price ? b : a)) : null
 
   return (
@@ -98,8 +92,8 @@ function TagPrice({ name, members, prices }: { name: string; members: CatalogIte
               <ItemPrice price={low.offer.price} norm={low.offer.norm ?? low.member.norm} currency={low.offer.currency} showCurrency />
             </p>
             <p className="stat-detail">
-              <ItemLink className="linklike" item={low.item.id}>
-                {low.item.name}
+              <ItemLink className="linklike" item={low.member.item}>
+                {low.member.name}
               </ItemLink>{" "}
               at <EcoRichText text={low.offer.store} />
             </p>
@@ -114,12 +108,10 @@ function TagPrice({ name, members, prices }: { name: string; members: CatalogIte
 
 function Members({
   tag,
-  name,
   members,
   plane,
 }: {
   tag: string
-  name: string
   members: CatalogItem[]
   plane: FreshData<TagPrices>
 }) {
@@ -129,16 +121,6 @@ function Members({
   const byId = new Map(prices?.members.map((m) => [m.item, m]))
 
   return (
-    <>
-    <section aria-label={`What a ${name} is worth`}>
-      {prices ? (
-        <TagPrice name={name} members={members} prices={prices} />
-      ) : (
-        <p className="empty-note">
-          {plane.error ? "Prices can't load right now. Try again in a minute." : "Loading prices…"}
-        </p>
-      )}
-    </section>
     <section aria-labelledby="tag-members">
       <h2 className="section-title" id="tag-members">
         Prices{" "}
@@ -179,7 +161,6 @@ function Members({
         </button>
       )}
     </section>
-    </>
   )
 }
 
@@ -194,14 +175,17 @@ export default function Tag() {
 
 function TagView({ id }: { id: string }) {
   const [params] = useSearchParams()
-  const plane = useFreshData("recipes", () => loadCatalog())
-  // Asked for beside the catalog, not after it, so the price does not wait in line.
+  // Declared first so it is asked first: the headline needs nothing but this read.
   const prices = useFreshData("items", (signal) =>
     id ? fetchTagPrices(id, signal) : Promise.reject(new Error("no tag")),
   )
+  const plane = useFreshData("recipes", () => loadCatalog())
   const location = useLocation()
   const tag = plane.data ? tagById(plane.data, id) : null
-  const name = tag?.name ?? spacedName(id)
+  // The price read names the tag and counts it, so neither waits for the catalog.
+  const worth = plane.data && !tag ? null : prices.data
+  const name = tag?.name ?? spacedName(worth?.tag ?? id)
+  const size = tag?.members.length ?? worth?.members.length
 
   if (tag && tag.tag !== id) {
     const next = new URLSearchParams(params)
@@ -222,17 +206,17 @@ function TagView({ id }: { id: string }) {
             <>Pick a tag</>
           )}
         </h1>
-        {tag && (
+        {size !== undefined && (
           <p className="hero-tagline">
-            A recipe that asks for {tag.name} takes any of these {tag.members.length} items.
+            A recipe that asks for {name} takes any of these {size} items.
           </p>
         )}
       </section>
 
-      {!plane.data && !plane.error && <p className="empty-note">Loading the tag…</p>}
+      {!worth && !plane.data && !plane.error && <p className="empty-note">Loading the tag…</p>}
       {!plane.data && plane.error && (
         <p className="empty-note" data-testid="tag-error">
-          Tags can't load right now. Try again in a minute.
+          {worth ? "The item list" : "Tags"} can't load right now. Try again in a minute.
         </p>
       )}
       {plane.data && !tag && (
@@ -244,7 +228,18 @@ function TagView({ id }: { id: string }) {
           .
         </p>
       )}
-      {tag && <Members tag={tag.tag} name={tag.name} members={tag.members} plane={prices} />}
+      {(worth || tag) && (
+        <section aria-label={`What a ${name} is worth`}>
+          {worth ? (
+            <TagPrice name={name} prices={worth} />
+          ) : (
+            <p className="empty-note">
+              {prices.error ? "Prices can't load right now. Try again in a minute." : "Loading prices…"}
+            </p>
+          )}
+        </section>
+      )}
+      {tag && <Members tag={tag.tag} members={tag.members} plane={prices} />}
     </Layout>
   )
 }

@@ -8,12 +8,13 @@ not count Charred Corn. docs/frontend/tag-prices.md.
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 import httpx
 from cachetools import TTLCache
 
-from .crafting import _normalize_admin_base
+from .crafting import _normalize_admin_base, prettify_eco_name
 from .logistics import ShelfOffer, _fetch_live_offers
 from .recipes import load_recipe_index
 from .trades import DEFAULT_CACHE_TTL_S
@@ -21,8 +22,8 @@ from .trades import DEFAULT_CACHE_TTL_S
 _shelf_cache: TTLCache[str, list[ShelfOffer]] = TTLCache(maxsize=16, ttl=DEFAULT_CACHE_TTL_S)
 
 
-def members_of(tag: str) -> tuple[str, list[str]] | None:
-    """The tag's own spelling and its items, whatever capitals it was asked in."""
+def members_of(tag: str) -> tuple[str, dict[str, str]] | None:
+    """The tag's own spelling and its items' names, whatever capitals it was asked in."""
     index = load_recipe_index()
     name = tag if tag in index.tags else None
     name = name or next((t for t in index.tags if t.lower() == tag.lower()), None)
@@ -36,7 +37,14 @@ def members_of(tag: str) -> tuple[str, list[str]] | None:
         for part in (recipe.product, *recipe.byproducts, *recipe.ingredients)
         if not part.is_tag and not part.item.endswith("Skill")
     }
-    items = [i for i in dict.fromkeys(index.tags[name]) if i in parts or i.endswith("Item")]
+    # Named as the page's catalog names them.
+    items = {
+        i: prettify_eco_name(i)
+        if i in parts
+        else re.sub(r"(?<=[a-z0-9])(?=[A-Z])", " ", i.removesuffix("Item"))
+        for i in index.tags[name]
+        if i in parts or i.endswith("Item")
+    }
     return (name, items) if items else None
 
 
@@ -68,12 +76,13 @@ async def fetch_tag_prices(
             selling.setdefault(offer.item, []).append(offer)
 
     members: list[dict[str, Any]] = []
-    for item in items:
+    for item, label in items.items():
         offers = selling.get(item, [])
         low = min(offers, key=lambda o: o.price, default=None)
         members.append(
             {
                 "item": item,
+                "name": label,
                 "offer": low
                 and {
                     "price": round(low.price, 4),
