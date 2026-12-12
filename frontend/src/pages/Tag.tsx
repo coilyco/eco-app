@@ -1,6 +1,7 @@
 import { useState } from "react"
 import { Link, Navigate, useLocation, useSearchParams } from "react-router-dom"
 import CopyFactLink from "../components/CopyFactLink"
+import EcoRichText from "../components/EcoRichText"
 import FreshnessNote from "../components/FreshnessNote"
 import ItemLink from "../components/ItemLink"
 import ItemPrice from "../components/ItemPrice"
@@ -13,7 +14,8 @@ import { isTypicalCycle, type PriceNorm } from "../lib/priceNorm"
 import { useFreshData } from "../lib/useFreshData"
 
 // Each member costs one pivot read, and the broadest tags hold over a thousand.
-const SHOWN = 30
+// All but a handful of tags fit under this, so they list and price every member.
+const SHOWN = 100
 const AT_ONCE = 4
 
 // A member whose read failed maps to null, so one bad item cannot blank the list.
@@ -81,7 +83,61 @@ function OnSaleTotal({ pivots }: { pivots: (ItemPivot | null)[] }) {
   )
 }
 
-function Members({ tag, members }: { tag: string; members: CatalogItem[] }) {
+// The one number for "what is a Crop worth" (COI-4532). Only typical past cycle
+// prices go in, since a price in one store's credit cannot be averaged with it.
+function TagPrice({ name, members, pivots }: { name: string; members: CatalogItem[]; pivots: (ItemPivot | null)[] }) {
+  const loaded = pivots.flatMap((pivot, i) => (pivot ? [{ item: members[i], pivot }] : []))
+  const usual = loaded
+    .flatMap(({ pivot }) =>
+      pivot.norm?.referencePrice != null && isTypicalCycle(pivot.norm) ? [pivot.norm.referencePrice] : [],
+    )
+    .sort((a, b) => a - b)
+  const mid = usual.length >> 1
+  const median = usual.length % 2 ? usual[mid] : (usual[mid - 1] + usual[mid]) / 2
+  const offers = loaded.flatMap(({ item, pivot }) =>
+    (pivot.summary.live ? pivot.summary.supply.offers : []).flatMap((offer) =>
+      offer.price === null ? [] : [{ item, pivot, offer, price: offer.price }],
+    ),
+  )
+  const low = offers.length ? offers.reduce((a, b) => (b.price < a.price ? b : a)) : null
+  // An unread member, or one read without the live shelves, is no basis for "none on sale".
+  const shelvesRead = pivots.every((p) => p?.summary.live)
+  const part = members.length > pivots.length ? `first ${pivots.length} of ${members.length}` : `${members.length}`
+
+  return (
+    <div className="stats tag-summary" data-testid="tag-price-summary">
+      <div className="stat">
+        <p className="stat-label">A {name} usually sells for</p>
+        <p className="stat-value">{usual.length ? `${formatMoney(median)} credits` : "No past price"}</p>
+        <p className="stat-detail">
+          {usual.length
+            ? `Median of typical past cycle prices, ${formatMoney(usual[0])} to ${formatMoney(usual[usual.length - 1])}. ${usual.length} of ${part} items have one.`
+            : `None of the ${part} items has sold in a past cycle.`}
+        </p>
+      </div>
+      <div className="stat">
+        <p className="stat-label">Cheapest {name} on sale now</p>
+        {low ? (
+          <>
+            <p className="stat-value">
+              <ItemPrice price={low.price} norm={low.offer.norm ?? low.pivot.norm} currency={low.offer.currency} showCurrency />
+            </p>
+            <p className="stat-detail">
+              <ItemLink className="linklike" item={low.item.id}>
+                {low.item.name}
+              </ItemLink>{" "}
+              at <EcoRichText text={low.offer.store} />
+            </p>
+          </>
+        ) : (
+          <p className="stat-value">{shelvesRead ? "None right now" : "Unknown"}</p>
+        )}
+      </div>
+    </div>
+  )
+}
+
+function Members({ tag, name, members }: { tag: string; name: string; members: CatalogItem[] }) {
   const [all, setAll] = useState(false)
   const shown = all ? members : members.slice(0, SHOWN)
   const plane = useFreshData(
@@ -90,7 +146,19 @@ function Members({ tag, members }: { tag: string; members: CatalogItem[] }) {
     [shown.map((m) => m.id).join()],
   )
 
+  const pivots = plane.data ? shown.map((m) => plane.data?.get(m.id) ?? null) : null
+
   return (
+    <>
+    <section aria-label={`What a ${name} is worth`}>
+      {pivots ? (
+        <TagPrice name={name} members={members} pivots={pivots} />
+      ) : (
+        <p className="empty-note">
+          {plane.error ? "Prices can't load right now. Try again in a minute." : `Adding up ${shown.length} prices…`}
+        </p>
+      )}
+    </section>
     <section aria-labelledby="tag-members">
       <h2 className="section-title" id="tag-members">
         Prices{" "}
@@ -131,6 +199,7 @@ function Members({ tag, members }: { tag: string; members: CatalogItem[] }) {
         </button>
       )}
     </section>
+    </>
   )
 }
 
@@ -185,7 +254,7 @@ export default function Tag() {
           .
         </p>
       )}
-      {tag && <Members key={tag.tag} tag={tag.tag} members={tag.members} />}
+      {tag && <Members key={tag.tag} tag={tag.tag} name={tag.name} members={tag.members} />}
     </Layout>
   )
 }

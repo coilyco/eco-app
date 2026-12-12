@@ -64,6 +64,15 @@ describe("Tag", () => {
     expect(rib).toHaveTextContent("unavailable")
   })
 
+  it("leads with one price for the whole tag, and the cheapest member on a shelf", async () => {
+    renderTag("/tag?id=Wood")
+    const summary = await screen.findByTestId("tag-price-summary")
+    await waitFor(() => expect(summary).toHaveTextContent("A Wood usually sells for"))
+    expect(summary).toHaveTextContent("0.5")
+    expect(within(summary).getByRole("link", { name: "Birch Log" })).toHaveAttribute("href", "/item?id=BirchLog")
+    expect(summary).toHaveTextContent("at A")
+  })
+
   it("takes any capitals and rewrites the URL to the tag's own", async () => {
     renderTag("/tag?id=wood")
     await waitFor(() => expect(screen.getAllByTestId("tag-row")).toHaveLength(3))
