@@ -281,14 +281,21 @@ def _passes_filters(
     want_currency: str | None,
     want_store: str | None = None,
     want_keys: set[str] | None = None,
+    exact_item: bool = False,
 ) -> bool:
     if want_keys is not None:
         if offer.store_key not in want_keys:
             return False
     elif want_store is not None and not _store_matches(offer, want_store):
         return False
-    if want_item is not None and not _item_matches(offer, want_item):
-        return False
+    if want_item is not None:
+        # A typed search matches part of a name. An item id names one item, so
+        # Corn must not take Charred Corn with it (COI-4537).
+        if exact_item:
+            if _norm_item(offer.item) != want_item:
+                return False
+        elif not _item_matches(offer, want_item):
+            return False
     if want_currency is not None and offer.currency.lower() != want_currency:
         return False
     return True
@@ -310,6 +317,7 @@ def build_logistics(
     min_depth: int = MIN_MARKET_DEPTH,
     gap_max_sellers: int = SUPPLY_GAP_MAX_SELLERS,
     overpriced_pct: float = OVERPRICED_PCT,
+    exact_item: bool = False,
 ) -> LogisticsReport:
     """Fold normalized shelf offers into the four logistics boards.
 
@@ -350,10 +358,14 @@ def build_logistics(
             resolved_from = (store or "").strip()
             suggestions = suggestions[:1]
     kept = [
-        o for o in priced if _passes_filters(o, want_item, want_currency, want_store, near_keys)
+        o
+        for o in priced
+        if _passes_filters(o, want_item, want_currency, want_store, near_keys, exact_item)
     ]
     kept_shelf = [
-        o for o in everything if _passes_filters(o, want_item, want_currency, want_store, near_keys)
+        o
+        for o in everything
+        if _passes_filters(o, want_item, want_currency, want_store, near_keys, exact_item)
     ]
 
     # (item, currency) -> {"sell": [...], "buy": [...]}
@@ -1103,6 +1115,7 @@ async def fetch_logistics(
     currency: str | None = None,
     store: str | None = None,
     live_only: bool = False,
+    exact_item: bool = False,
     client: httpx.AsyncClient | None = None,
 ) -> LogisticsReport:
     """Assemble the shelf (history + best-effort live) and fold it into the boards.
@@ -1135,7 +1148,13 @@ async def fetch_logistics(
         left_out = sum(1 for o in offers if o.source != "live")
         offers = [o for o in offers if o.source == "live"]
     report = build_logistics(
-        offers, medians=medians, item=item, currency=currency, store=store, unlisted=unlisted
+        offers,
+        medians=medians,
+        item=item,
+        currency=currency,
+        store=store,
+        unlisted=unlisted,
+        exact_item=exact_item,
     )
     report.fetched_at_iso = _now_iso()
     report.source_base_url = normalized

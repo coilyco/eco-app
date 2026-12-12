@@ -629,7 +629,7 @@ async def fetch_item_pivot(
 
         try:
             report = await fetch_logistics(
-                base_url=base_url, api_key=api_key, item=item, client=http
+                base_url=base_url, api_key=api_key, item=item, exact_item=True, client=http
             )
             live_shelf = report.live
             supply = _shelf_side(report, "cheapest", top=TOP_SUPPLY_OFFERS)

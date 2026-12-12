@@ -307,3 +307,30 @@ def test_preview_routes_serve_index_and_pivot() -> None:
     # The item param is required.
     r = client.get("/preview/item.json", params={"server": BASE})
     assert r.status_code == 400
+
+
+@pytest.mark.parametrize("item", ["Beans", "Beet", "CamasBulb", "Corn", "Tomato"])
+@pytest.mark.asyncio
+@respx.mock
+async def test_the_pivot_does_not_shelve_the_charred_kind_as_the_raw_one(item: str) -> None:
+    _mock_all()
+
+    def line(kind: str, price: float, buying: bool) -> dict[str, object]:
+        return {"itemTypeName": kind, "price": price, "quantity": 5, "buying": buying}
+
+    charred = f"Charred{item}Item"
+    offers = [
+        line(charred, 0.2, False),
+        line(charred, 0.3, True),
+        line(f"{item}Item", 0.9, False),
+        line(f"{item}Item", 0.1, True),
+    ]
+    store = {"name": "Kitchen", "owner": "Ann", "currency": "Ann Credit", "offers": offers}
+    respx.get(STORES_URL).mock(return_value=httpx.Response(200, json=[store]))
+    pivot = await fetch_item_pivot(f"{item}Item", base_url=BASE, api_key="secret", cache_ttl_s=0)
+
+    supply = [o for o in pivot.summary["supply"]["offers"] if o["source"] == "live"]
+    demand = [o for o in pivot.summary["demand"]["offers"] if o["source"] == "live"]
+    assert [o["price"] for o in supply] == [0.9]
+    assert [o["price"] for o in demand] == [0.1]
+    assert not any(o["price"] in (0.2, 0.3) for o in supply + demand)
