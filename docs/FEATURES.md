@@ -10,6 +10,7 @@ Inventory of what ships from this monorepo. Component detail lives in the docs l
 - **React frontend** - `frontend/`, a Vite SPA served at `/`, coilyco kit under an Eco green theme ([kit-theme](frontend/kit-theme.md), [homepage](frontend/homepage.md), [item-pages](frontend/item-pages.md)).
 - **Installable app** - Android Chrome installs the SPA with an offline shell, and price data is never cached ([pwa](frontend/pwa.md)).
 - **Price search** - one box on every page reaches any item or tag, by name, id, shorthand or a question, each tag has a page leading with one price for the tag (median, range, cheapest on sale) over its members, items link their tags, and URL ids take any capitals ([item-search](frontend/item-search.md), [tag-prices](frontend/tag-prices.md)).
+- **Daily overview** - `/daily` and `/daily?day=N`, one shareable page per server day of trade and craft, with its own link preview ([daily](daily.md)).
 - **Kit browser checks** - the `kit-check` job in `build-publish.yml` drives Chromium over every public route at 1000px and 320px ([kit-checks](frontend/kit-checks.md)).
 - **Jobs API** at `/jobs/api` ([jobs/FEATURES.md](jobs/FEATURES.md)) and **Replay API** at `/replay/api`, behind the page password ([replay/README.md](replay/README.md)).
 - **Telemetry** - OTLP init in `eco_mcp_app/telemetry.py`, plus Sentry for crashes only when `SENTRY_DSN` is set.

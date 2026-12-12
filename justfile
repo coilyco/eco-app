@@ -50,6 +50,10 @@ autogen-refresh *ARGS:
 trades-baseline *ARGS:
     @uv run python -m scripts.trades_baseline "$@"
 
+# Save a closed day of /daily to data/daily/ without player names (docs/daily.md). Native args - DAY [--base URL].
+daily-snapshot *ARGS:
+    @uv run python -m scripts.daily_snapshot "$@"
+
 # Install frontend deps into frontend/node_modules (pnpm).
 frontend-install *ARGS:
     @pnpm --dir frontend install "$@"

@@ -8,6 +8,7 @@ import BuildForSplats from "./pages/BuildForSplats"
 import CastleSplat from "./pages/CastleSplat"
 import Civics from "./pages/Civics"
 import Crafting from "./pages/Crafting"
+import Daily from "./pages/Daily"
 import Cycle14Index from "./pages/Cycle14Index"
 import Find from "./pages/Find"
 import Home from "./pages/Home"
@@ -49,6 +50,7 @@ const PAGES: Record<string, () => ReactElement> = {
   Jobs,
   Trade,
   Crafting,
+  Daily,
   Items,
   Item,
   Find,

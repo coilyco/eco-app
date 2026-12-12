@@ -19,6 +19,14 @@
       "description": "Every mod running on the Eco via Sirens server, linked to its source where one is published, with the reason where it isn't."
     },
     {
+      "path": "/daily",
+      "component": "Daily",
+      "crawl": "index",
+      "image": "/og/daily.png",
+      "title": "Daily trade and craft | Eco via Sirens",
+      "description": "One page per server day on the Eco via Sirens server: what traded, how prices compare with past cycles, what got made, and what is wanted."
+    },
+    {
       "path": "/wiki",
       "previewTitle": "Eco wiki shortcuts: 14 topics from getting started to modding",
       "previewDescription": "Getting started, Skills, Research, Crafting, Food, Agriculture, Housing, Pollution, Economy, Government, Laws, Server, Chat commands, Modding // the official Eco wiki has the final word",

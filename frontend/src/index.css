@@ -2010,6 +2010,17 @@ a.k-card:visited {
   color: var(--k-dim);
 }
 
+/* /daily has six figures, so three across and two on a narrow screen. */
+.daily-facts {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+@media (max-width: 900px) {
+  .daily-facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 /* --- /mods from the server brief ----------------------------------------- */
 
 .mods-title,
