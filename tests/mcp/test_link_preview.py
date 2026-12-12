@@ -149,6 +149,19 @@ def test_tag_lists_each_member_with_its_price_and_stock() -> None:
     assert dict(preview.rows)["Oak Log"] == "0.11 // none on sale"
 
 
+def test_tag_leads_with_the_median_of_its_members_as_the_page_does() -> None:
+    async def dearer_oak(url: str) -> Any:
+        payload = await fake_fetch(url)
+        if "OakLogItem" in url:
+            payload = {**payload, "norm": {**NORM, "referencePrice": 0.2}}
+        return payload
+
+    preview = asyncio.run(link_preview_pages.build(dearer_oak, "/tag", {"id": "Wood"}))
+    assert preview is not None
+    assert preview.headline == "0.15"
+    assert "0.15 credits per unit (median, 0.11 to 0.2)" in preview.title
+
+
 @pytest.mark.parametrize(("path", "ident"), [("/item", "BirchLog"), ("/tag", "Wood")])
 def test_capitals_do_not_change_what_a_link_says(path: str, ident: str) -> None:
     typed, spelled = build(path, id=ident.lower()), build(path, id=ident)
