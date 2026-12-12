@@ -330,6 +330,22 @@ describe("Item", () => {
     })
   })
 
+  it("shows a shelf offer for an item nobody has traded or made yet (COI-4518)", async () => {
+    stubPivotFetch({
+      ...PIVOT,
+      feed: [],
+      tradeCount: 0,
+      craftCount: 0,
+      summary: { ...PIVOT.summary, crafters: [] },
+    })
+    renderItem()
+
+    await waitFor(() => {
+      expect(screen.getByTestId("item-demand")).toBeInTheDocument()
+    })
+    expect(screen.getByTestId("item-empty")).toBeInTheDocument()
+  })
+
   it("redirects a retired ?item= link to the ?id= page, filters intact", async () => {
     stubPivotFetch()
     renderItem("/item?item=MortarItem&q=reihtnog")

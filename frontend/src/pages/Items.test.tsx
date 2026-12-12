@@ -78,19 +78,34 @@ describe("Items", () => {
       expect(screen.getByText("Beet")).toBeInTheDocument()
     })
     expect(screen.queryByText("Iron Ingot")).not.toBeInTheDocument()
-    expect(screen.getByTestId("items-filter")).toHaveValue("beet")
+    expect(screen.getByRole("button", { name: /clear the .beet. filter/i })).toBeInTheDocument()
   })
 
-  it("typing into the filter narrows the list", async () => {
-    stubIndexFetch()
+  it("lists what was made when nothing has sold yet, rather than nothing (COI-4518)", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        new Response(
+          JSON.stringify({
+            ...INDEX,
+            items: [
+              { item: "DirtItem", tradeCount: 0, tradeVolume: 0, craftCount: 2236 },
+              { item: "FirSpecies", tradeCount: 0, tradeVolume: 0, craftCount: 173 },
+              { item: "HewnLogItem", tradeCount: 0, tradeVolume: 0, craftCount: 260 },
+            ],
+          }),
+          { status: 200 },
+        ),
+      ),
+    )
     renderItems()
 
     await waitFor(() => {
-      expect(screen.getByText("Iron Ingot")).toBeInTheDocument()
+      expect(screen.getAllByTestId("item-row")).toHaveLength(2)
     })
-    fireEvent.change(screen.getByTestId("items-filter"), { target: { value: "beet" } })
-    expect(screen.getByText("Beet")).toBeInTheDocument()
-    expect(screen.queryByText("Iron Ingot")).not.toBeInTheDocument()
+    expect(screen.getByTestId("items-unsold")).toBeInTheDocument()
+    expect(screen.queryByText("Fir Species")).not.toBeInTheDocument()
+    expect(screen.queryByTestId("items-no-match")).not.toBeInTheDocument()
   })
 
   it("shows the empty state when no items are recorded", async () => {

@@ -372,7 +372,8 @@ export default function Item() {
       )}
 
       {/* Actionable summary — should I craft it, where do I buy it, who buys it. */}
-      {pivot && summary && (pivot.tradeCount > 0 || pivot.craftCount > 0) && (
+      {/* A shelf offer is a price even before anything has sold or been made (COI-4518). */}
+      {pivot && summary && (pivot.tradeCount > 0 || pivot.craftCount > 0 || summary.supply.offers.length > 0 || summary.demand.offers.length > 0) && (
         <section className="summary-cols" data-testid="item-summary">
           <div>
             <h2 className="section-title">Who can make it</h2>

@@ -70,6 +70,24 @@
       "note": "One page per item keyed by ?id= (the item id minus Item), holding market, recipes, and uses. The retired ?item= form redirects in the client. Thousands of URLs over one shell."
     },
     {
+      "path": "/find",
+      "component": "Find",
+      "image": "/og/find.png",
+      "title": "Find an item price | Eco via Sirens",
+      "description": "Search any item or tag on the Eco via Sirens server and open its price.",
+      "crawl": "noindex",
+      "note": "Where the header search box lands, keyed by ?q=. One clear answer redirects to /item or /tag."
+    },
+    {
+      "path": "/tag",
+      "component": "Tag",
+      "image": "/og/tag.png",
+      "title": "Prices for an item tag | Eco via Sirens",
+      "description": "Every item a tag covers on the Eco via Sirens server, each with its usual price and what it is on sale for now.",
+      "crawl": "noindex",
+      "note": "One page per tag keyed by ?id=. Over a hundred URLs over one shell."
+    },
+    {
       "path": "/recipes",
       "component": "Recipes",
       "crawl": "index",

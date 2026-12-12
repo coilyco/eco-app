@@ -1,0 +1,30 @@
+# Price search
+
+Every page carries one search box that reaches a page for any item or tag, traded this cycle or not (COI-4518).
+
+## Where it lands
+
+Enter goes to `/find?q=<words>`. One clear answer redirects, so "back" returns to where the question was asked.
+
+* An item goes to its [item page](item-pages.md).
+* A tag goes to `/tag?id=<tag>`, which lists each member with its usual price and its cheapest shelf price now.
+* Words that name both, such as "hewn log", list the two.
+* Anything else lists partial matches.
+
+Arrowing into a suggestion skips `/find` and opens the page.
+
+## Who decides what a word means
+
+`price_by_stage` owns item words: plurals, shorthand such as `au3`, bare metals, aliases. The box asks it through `/preview/price_by_stage.json`, so the site and the MCP tool agree. The frontend adds only what that resolver has no notion of:
+
+* **Tags**, read from the recipe graph the server serves (`/preview/recipes.json`), mods included. A tag whose members mostly share a last word is also known by it, so `Wood` answers to "wood log".
+* **Asking words**, stripped from the two ends only: "how much is a birch log worth" asks about "birch log". A trailing "tag" picks the tag over a same-named item.
+* **Suggestions**, a filter over catalog names while typing.
+
+The graph loads on first focus, never for a reader who only passes by.
+
+## Tag prices
+
+Each member costs one `/preview/item.json` read, four at a time. The first 30 members load, then the rest on request, because the broadest tags hold over a thousand. A read that fails marks its own row unavailable.
+
+`price_by_stage` itself does not answer for tags yet.
