@@ -95,6 +95,7 @@
   "caveat": "stage trails the tech level by the time from an upgrade's first craft to its first trade",
   "cycle": 14,
   "notes": [],
+  "referenceBasis": "cycle",
   "referenceCurrency": "Spectres",
   "referenceCurrencyId": "2533707",
   "source": "#eco-trades 2024-11-09 to 2026-08-24, 202,368 trade lines",

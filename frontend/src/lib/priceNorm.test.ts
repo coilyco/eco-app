@@ -70,6 +70,19 @@ describe("describeNorm", () => {
     expect(t.full).toContain("No past sales of this item in Barter.")
   })
 
+  it("labels a day-0 reference as a typical past cycle's credits, with the past range (COI-4517)", () => {
+    const day0: PriceNorm = {
+      ...base, basis: "all", n: 1130, cycles: 13, multiple: null, median: null, currency: null,
+      referencePrice: 0.3, referenceCurrency: null, referenceCurrencyId: null,
+      referenceBasis: "typical-cycle", indexRange: [0.72, 1.57],
+    }
+    const t = describeNorm(day0, "yourock17 Credit")
+    expect(t.state).toBe("elsewhere")
+    expect(t.short).toBe("typical cycle 0.3 credits (1,130 sales)")
+    expect(t.full).toContain("A typical past cycle's price was 0.3 credits, and past cycles ran from 0.22 to 0.47.")
+    expect(t.full).not.toMatch(/usual/)
+  })
+
   it("counts the sales in other currencies instead of reading as no data when there is no usual price", () => {
     const t = describeNorm({ ...base, multiple: null, median: null, currency: null, referencePrice: null }, "Zynx Credit")
     expect(t.state).toBe("elsewhere")

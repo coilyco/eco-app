@@ -110,11 +110,17 @@ def test_no_history_and_another_server_still_carry_the_field() -> None:
     assert _tiny().lookup("Lumber", 1.0, "Spectres", away)["n"] == 0
 
 
-def test_a_cycle_the_file_has_not_seen_has_no_reference_price() -> None:
+def test_a_cycle_the_file_has_not_seen_gets_a_typical_cycle_reference() -> None:
+    # Day 0: no trades to index, so the typical cycle (index 1.0) stands in (COI-4517).
     ctx = norms.LiveContext(stage="Modern 4", cycle=15)
     tiny = _tiny()
-    assert "referencePrice" not in tiny.lookup("Lumber", 1.0, "Spectres", ctx)
-    assert any("cycle 15" in note for note in tiny.context(ctx)["notes"])
+    norm = tiny.lookup("Lumber", 1.0, "yourock17 Credit", ctx)
+    assert norm["referencePrice"] == 0.75 and "multiple" not in norm
+    context = tiny.context(ctx)
+    assert context["referenceBasis"] == "typical-cycle" and context["indexRange"] == [1.0, 2.0]
+    assert any("cycle 15 has no indexed trades yet" in note for note in context["notes"])
+    indexed = tiny.context(LIVE)
+    assert indexed["referenceBasis"] == "cycle" and "indexRange" not in indexed
 
 
 def test_an_eco_id_and_a_display_name_get_the_same_norm() -> None:
