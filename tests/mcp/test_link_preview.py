@@ -149,6 +149,13 @@ def test_tag_lists_each_member_with_its_price_and_stock() -> None:
     assert dict(preview.rows)["Oak Log"] == "0.11 // none on sale"
 
 
+@pytest.mark.parametrize(("path", "ident"), [("/item", "BirchLog"), ("/tag", "Wood")])
+def test_capitals_do_not_change_what_a_link_says(path: str, ident: str) -> None:
+    typed, spelled = build(path, id=ident.lower()), build(path, id=ident)
+    assert typed is not None and spelled is not None
+    assert typed.title == spelled.title
+
+
 @pytest.mark.parametrize(
     ("path", "params"),
     [

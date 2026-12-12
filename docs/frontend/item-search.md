@@ -25,7 +25,7 @@ The graph loads on first focus, never for a reader who only passes by.
 
 ## Tag prices
 
-Each member costs one `/preview/item.json` read, four at a time. The first 30 members load, then the rest on request, because the broadest tags hold over a thousand. A read that fails marks its own row unavailable.
+Each member costs one `/preview/item.json` read, four at a time. The first 100 members load, then the rest on request, because the broadest tags hold over a thousand. A read that fails marks its own row unavailable.
 
 `price_by_stage` itself does not answer for tags yet.
 
@@ -40,3 +40,11 @@ It rewrites the URL to the game's id (`wheat` becomes `WheatItem` where a page
 keys on the class id), and an exact match wins. The tags and the spelling come
 from the whole recipe graph, about 190 KB compressed, which a page loads beside
 its content rather than waiting on it.
+
+## The tag price
+
+`/tag` leads with the median and range of its members' typical past cycle
+prices, and the cheapest member on a shelf now with its store (COI-4532). A
+price in one store's own credit is left out of the median, since there is no
+exchange rate to average it with. A tag over 100 items adds up the first 100
+until "Show all" is pressed, and says so.
