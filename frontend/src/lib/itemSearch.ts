@@ -43,23 +43,20 @@ export function spacedName(id: string): string {
   return id.replace(/(?<=[a-z0-9])(?=[A-Z])/g, " ")
 }
 
-function isItemId(id: string): boolean {
-  // Skills are not items, and some graphs list stacked world blocks under tags.
-  return !id.endsWith("Skill") && !/Stacked\d*Block$/.test(id)
-}
-
 export function buildCatalog(index: RecipeIndex): Catalog {
   const names = new Map<string, string>()
   for (const r of index.recipes) {
     for (const c of [r.product, ...r.byproducts, ...r.ingredients]) {
-      if (!c.isTag && isItemId(c.item) && !names.has(c.item)) names.set(c.item, c.displayName)
+      if (!c.isTag && !c.item.endsWith("Skill") && !names.has(c.item)) names.set(c.item, c.displayName)
     }
   }
   const nameOf = (id: string) => names.get(id) ?? spacedName(id.replace(/Item$/, ""))
 
   const tags: CatalogTag[] = []
   for (const [tag, ids] of Object.entries(index.tags)) {
-    const members = [...new Set(ids.filter(isItemId))]
+    // Broad tags also list skills, placed objects and stacked blocks. A member is
+    // an item if a recipe names it or its id says so.
+    const members = [...new Set(ids.filter((id) => names.has(id) || id.endsWith("Item")))]
       .map((id) => ({ id, name: nameOf(id) }))
       .sort((a, b) => a.name.localeCompare(b.name))
     if (members.length === 0) continue

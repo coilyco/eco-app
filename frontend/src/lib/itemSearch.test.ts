@@ -24,6 +24,9 @@ describe("buildCatalog", () => {
     const ids = catalog.items.map((i) => i.id)
     expect(ids).toEqual(expect.arrayContaining(["BirchLogItem", "OakLogItem", "HewnLogItem"]))
     expect(ids).not.toContain("LoggingSkill")
+    // Placed objects and stacked blocks have no price, so they are not offered.
+    expect(ids).not.toContain("WoodShelfObject")
+    expect(ids).not.toContain("BirchLogStacked1Block")
   })
 
   it("names a tag as players do, from what its members are", () => {

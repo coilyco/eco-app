@@ -24,5 +24,6 @@ export const SEARCH_INDEX = {
     Wood: ["BirchLogItem", "OakLogItem", "SaguaroRibItem"],
     HewnLog: ["HewnLogItem", "SoftwoodHewnLogItem"],
     Profession: ["LoggingSkill"],
+    "World Object": ["WoodShelfObject", "BirchLogStacked1Block"],
   },
 }

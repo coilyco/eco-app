@@ -88,7 +88,7 @@ export default function ItemSearch() {
               aria-controls={listId}
               aria-activedescendant={active >= 0 && hits[active] ? `${listId}-${active}` : undefined}
               autoComplete="off"
-              placeholder="Birch log, wood log, au3…"
+              placeholder="Birch log, wood log…"
               value={text}
               onFocus={load}
               onChange={(e) => {
