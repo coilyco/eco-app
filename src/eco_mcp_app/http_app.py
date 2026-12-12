@@ -22,7 +22,7 @@ import json
 import os
 from collections import OrderedDict
 from collections.abc import AsyncIterator, Callable
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 from dataclasses import replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast
@@ -49,7 +49,8 @@ from starlette.staticfiles import StaticFiles
 
 from . import link_preview_pages, norms, page_auth, seo, shell_head, web_analytics
 from .cost import CostParams
-from .daily import daily_json
+from .daily import daily_json, volume_dir
+from .daily_keep import keep_forever
 from .dual_routes import DualRouteRegistry
 from .food import fetch_food_report
 from .items import fetch_item_index, fetch_item_pivot
@@ -356,7 +357,15 @@ def create_app(route_registry: DualRouteRegistry | None = None) -> Starlette:
     @asynccontextmanager
     async def lifespan(_: Starlette) -> AsyncIterator[None]:
         async with session_manager.run():
-            yield
+            volume = volume_dir()
+            keeper = asyncio.create_task(keep_forever(volume)) if volume else None
+            try:
+                yield
+            finally:
+                if keeper:
+                    keeper.cancel()
+                    with suppress(asyncio.CancelledError):
+                        await keeper
 
     call_tool_handler = mcp_server.request_handlers[mt.CallToolRequest]
     list_tools_handler = mcp_server.request_handlers[mt.ListToolsRequest]
