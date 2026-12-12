@@ -553,6 +553,13 @@ export default function Item() {
       {/* Merged reverse-chrono feed with search / actor / type filters + paging. */}
       {pivot && pivot.feed.length > 0 && (
         <section>
+          <h2 className="section-title">
+            Timeline{" "}
+            <span className="section-sub">
+              ({formatCount(filtered.length)} event{filtered.length === 1 ? "" : "s"}
+              {pivot.feedTruncated ? "+, repeats grouped" : ", repeats grouped"})
+            </span>
+          </h2>
           <div className="filter-row" data-testid="item-filters">
             <input
               className="filter-input"
@@ -597,14 +604,6 @@ export default function Item() {
               </button>
             )}
           </div>
-
-          <h2 className="section-title">
-            Timeline{" "}
-            <span className="section-sub">
-              ({formatCount(filtered.length)} event{filtered.length === 1 ? "" : "s"}
-              {pivot.feedTruncated ? "+, repeats grouped" : ", repeats grouped"})
-            </span>
-          </h2>
 
           {pageRows.length === 0 ? (
             <p className="empty-note" data-testid="item-no-match">
