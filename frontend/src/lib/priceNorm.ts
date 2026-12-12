@@ -169,10 +169,13 @@ export function describeNorm(
   }
   const fallback = norm.fallback ? ` ${norm.fallback.charAt(0).toUpperCase()}${norm.fallback.slice(1)}.` : ""
   if (currency === POOLED_CURRENCY) {
+    // Credits are not converted either way, so a typical past cycle's credit price
+    // is the one number a pooled price can sit beside (COI-4517).
+    const typical = isTypicalCycle(norm) && norm.referencePrice != null
     return {
       state: "pooled",
-      short: `${n} in past cycles`,
-      full: `This price pools every store's credit, so it is not compared with one currency's history. Past cycles hold ${count}.${fallback}`,
+      short: typical ? `typical cycle ${money(norm.referencePrice as number)} credits (${n})` : `${n} in past cycles`,
+      full: `This price pools every store's credit, so it is not compared with one currency's history. ${typical ? reference(norm) : ""}Past cycles hold ${count}.${fallback}`,
     }
   }
   const multiple = multipleFor(norm, price, currency)

@@ -90,6 +90,17 @@ describe("describeNorm", () => {
     expect(t.short).not.toMatch(/no past sales/i)
   })
 
+  it("puts a typical past cycle's price beside a pooled price (COI-4517)", () => {
+    const day0: PriceNorm = {
+      ...base, basis: "all", n: 1130, cycles: 13, multiple: null, referencePrice: 0.22,
+      referenceCurrency: null, referenceBasis: "typical-cycle", indexRange: [0.72, 1.57],
+    }
+    const t = describeNorm(day0, POOLED_CURRENCY, 0.5)
+    expect(t.state).toBe("pooled")
+    expect(t.short).toBe("typical cycle 0.22 credits (1,130 sales)")
+    expect(t.full).toContain("A typical past cycle's price was 0.22 credits, and past cycles ran from 0.16 to 0.35.")
+  })
+
   it("says a pooled price is not compared with one currency's history, and still counts the sales", () => {
     const t = describeNorm({ ...base, multiple: 1.2 }, POOLED_CURRENCY, 0.3)
     expect(t.state).toBe("pooled")
