@@ -2407,3 +2407,8 @@ section > .filter-row:not(:last-child) {
   display: inline-block;
   text-decoration: none;
 }
+
+/* The tag's two answers stack on a phone rather than squeeze (COI-4532). */
+.tag-summary {
+  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+}
