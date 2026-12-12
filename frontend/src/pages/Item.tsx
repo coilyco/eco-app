@@ -99,7 +99,7 @@ function RecipeLinks({ recipes, testId }: { recipes: Recipe[]; testId: string })
 // /recipe?id= lands on its card here by anchor.
 // The day-0 suggestion: what the item went for in past cycles, labelled by what it is
 // relative to, since this cycle's own sales are not there yet (COI-4517).
-function ReferencePrice({ norm, item }: { norm: PriceNorm; item: string }) {
+function ReferencePrice({ norm, item, sales: thisCycle }: { norm: PriceNorm; item: string; sales: number }) {
   const price = norm.referencePrice as number
   const typical = isTypicalCycle(norm)
   const span = typical ? typicalSpan(norm) : null
@@ -130,8 +130,8 @@ function ReferencePrice({ norm, item }: { norm: PriceNorm; item: string }) {
       </ul>
       <p className="empty-note" data-testid="item-reference-basis">
         {typical
-          ? `Nothing has sold this cycle yet, so this is what ${item} went for${stage} in a typical past cycle, from ${sales}. Each cycle's credits run higher or lower than a typical one, so it is relative to past cycles' credits, not today's. Start near it and move toward what other stores ask.`
-          : `No sale of ${item} this cycle yet, so this is its usual price${stage} in ${unit}, the currency most of this cycle trades in, from ${sales}.`}
+          ? `${thisCycle === 0 ? "Nothing has sold this cycle yet" : `Only ${formatCount(thisCycle)} sale${thisCycle === 1 ? "" : "s"} this cycle so far`}, so this is what ${item} went for${stage} in a typical past cycle, from ${sales}. Each cycle's credits run higher or lower than a typical one, so it is relative to past cycles' credits, not today's. Start near it and move toward what other stores ask.`
+          : `${thisCycle === 0 ? `No sale of ${item} this cycle yet` : `Only ${formatCount(thisCycle)} sale${thisCycle === 1 ? "" : "s"} of ${item} this cycle so far`}, so this is its usual price${stage} in ${unit}, the currency most of this cycle trades in, from ${sales}.`}
       </p>
     </>
   )
@@ -214,8 +214,10 @@ export default function Item() {
 
   const summary = pivot?.summary
   const suggestion = pivot ? suggestPrice(pivot.trades) : null
-  // No sale this cycle to suggest from: past cycles' reference stands in (COI-4517).
-  const reference = pivot && !suggestion && pivot.norm?.referencePrice != null ? pivot.norm : null
+  // Too few sales this cycle to trust: past cycles' reference stands in, or sits
+  // beside a suggestion one sale could set (COI-4517).
+  const thinSales = suggestion ? suggestion.sales : 0
+  const reference = pivot && thinSales < 5 && pivot.norm?.referencePrice != null ? pivot.norm : null
   // Reference "now" for relative time: the world clock if we have it, else the
   // newest event on the page (formatRelative clamps future to "just now").
   // Plain consts — react-compiler memoizes; a manual useMemo here trips its
@@ -329,10 +331,10 @@ export default function Item() {
         <section aria-labelledby="price-suggestion" data-testid="item-suggestion">
           <h2 className="section-title" id="price-suggestion">
             Suggested price{" "}
-            <span className="section-sub">{reference ? "(from past cycles)" : "(from what it sold for here)"}</span>
+            <span className="section-sub">{reference && !suggestion ? "(from past cycles)" : "(from what it sold for here)"}</span>
           </h2>
-          {reference ? (
-            <ReferencePrice norm={reference} item={pretty} />
+          {reference && !suggestion ? (
+            <ReferencePrice norm={reference} item={pretty} sales={0} />
           ) : !suggestion ? (
             <p className="empty-note" data-testid="item-suggestion-empty">
               No sale of {pretty} has a price yet, so there is nothing to suggest.
@@ -366,6 +368,7 @@ export default function Item() {
                   " Each store prices in its own credit and the server has no exchange rate between them, so they are taken at face value."}
                 {suggestion.sales < 5 && " That is few sales, so treat it as a guess."}
               </p>
+              {reference && <ReferencePrice norm={reference} item={pretty} sales={suggestion.sales} />}
             </>
           )}
         </section>
