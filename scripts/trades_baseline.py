@@ -9,7 +9,8 @@ file and never fetches Discord itself. Two steps, so a rebuild does not refetch:
 
 `fetch` pages the channel backwards 100 messages at a time through the tailnet
 Discord MCP (`mcporter call tailnet_coilyco_discord.list_channel-message`), so it
-needs a host with that MCP configured. The raw dump carries player names and is
+needs a host with that MCP configured. `ECO_TRADES_DISCORD_SERVER` names it where
+the host registers it under another name. The raw dump carries player names and is
 not committed. `build` needs only the dump.
 
 Every DiscordLink trade embed carries "Sold" or "Bought" lines reading
@@ -24,6 +25,7 @@ from __future__ import annotations
 import argparse
 import gzip
 import json
+import os
 import re
 import statistics
 import subprocess
@@ -35,6 +37,8 @@ from pathlib import Path
 from scripts.trades_norms import norms
 
 CHANNEL_ID = "1300205194386079866"
+# Hosts register the Discord MCP under different mcporter names.
+DISCORD_SERVER = os.environ.get("ECO_TRADES_DISCORD_SERVER", "tailnet_coilyco_discord")
 REPO = Path(__file__).resolve().parent.parent
 DEFAULT_OUT = REPO / "data" / "eco_trades_baseline.json.gz"
 NORMS_OUT = REPO / "data" / "eco_trades_norms.json.gz"
@@ -55,7 +59,7 @@ def _page(before: str | None) -> list[dict]:
             [
                 "mcporter",
                 "call",
-                "tailnet_coilyco_discord.list_channel-message",
+                f"{DISCORD_SERVER}.list_channel-message",
                 "--output",
                 "json",
                 "--args",
