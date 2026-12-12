@@ -32,12 +32,6 @@ Fetch = Callable[[str], Awaitable[Any]]
 Params = Mapping[str, str]
 
 SITE_NAME = "Eco via Sirens"
-# The tag page's own limits (pages/Tag.tsx).
-# A tag up to TAG_ALL reads every member, as its page does. A broader one reads
-# the first TAG_SHOWN, so a preview bot's 8 seconds are enough.
-TAG_ALL = 60
-TAG_SHOWN = 30
-AT_ONCE = 4
 # The item page stops trusting this cycle's sales alone below this many (COI-4517).
 THIN_SALES = 5
 # pages/UsesShopCheck.tsx and pages/Jobs.tsx. test_link_preview.py reads both there.
@@ -352,27 +346,18 @@ async def item_preview(fetch: Fetch, ident: str, show: str) -> Preview | None:
     )
 
 
-async def _pivots(fetch: Fetch, items: list[str]) -> list[dict[str, Any] | None]:
-    gate = asyncio.Semaphore(AT_ONCE)
-
-    async def one(item: str) -> dict[str, Any] | None:
-        async with gate:
-            return await fetch(f"/preview/item.json?item={quote(item)}")
-
-    return list(await asyncio.gather(*(one(i) for i in items)))
-
-
 async def tag_preview(fetch: Fetch, tag: str, show: str) -> Preview | None:
     cat = await catalog(fetch)
     if cat is not None:
         tag = _spelled(cat.tags, tag)
     if cat is None or tag not in cat.tags:
         return None
-    members = cat.tags[tag]
-    shown = members if len(members) <= TAG_ALL else members[:TAG_SHOWN]
-    pivots = await _pivots(fetch, shown)
-    if any(p is None for p in pivots):
+    # The read the tag page itself loads, so the two cannot disagree.
+    plane = await fetch(f"/preview/tag-prices.json?tag={quote(tag)}")
+    if not plane or "members" not in plane:
         return None
+    priced = {m["item"]: m for m in plane["members"]}
+    shown = [i for i in cat.tags[tag] if i in priced]
     name = spaced(tag)
     typical, unit = False, "credits"
     values: list[float] = []
@@ -381,9 +366,10 @@ async def tag_preview(fetch: Fetch, tag: str, show: str) -> Preview | None:
     rows: list[tuple[str, str]] = []
     on_sale, stock, stores = 0, 0.0, set[str]()
     held_any = False
-    for item, pivot in zip(shown, pivots, strict=True):
+    for item in shown:
         label = cat.names[item]
-        norm = _norm(pivot or {})
+        member = priced[item]
+        norm = {**(plane.get("normContext") or {}), **(member.get("norm") or {})}
         price = norm.get("referencePrice")
         if price is not None:
             values.append(price)
@@ -392,17 +378,12 @@ async def tag_preview(fetch: Fetch, tag: str, show: str) -> Preview | None:
             if typical:
                 comparable.append(price)
         figure = money(price) if price is not None else "no past sales"
-        block, offers = _offers(pivot or {}, "supply")
-        live = bool(((pivot or {}).get("summary") or {}).get("live"))
         held = ""
-        if live and offers:
+        if member["stores"]:
             on_sale += 1
-            stock += block.get("totalQuantity") or 0
-            stores.update(o["store"] for o in offers)
-            held = (
-                f"{count(block.get('totalQuantity') or 0)} in "
-                f"{plural(block.get('storeCount') or len(offers), 'store')}"
-            )
+            stock += member["quantity"]
+            stores.update(member["stores"])
+            held = f"{count(member['quantity'])} in {plural(len(member['stores']), 'store')}"
         per_member.append(f"{label} {figure}" + (f" ({held} now)" if held else ""))
         rows.append((label, f"{figure} // {held or 'none on sale'}"))
         held_any = held_any or bool(held)
@@ -428,11 +409,11 @@ async def tag_preview(fetch: Fetch, tag: str, show: str) -> Preview | None:
         f"{count(stock)} on sale now across {plural(len(stores), 'store')}"
         if on_sale
         else "none on sale right now"
+        if plane["live"]
+        else "live stock unknown"
     )
     basis = "typical past cycle" if typical else "usual price"
-    listed = f"{len(members)} items"
-    if len(members) > len(shown):
-        listed = f"first {len(shown)} of {count(len(members))} items"
+    listed = f"{count(len(shown))} items"
     aimed = "sale" if show == "sale" else "price"
     short = {"price": price_short, "sale": sale_short}
     other = "sale" if aimed == "price" else "price"
@@ -463,7 +444,7 @@ async def tag_preview(fetch: Fetch, tag: str, show: str) -> Preview | None:
         headline=count(stock) if aimed == "sale" else spread,
         label=(
             f"{'median ' if ran else ''}{basis}, {unit} per unit{ran}"
-            + ("" if held_any else ", none on sale now")
+            + (", none on sale now" if plane["live"] and not held_any else "")
             if aimed == "price"
             else f"on sale now across {plural(len(stores), 'store')} // prices: {basis}"
             if held_any

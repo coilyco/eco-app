@@ -62,6 +62,7 @@ from .server import (
     _get_admin_token,
     build_server,
 )
+from .tag_prices import fetch_tag_prices
 from .telemetry import init_telemetry, instrument_asgi
 
 if TYPE_CHECKING:
@@ -607,6 +608,17 @@ def create_app(route_registry: DualRouteRegistry | None = None) -> Starlette:
         # Same precedence the MCP tool handlers use (env override, then SSM).
         return os.environ.get(ADMIN_API_KEY_ENV) or _get_admin_token()
 
+    async def preview_tag_prices_json(request: Request) -> JSONResponse:
+        """`/preview/tag-prices.json?tag=<tag>` — every member priced in one read."""
+        tag = request.query_params.get("tag", "").strip()
+        if not tag:
+            return JSONResponse({"error": "tag query param is required"}, status_code=400)
+        server_arg = request.query_params.get("server")
+        payload = await fetch_tag_prices(tag, base_url=server_arg, api_key=_resolve_admin_key())
+        if payload is None:
+            return JSONResponse({"error": f"no tag is called {tag!r}"}, status_code=404)
+        return JSONResponse(await _with_norms("/preview/tag-prices.json", payload, server_arg))
+
     async def preview_items_json(request: Request) -> JSONResponse:
         """`/preview/items.json` — the SPA's `/items` list-page data plane.
 
@@ -764,6 +776,7 @@ def create_app(route_registry: DualRouteRegistry | None = None) -> Starlette:
         Route("/preview/food.json", preview_food_json, methods=["GET"]),
         Route("/preview/item.json", preview_item_json, methods=["GET"]),
         Route("/preview/price-history.json", preview_price_history_json, methods=["GET"]),
+        Route("/preview/tag-prices.json", preview_tag_prices_json, methods=["GET"]),
         Route("/preview/{tool}", preview_tool, methods=["GET"]),
         Mount("/mcp", app=handle_mcp),
         Mount("/jobs/api", app=jobs_app),

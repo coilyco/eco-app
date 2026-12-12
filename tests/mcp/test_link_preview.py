@@ -80,6 +80,20 @@ def _pivot(item: str, *, on_sale: bool = False) -> dict[str, Any]:
     }
 
 
+def _tag_prices(tag: str) -> dict[str, Any]:
+    on_sale = {"offer": {"price": 0.5, "currency": "Ann Credit", "store": "Ann's Wood"}}
+    off: dict[str, Any] = {"offer": None, "quantity": 0, "stores": []}
+    held = {**on_sale, "quantity": 190, "stores": ["Ann's Wood", "Bo's Yard"]}
+    return {
+        "tag": tag,
+        "live": True,
+        "members": [
+            {"item": "BirchLogItem", "norm": NORM, **held},
+            {"item": "OakLogItem", "norm": NORM, **off},
+        ],
+    }
+
+
 async def fake_fetch(url: str) -> Any:
     split = urlsplit(url)
     query = {k: v[0] for k, v in parse_qs(split.query).items()}
@@ -92,6 +106,8 @@ async def fake_fetch(url: str) -> Any:
             "byStation": {"CarpentryTableItem": ["HewnLog", "Board"]},
             "counts": {"recipes": 2, "skills": 1, "stations": 1, "tags": 1},
         }
+    if split.path == "/preview/tag-prices.json":
+        return _tag_prices(query["tag"])
     if split.path == "/preview/item.json":
         item = unquote(query["item"])
         return _pivot(item, on_sale=item == "BirchLogItem")
@@ -143,7 +159,7 @@ def test_tag_lists_each_member_with_its_price_and_stock() -> None:
     preview = build("/tag", id="Wood", show="price")
     assert preview is not None
     assert preview.title.startswith("Wood: typical past price 0.11 credits per unit")
-    assert "190 on sale now across 1 store" in preview.title
+    assert "190 on sale now across 2 stores" in preview.title
     assert preview.description.startswith("Typical past cycle, credits per unit, with live stock:")
     assert "Birch Log 0.11 (190 in 2 stores now), Oak Log 0.11" in preview.description
     assert dict(preview.rows)["Oak Log"] == "0.11 // none on sale"
@@ -152,8 +168,8 @@ def test_tag_lists_each_member_with_its_price_and_stock() -> None:
 def test_tag_leads_with_the_median_of_its_members_as_the_page_does() -> None:
     async def dearer_oak(url: str) -> Any:
         payload = await fake_fetch(url)
-        if "OakLogItem" in url:
-            payload = {**payload, "norm": {**NORM, "referencePrice": 0.2}}
+        if "tag-prices" in url:
+            payload["members"][1]["norm"] = {**NORM, "referencePrice": 0.2}
         return payload
 
     preview = asyncio.run(link_preview_pages.build(dearer_oak, "/tag", {"id": "Wood"}))
