@@ -20,6 +20,8 @@
     },
     {
       "path": "/wiki",
+      "previewTitle": "Eco wiki shortcuts: 14 topics from getting started to modding",
+      "previewDescription": "Getting started, Skills, Research, Crafting, Food, Agriculture, Housing, Pollution, Economy, Government, Laws, Server, Chat commands, Modding // the official Eco wiki has the final word",
       "component": "Wiki",
       "crawl": "index",
       "image": "/og/wiki.png",
@@ -194,6 +196,8 @@
     },
     {
       "path": "/cycle-14",
+      "previewTitle": "Cycle 14 in 3D: the castle, the BioDrive station, and the terrace farms",
+      "previewDescription": "3 places on the Eco via Sirens server, captured as 3D scenes you can look around in // La Croisée des Bois castle // Scuba Steve's BioDrive station // Ice Dragon's terrace farms and bridge",
       "component": "Cycle14Index",
       "crawl": "index",
       "image": "/og/cycle-14.png",
@@ -203,6 +207,7 @@
     },
     {
       "path": "/cycle-14/castle",
+      "previewTitle": "The castle of La Croisée des Bois in 3D // cycle 14 // 300 frames // 386,757 points",
       "component": "CastleSplat",
       "crawl": "index",
       "image": "/og/cycle-14-castle.png",
@@ -213,6 +218,7 @@
     },
     {
       "path": "/cycle-14/biodrive",
+      "previewTitle": "Scuba Steve's BioDrive station in 3D // Phantom Springs, cycle 14 // 287 frames // 881,854 points",
       "component": "BioDriveSplat",
       "crawl": "index",
       "image": "/og/cycle-14-biodrive.png",
@@ -223,6 +229,7 @@
     },
     {
       "path": "/cycle-14/terrace-farms",
+      "previewTitle": "Ice Dragon's terrace farms and bridge in 3D // Phantom Springs, cycle 14 // 315 frames // 616,523 points",
       "component": "TerraceFarmsSplat",
       "crawl": "index",
       "image": "/og/cycle-14-terrace-farms.png",
@@ -233,6 +240,7 @@
     },
     {
       "path": "/build-for-splats",
+      "previewTitle": "Build for a splat: design an Eco build so it comes out sharp in 3D // for cycle 15 builders",
       "component": "BuildForSplats",
       "crawl": "index",
       "image": "/og/build-for-splats.png",
@@ -242,6 +250,8 @@
     },
     {
       "path": "/replay",
+      "previewTitle": "Eco via Sirens replay: password needed",
+      "previewDescription": "This page opens with a password. Nothing from it shows in a link preview.",
       "component": "Replay",
       "crawl": "noindex",
       "gate": "password",

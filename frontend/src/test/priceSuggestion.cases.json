@@ -1,0 +1,30 @@
+[
+  {
+    "name": "one sale",
+    "trades": [{ "unitPrice": 0.5, "currency": "A Credit" }],
+    "want": { "ask": 0.5, "bid": 0.5, "sales": 1 }
+  },
+  {
+    "name": "roll-ups weigh by the sales they fold together",
+    "trades": [
+      { "unitPrice": 0.14, "currency": "A Credit", "eventCount": 6 },
+      { "unitPrice": 0.3, "currency": "B Credit", "eventCount": 7 },
+      { "unitPrice": 0.4, "currency": "C Credit", "eventCount": 4 },
+      { "unitPrice": 0.29, "currency": "D Credit", "eventCount": 3 }
+    ],
+    "want": { "ask": 0.3, "bid": 0.14, "sales": 20 }
+  },
+  {
+    "name": "barter and unpriced rows are dropped",
+    "trades": [
+      { "unitPrice": null, "currency": "A Credit" },
+      { "unitPrice": 4, "currency": "Barter" },
+      { "unitPrice": 5, "currency": "unknown" },
+      { "unitPrice": 0, "currency": "A Credit" },
+      { "unitPrice": 2, "currency": "A Credit" },
+      { "unitPrice": 3, "currency": "A Credit" }
+    ],
+    "want": { "ask": 2, "bid": 2, "sales": 2 }
+  },
+  { "name": "nothing priced", "trades": [{ "unitPrice": null, "currency": "Barter" }], "want": null }
+]

@@ -50,18 +50,23 @@ def _rebase(doc: str, attr: str, name: str, site: str) -> str:
 def apply(doc: str, head: Head) -> str:
     """The shell with `head` applied. A field that is None keeps the shell's default,
     except `url`, whose tag is removed so the shell's home-page default names no page.
-    A route's own card replaces `og:image` and takes the route's title as its alt."""
+    A route's own card replaces `og:image` and takes the route's title as its alt.
+    `og_title` and `og_description` say more in the preview than the tab does."""
     if head.title:
         title = f"<title>{html.escape(head.title, quote=False)}</title>"
         doc = _TITLE.sub(lambda _: title, doc, count=1)
-        doc = _set_meta(doc, "property", "og:title", head.title)
+    if head.og_title or head.title:
+        doc = _set_meta(doc, "property", "og:title", head.og_title or head.title or "")
     if head.description:
         doc = _set_meta(doc, "name", "description", head.description)
-        doc = _set_meta(doc, "property", "og:description", head.description)
+    if head.og_description or head.description:
+        words = head.og_description or head.description or ""
+        doc = _set_meta(doc, "property", "og:description", words)
     if head.image:
         doc = _set_meta(doc, "property", "og:image", head.image)
-        if head.title:
-            doc = _set_meta(doc, "property", "og:image:alt", head.title)
+        if head.image_alt or head.title:
+            alt = head.image_alt or head.title or ""
+            doc = _set_meta(doc, "property", "og:image:alt", alt)
     elif head.site:
         doc = _rebase(doc, "property", "og:image", head.site)
     if head.url:

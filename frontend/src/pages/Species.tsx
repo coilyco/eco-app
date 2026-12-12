@@ -1,4 +1,5 @@
 import { Link, useSearchParams } from "react-router-dom"
+import CopyFactLink from "../components/CopyFactLink"
 import ChartFrame from "../components/ChartFrame"
 import FreshnessNote from "../components/FreshnessNote"
 import Layout from "../components/Layout"
@@ -89,6 +90,7 @@ export default function Species() {
           </p>
         )}
         <FreshnessNote plane="species" loadedAt={speciesPlane.loadedAt} />
+        {profile && <CopyFactLink path="/species" params={{ name }} about="how many are alive" />}
       </section>
 
       {!loaded && <Loading label="Reading the population curve…" />}

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import type { ItemTrade } from "./itemsApi"
 import { suggestPrice } from "./priceSuggestion"
+import cases from "../test/priceSuggestion.cases.json"
 
 const trade = (unitPrice: number | null, currency: string, eventCount?: number): ItemTrade => ({
   tradeType: "CurrencyTrade",
@@ -48,5 +49,14 @@ describe("suggestPrice", () => {
 
   it("stays one number for one sale", () => {
     expect(suggestPrice([trade(2, "A")])).toEqual({ ask: 2, bid: 2, low: 2, high: 2, sales: 1, currencies: 1 })
+  })
+})
+
+// link_preview_things.py says the same numbers in a link preview, from the same cases.
+describe("suggestPrice, shared with the link preview", () => {
+  it.each(cases)("$name", ({ trades, want }) => {
+    const got = suggestPrice(trades as unknown as ItemTrade[])
+    if (want === null) expect(got).toBeNull()
+    else expect(got).toMatchObject(want)
   })
 })

@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react"
 import { Link, useSearchParams } from "react-router-dom"
+import CopyFactLink from "../components/CopyFactLink"
 import EcoRichText from "../components/EcoRichText"
 import ItemLink from "../components/ItemLink"
 import FreshnessNote from "../components/FreshnessNote"
@@ -168,6 +169,9 @@ export default function UsesShopCheck() {
           refreshError={shopPlane.refreshError}
           onRefresh={shopPlane.refresh}
         />
+        {store && (
+          <CopyFactLink path="/uses/shop-check" params={{ store: storeKey }} about="how this store compares with the market" />
+        )}
       </section>
 
       {!loaded && (

@@ -14,7 +14,7 @@ Inventory of what ships from this monorepo. Component detail lives in the docs l
 - **Telemetry** - OTLP init in `eco_mcp_app/telemetry.py`, plus Sentry for crashes only when `SENTRY_DSN` is set.
 - **Web analytics** - the Cloudflare beacon on every page when `CF_WEB_ANALYTICS_TOKEN` is set, a Privacy footer link always ([web-analytics](frontend/web-analytics.md)).
 - **Crawl surface** - `robots.txt`, `sitemap.xml`, `301`s, `404`s and index posture from `data/spa_routes.json` ([crawl-surface](frontend/crawl-surface.md)).
-- **Link-preview cards** - a 1200x630 card per route, drawn at build time ([og-cards](frontend/og-cards.md)).
+- **Link previews** - every route's preview carries its facts and a matching image, `show=` aims a link at one of them, and pages carry "Copy link to this" ([link-previews](frontend/link-previews.md)). Static cards are drawn at build time ([og-cards](frontend/og-cards.md)).
 
 **Data surfaces.** [civics](civics.md), [cost](cost.md), [crafting](crafting.md), [progression](progression.md), [recipes](recipes.md), [modded-recipes](modded-recipes.md), [trades](trades.md), [uses](uses.md), [world](world.md), [calculator](calculator.md), [spa-freshness](spa-freshness.md).
 

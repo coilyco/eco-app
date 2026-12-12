@@ -16,13 +16,17 @@ lives in the SPA (`frontend/`); MCP results are data-only.
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import json
 import os
+from collections import OrderedDict
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
+from dataclasses import replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast
+from urllib.parse import urlencode
 
 import httpx
 import mcp.types as mt
@@ -43,11 +47,13 @@ from starlette.responses import (
 from starlette.routing import BaseRoute, Mount, Route
 from starlette.staticfiles import StaticFiles
 
-from . import norms, page_auth, seo, shell_head, web_analytics
+from . import link_preview_pages, norms, page_auth, seo, shell_head, web_analytics
 from .cost import CostParams
 from .dual_routes import DualRouteRegistry
 from .food import fetch_food_report
 from .items import fetch_item_index, fetch_item_pivot
+from .link_preview import BOT_BUDGET_S, Preview, PreviewCache, budget_for
+from .link_preview_card import render as render_card
 from .livereload import DEBUG, livereload_route
 from .map import build_map_payload, fetch_map_bundle
 from .price_history import fetch_item_price_history
@@ -313,6 +319,27 @@ class HashedAssets(StaticFiles):
         return response
 
 
+# The query words a link preview reads. Anything else (utm tags, paging) changes nothing.
+PREVIEW_PARAMS = ("id", "item", "name", "store", "q", "show", "skill", "station", "ingredient")
+CARDS_KEPT = 128
+CARD_CACHE_CONTROL = "public, max-age=300"
+
+
+def _aimed(head: seo.Head, route: str, preview: Preview) -> seo.Head:
+    """The route's head, saying this URL's facts."""
+    site = seo.public_site()
+    query = f"?{urlencode(preview.query)}" if preview.query else ""
+    card = urlencode([("page", route), *preview.query, ("v", preview.digest())])
+    return replace(
+        head,
+        url=f"{site}{route}{query}",
+        og_title=preview.title,
+        og_description=preview.description,
+        image=f"{site}/og/fact.png?{card}",
+        image_alt=f"{preview.subject}: {preview.headline}, {preview.label}",
+    )
+
+
 def create_app(route_registry: DualRouteRegistry | None = None) -> Starlette:
     init_telemetry()
     dual_routes = route_registry if route_registry is not None else DualRouteRegistry()
@@ -361,7 +388,29 @@ def create_app(route_registry: DualRouteRegistry | None = None) -> Starlette:
             shell_cache["index"] = cached
         return cached[1]
 
-    def _shell(request: Request, path: str) -> Response:
+    previews = PreviewCache()
+    cards: OrderedDict[tuple[str, str], bytes] = OrderedDict()
+
+    async def _payload(url: str) -> Any:
+        """A `/preview*` or `/jobs/api` read exactly as the page makes it, in process."""
+        transport = httpx.ASGITransport(app=inner)
+        async with httpx.AsyncClient(transport=transport, base_url="http://preview") as client:
+            reply = await client.get(url, follow_redirects=True)
+        return reply.json() if reply.status_code == 200 else None
+
+    async def _preview(path: str, params: Any, budget: float) -> tuple[str, Preview] | None:
+        route = seo.route_path(path)
+        if route is None or route in link_preview_pages.STATIC:
+            return None
+        asked = {k: params[k] for k in PREVIEW_PARAMS if params.get(k)}
+        found = await previews.get(
+            f"{route}?{urlencode(asked)}",
+            lambda: link_preview_pages.build(_payload, route, asked),
+            budget,
+        )
+        return (route, found) if found else None
+
+    async def _shell(request: Request, path: str) -> Response:
         """The SPA shell for this URL: its crawl posture in headers, its words in `<head>`.
 
         The `<body>` is identical for every route, so a crawler reading it cannot
@@ -375,6 +424,10 @@ def create_app(route_registry: DualRouteRegistry | None = None) -> Starlette:
         document = _shell_source()
         head = seo.head_for(path)
         if head is not None:
+            budget = budget_for(request.headers.get("user-agent", ""))
+            told = await _preview(path, request.query_params, budget)
+            if told is not None:
+                head = _aimed(head, *told)
             document = shell_head.apply(document, head)
         document = web_analytics.apply(document, beacon_token)
         etag = f'"{hashlib.sha256(document.encode()).hexdigest()[:32]}"'
@@ -390,8 +443,31 @@ def create_app(route_registry: DualRouteRegistry | None = None) -> Starlette:
 
     async def root(request: Request) -> Response:
         if frontend_index.is_file():
-            return _shell(request, "/")
+            return await _shell(request, "/")
         return PlainTextResponse(no_build_msg, status_code=404)
+
+    async def preview_card(request: Request) -> Response:
+        """`/og/fact.png?page=/tag&id=Wood` - that URL's facts as a picture. The words
+        come from the facts alone, never from the query, and no facts means the
+        route's own static card."""
+        page = request.query_params.get("page", "")
+        head = seo.head_for(page)
+        if head is None:
+            return PlainTextResponse("Not found", status_code=404)
+        told = await _preview(page, request.query_params, BOT_BUDGET_S)
+        if told is None:
+            return RedirectResponse(head.image or f"{head.site}/og/default.png", status_code=302)
+        route, preview = told
+        query = f"?{urlencode(preview.query)}" if preview.query else ""
+        address = seo.public_site().split("://", 1)[-1] + route + query
+        key = (preview.digest(), f"{address} {preview.read_at}")
+        png = cards.get(key)
+        if png is None:
+            png = await asyncio.to_thread(render_card, preview, address, frontend_dist / "og")
+            cards[key] = png
+            while len(cards) > CARDS_KEPT:
+                cards.popitem(last=False)
+        return Response(png, media_type="image/png", headers={"Cache-Control": CARD_CACHE_CONTROL})
 
     async def robots_txt(_: Request) -> Response:
         """`/robots.txt` — served by the app, not left to the catch-all.
@@ -440,7 +516,7 @@ def create_app(route_registry: DualRouteRegistry | None = None) -> Starlette:
             return PlainTextResponse("Not found", status_code=404)
         if not frontend_index.is_file():
             return PlainTextResponse(no_build_msg, status_code=404)
-        return _shell(request, path)
+        return await _shell(request, path)
 
     async def service_info(_: Request) -> JSONResponse:
         # Service-discovery blob. Debug/discovery, not a user surface, so it
@@ -679,6 +755,7 @@ def create_app(route_registry: DualRouteRegistry | None = None) -> Starlette:
         Route("/robots.txt", robots_txt, methods=["GET"]),
         Route("/sitemap.xml", sitemap_xml, methods=["GET"]),
         Route("/healthz", healthz, methods=["GET"]),
+        Route("/og/fact.png", preview_card, methods=["GET"]),
         Route("/page-auth", page_auth_status, methods=["GET"]),
         Route("/page-auth", page_auth_verify, methods=["POST"]),
         *dual_routes.starlette_routes(),

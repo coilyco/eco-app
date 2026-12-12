@@ -25,4 +25,6 @@ Give the route a `title`, a `description` and `"image": "/og/<slug>.png"` in the
 * **Client** - `applyPageMeta` swaps `og:image` to the route's card, and its alt to the route title, on navigation. This serves tabs and Google, which run the bundle.
 * **Scrapers** - Slack, Discord and the rest do not run it, so a per-route `og:image` in the served HTML is the server's job, in `shell_head.py` (eco-app#8576).
 
+The same script also writes `og/fact-bg.png` and copies three fonts to `og/fonts/`. The service draws a URL's live facts on them ([link-previews](link-previews.md)).
+
 Pairs with [page-meta](page-meta.md), which owns the words.
