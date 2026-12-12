@@ -9,6 +9,7 @@ import CastleSplat from "./pages/CastleSplat"
 import Civics from "./pages/Civics"
 import Crafting from "./pages/Crafting"
 import Cycle14Index from "./pages/Cycle14Index"
+import Find from "./pages/Find"
 import Home from "./pages/Home"
 import Item from "./pages/Item"
 import Items from "./pages/Items"
@@ -19,6 +20,7 @@ import Recipe from "./pages/Recipe"
 import Recipes from "./pages/Recipes"
 import Replay from "./pages/Replay"
 import Species from "./pages/Species"
+import Tag from "./pages/Tag"
 import TerraceFarmsSplat from "./pages/TerraceFarmsSplat"
 import Trade from "./pages/Trade"
 import Uses from "./pages/Uses"
@@ -49,6 +51,8 @@ const PAGES: Record<string, () => ReactElement> = {
   Crafting,
   Items,
   Item,
+  Find,
+  Tag,
   Recipes,
   Recipe,
   Civics,

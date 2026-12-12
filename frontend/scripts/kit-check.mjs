@@ -76,6 +76,8 @@ const FIXTURE_BUDGETS = {
 const SAMPLE = {
   "/jobs/*": "/jobs",
   "/item": "/item?id=IronBar",
+  "/find": "/find?q=log",
+  "/tag": "/tag?id=Wood",
   "/recipe": "/recipe?id=IronBar",
 }
 const manifest = JSON.parse(readFileSync(path.join(ROOT, "data", "spa_routes.json"), "utf8"))

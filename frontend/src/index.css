@@ -734,6 +734,115 @@ a.k-card:visited {
   gap: 2rem;
 }
 
+/* The one search box, above every page's own content (COI-4518). */
+.item-search {
+  display: block;
+  margin: 0;
+}
+
+.item-search__label {
+  display: block;
+  margin-bottom: 0.35rem;
+  color: var(--ink-faint);
+}
+
+.item-search__row {
+  display: flex;
+  gap: 0.5rem;
+  align-items: stretch;
+}
+
+.item-search__field {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+}
+
+.item-search__field .filter-input {
+  width: 100%;
+  min-width: 0;
+}
+
+.item-search__list {
+  position: absolute;
+  z-index: 15;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  max-height: 20rem;
+  overflow-y: auto;
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  border-radius: var(--k-r-2);
+}
+
+.item-search__list[hidden] {
+  display: none;
+}
+
+.item-search__option {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.6rem 0.7rem;
+  border-radius: var(--k-r-1);
+  cursor: pointer;
+}
+
+.item-search__option:hover,
+.item-search__option[aria-selected="true"] {
+  background: var(--leaf-wash);
+  outline: 1px solid var(--leaf);
+}
+
+.item-search__kind {
+  color: var(--ink-faint);
+  white-space: nowrap;
+}
+
+/* A tag's members and their prices (COI-4518): name, then the two prices, side
+   by side where there is room and stacked on a phone. */
+.tag-prices {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tag-price {
+  display: grid;
+  grid-template-columns: minmax(10rem, 1fr) 2fr;
+  gap: 0.25rem 1rem;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--card-border);
+}
+
+.tag-price dl {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.25rem 1rem;
+  margin: 0;
+}
+
+.tag-price dt {
+  color: var(--ink-faint);
+}
+
+.tag-price dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 600px) {
+  .tag-price,
+  .tag-price dl {
+    grid-template-columns: 1fr;
+  }
+}
+
 .rank-rows {
   margin: 0;
   padding: 0;
