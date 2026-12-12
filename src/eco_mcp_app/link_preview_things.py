@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import asyncio
 import re
+import statistics
 from collections.abc import Awaitable, Callable, Iterable, Mapping
 from dataclasses import dataclass
 from typing import Any
@@ -32,6 +33,9 @@ Params = Mapping[str, str]
 
 SITE_NAME = "Eco via Sirens"
 # The tag page's own limits (pages/Tag.tsx).
+# A tag up to TAG_ALL reads every member, as its page does. A broader one reads
+# the first TAG_SHOWN, so a preview bot's 8 seconds are enough.
+TAG_ALL = 60
 TAG_SHOWN = 30
 AT_ONCE = 4
 # The item page stops trusting this cycle's sales alone below this many (COI-4517).
@@ -365,13 +369,14 @@ async def tag_preview(fetch: Fetch, tag: str, show: str) -> Preview | None:
     if cat is None or tag not in cat.tags:
         return None
     members = cat.tags[tag]
-    shown = members[:TAG_SHOWN]
+    shown = members if len(members) <= TAG_ALL else members[:TAG_SHOWN]
     pivots = await _pivots(fetch, shown)
     if any(p is None for p in pivots):
         return None
     name = spaced(tag)
     typical, unit = False, "credits"
     values: list[float] = []
+    comparable: list[float] = []
     per_member: list[str] = []
     rows: list[tuple[str, str]] = []
     on_sale, stock, stores = 0, 0.0, set[str]()
@@ -384,6 +389,8 @@ async def tag_preview(fetch: Fetch, tag: str, show: str) -> Preview | None:
             values.append(price)
             typical = norm.get("referenceBasis") == "typical-cycle"
             unit = "credits" if typical else (norm.get("referenceCurrency") or "credits")
+            if typical:
+                comparable.append(price)
         figure = money(price) if price is not None else "no past sales"
         block, offers = _offers(pivot or {}, "supply")
         live = bool(((pivot or {}).get("summary") or {}).get("live"))
@@ -399,8 +406,19 @@ async def tag_preview(fetch: Fetch, tag: str, show: str) -> Preview | None:
         per_member.append(f"{label} {figure}" + (f" ({held} now)" if held else ""))
         rows.append((label, f"{figure} // {held or 'none on sale'}"))
         held_any = held_any or bool(held)
+    # The page leads with the median of the typical prices, so the link does too.
+    if comparable:
+        typical, unit = True, "credits"
     kind = "typical past price" if typical else "usual price"
-    if values:
+    ran = ""
+    if comparable:
+        low, high = money(min(comparable)), money(max(comparable))
+        spread = money(statistics.median(comparable))
+        ran = "" if low == high else f", ran {low} to {high}"
+        price_short = f"{kind} {spread} {unit} per unit"
+        if ran:
+            price_short += f" (median, {low} to {high})"
+    elif values:
         low, high = money(min(values)), money(max(values))
         spread = low if low == high else f"{low} to {high}"
         price_short = f"{kind} {spread} {unit} per unit"
@@ -444,7 +462,8 @@ async def tag_preview(fetch: Fetch, tag: str, show: str) -> Preview | None:
         subject=f"Any {name}",
         headline=count(stock) if aimed == "sale" else spread,
         label=(
-            f"{basis}, {unit} per unit" + ("" if held_any else ", none on sale now")
+            f"{'median ' if ran else ''}{basis}, {unit} per unit{ran}"
+            + ("" if held_any else ", none on sale now")
             if aimed == "price"
             else f"on sale now across {plural(len(stores), 'store')} // prices: {basis}"
             if held_any
