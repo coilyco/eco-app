@@ -53,6 +53,9 @@ class Page:
     title: str | None = None
     description: str | None = None
     image: str | None = None
+    preview_title: str | None = None
+    """Longer words for the link preview alone, where search wants `title` short."""
+    preview_description: str | None = None
 
 
 @dataclass(frozen=True)
@@ -67,6 +70,10 @@ class Head:
     """Absolute URL of the route's own card, or None for the shell's default."""
     site: str | None = None
     """The public origin the shell's own absolute default card is moved onto."""
+    og_title: str | None = None
+    """Set when the preview says more than the tab does: `og:title` alone."""
+    og_description: str | None = None
+    image_alt: str | None = None
 
 
 @dataclass(frozen=True)
@@ -118,8 +125,10 @@ def _load(path: str) -> RouteTable:
             _words(route, "title", spec),
             _words(route, "description", spec),
             _image(route, spec),
+            _words(route, "previewTitle", spec),
+            _words(route, "previewDescription", spec),
         )
-        if page.title or page.description or page.image:
+        if page != Page():
             pages[key] = page
     return RouteTable(
         site=raw["site"].rstrip("/"),
@@ -195,6 +204,12 @@ def _match(table: RouteTable, bare: str) -> tuple[tuple[str, str], str] | None:
     return None
 
 
+def route_path(path: str) -> str | None:
+    """The manifest path owning a URL path, without its wildcard, or None."""
+    matched = _match(routes(), _normalize(path))
+    return matched[0][1] if matched else None
+
+
 def classify(path: str, query: str = "") -> Verdict:
     """Decide whether a path is a real page and whether it belongs in the index.
 
@@ -235,7 +250,15 @@ def head_for(path: str) -> Head | None:
     page = table.pages.get(matched[0], Page())
     site = public_site()
     image = f"{site}{page.image}" if page.image else None
-    return Head(page.title, page.description, classify(bare).canonical, image, site)
+    return Head(
+        page.title,
+        page.description,
+        classify(bare).canonical,
+        image,
+        site,
+        page.preview_title,
+        page.preview_description,
+    )
 
 
 def robots_txt() -> str:

@@ -24,6 +24,8 @@ dependencies = [
   "cachetools>=5.3.0",
   "aiolimiter>=1.1.0",
   "sentry-sdk>=2.0,<3",
+  # Draws the per-page link-preview card (COI-4524).
+  "pillow>=11.0",
 ]
 
 [project.scripts]

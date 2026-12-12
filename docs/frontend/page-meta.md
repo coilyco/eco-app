@@ -10,10 +10,9 @@ frontend and the service read, so the words live there and nowhere else.
   route's words on every navigation: the tab title, `description`, `og:title`,
   `og:description` and `og:url`. This is what Google sees once it runs the
   bundle, and what the tab shows. `frontend/src/lib/pageMeta.ts` holds the logic.
-* **The service, not yet.** Link-preview scrapers such as Slack and Discord
-  generally do not run JavaScript, so they read the shell as served, which is the
-  same for every route. Rewriting the shell's `<head>` per route is
-  teable:coilyco/eco-app#8576, and it reads the same two fields.
+* **The service.** Link-preview scrapers such as Slack and Discord do not run
+  JavaScript, so `shell_head.py` writes the words into the served `<head>`, and
+  [link-previews](link-previews.md) replaces the `og:*` ones with that URL's facts.
 
 ## Rules the code keeps
 
@@ -24,13 +23,8 @@ frontend and the service read, so the words live there and nowhere else.
   which contradicted the canonical `Link` header. Now it matches that header for
   an indexed route, and the tag is removed for a `noindex` route, a URL with a
   query string, and a path deeper than a wildcard route such as `/jobs/professions`.
-  That mirrors `seo.classify`.
+  That mirrors `seo.classify`. A preview with facts is the exception: its served
+  `og:url` names the thing and the `show=` fact.
 * **Both or neither, at search-result length.** `routes.test.tsx` fails a route
   with only one of the two, a title over 60 characters, or a description over 160.
   Completeness is deliberately not asserted, so a route can wait for its words.
-
-## Not done
-
-* The words for most routes: teable:coilyco/eco-app#8577.
-* An `og:image`. Nothing in eco-app is a link-preview card, so previews are text
-  only. One default 1200x630 card would be a start.

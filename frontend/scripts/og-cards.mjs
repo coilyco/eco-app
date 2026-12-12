@@ -7,7 +7,7 @@
 // lays the card out as SVG and resvg rasterises it, with no browser. The art is
 // seeded from the route's path, so a card differs per page and never changes
 // between builds. docs/frontend/og-cards.md.
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs"
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
 import { Resvg } from "@resvg/resvg-js"
@@ -75,6 +75,41 @@ function art(seed) {
     })
   }
   return { type: "svg", props: { width: WIDTH, height: HEIGHT, viewBox: `0 0 ${WIDTH} ${HEIGHT}`, children: shapes } }
+}
+
+// The ground the service draws a URL's live facts on (link_preview_card.py), and the
+// faces it draws them in. Art and brand mark only, so no word here can go stale.
+export const FACT_BACKGROUND = "/og/fact-bg.png"
+const FACT_FONTS = [
+  ["chakra-petch", "chakra-petch-latin-700-normal.woff"],
+  ["roboto", "roboto-latin-400-normal.woff"],
+  ["roboto", "roboto-latin-700-normal.woff"],
+]
+
+async function factGround() {
+  const tree = h(
+    "div",
+    { width: WIDTH, height: HEIGHT, position: "relative", background: `linear-gradient(135deg, ${INK.deep} 0%, ${INK.mid} 58%, ${INK.lift} 100%)`, fontFamily: "Roboto" },
+    h("div", { position: "absolute", top: 0, left: 0, opacity: 0.6 }, art("fact")),
+    h(
+      "div",
+      { position: "absolute", top: 46, left: 76, alignItems: "center" },
+      { type: "img", props: { src: MARK, width: 52, height: 52, style: { borderRadius: 26 } } },
+      h("div", { marginLeft: 20, fontSize: 24, fontWeight: 700, letterSpacing: "0.16em", color: OCEAN }, "ECO VIA SIRENS"),
+    ),
+    h("div", { position: "absolute", top: 580, left: 76, width: 56, height: 4, background: LEAF }),
+  )
+  const svg = await satori(tree, { width: WIDTH, height: HEIGHT, fonts: FONTS })
+  return new Resvg(svg, { fitTo: { mode: "width", value: WIDTH } }).render().asPng()
+}
+
+export async function factAssets(out = path.join(FRONTEND, "public")) {
+  const fonts = path.join(out, "og", "fonts")
+  mkdirSync(fonts, { recursive: true })
+  for (const [pkg, file] of FACT_FONTS) {
+    copyFileSync(path.join(FRONTEND, "node_modules", "@fontsource", pkg, "files", file), path.join(fonts, file))
+  }
+  writeFileSync(path.join(out, FACT_BACKGROUND), await factGround())
 }
 
 // satori wants an explicit display on any element with more than one child, so
@@ -176,5 +211,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     writeFileSync(file, await render(job))
     console.log(`og  ${job.image}`)
   }
+  if (!only || only.includes("fact")) await factAssets()
   console.log(`\n${wanted.length} cards in frontend/public/og/`)
 }

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react"
 import { Link, Navigate, useLocation, useSearchParams } from "react-router-dom"
+import CopyFactLink from "../components/CopyFactLink"
 import EcoRichText from "../components/EcoRichText"
 import FreshnessNote from "../components/FreshnessNote"
 import ItemPrice from "../components/ItemPrice"
@@ -333,6 +334,7 @@ export default function Item() {
             Suggested price{" "}
             <span className="section-sub">{reference && !suggestion ? "(from past cycles)" : "(from what it sold for here)"}</span>
           </h2>
+          <CopyFactLink path="/item" params={{ id }} show="price" about="the suggested price" />
           {reference && !suggestion ? (
             <ReferencePrice norm={reference} item={pretty} sales={0} />
           ) : !suggestion ? (
@@ -412,6 +414,7 @@ export default function Item() {
                 ({summary.live ? "on sale now" : "from past sales"})
               </span>
             </h2>
+            <CopyFactLink path="/item" params={{ id }} show="sale" about="what is on sale" />
             {summary.supply.offers.length === 0 ? (
               <p className="empty-note">Nobody is selling it right now.</p>
             ) : (
@@ -445,6 +448,7 @@ export default function Item() {
           </div>
           <div>
             <h2 className="section-title">Who is buying</h2>
+            <CopyFactLink path="/item" params={{ id }} show="buy" about="who is buying" />
             {summary.demand.offers.length === 0 ? (
               <p className="empty-note">Nobody is asking to buy it right now.</p>
             ) : (
@@ -485,6 +489,7 @@ export default function Item() {
             How to make it{" "}
             {makes.length > 0 && <span className="section-sub">({makes.length})</span>}
           </h2>
+          <CopyFactLink path="/item" params={{ id }} show="make" about="how to make it" />
           {!makesIndex && !makesPlane.error && <p className="empty-note">Loading recipes…</p>}
           {!makesIndex && makesPlane.error && (
             <p className="empty-note" data-testid="item-recipes-error">

@@ -15,7 +15,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from eco_mcp_app import seo, shell_head
+from eco_mcp_app import link_preview_pages, seo, shell_head
 from eco_mcp_app.http_app import create_app
 
 SHELL = Path("frontend/index.html")
@@ -64,6 +64,8 @@ def served(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> TestClient:
         route.pop("title", None)
         route.pop("description", None)
         route.pop("image", None)
+        route.pop("previewTitle", None)
+        route.pop("previewDescription", None)
         if route["path"] in WORDS:
             route["title"], route["description"] = WORDS[route["path"]]
         if route["path"] in IMAGES:
@@ -71,6 +73,12 @@ def served(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> TestClient:
     path = tmp_path / "spa_routes.json"
     path.write_text(json.dumps(manifest), encoding="utf-8")
     monkeypatch.setenv("FRONTEND_DIST", str(dist))
+
+    # The manifest's words alone here. Live facts are test_link_preview.py's subject.
+    async def no_facts(*_: object) -> None:
+        return None
+
+    monkeypatch.setattr(link_preview_pages, "build", no_facts)
     monkeypatch.setenv("ECO_SPA_ROUTES", str(path))
     return TestClient(create_app())
 

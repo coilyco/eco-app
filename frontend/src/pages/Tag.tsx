@@ -1,5 +1,6 @@
 import { useState } from "react"
 import { Link, useSearchParams } from "react-router-dom"
+import CopyFactLink from "../components/CopyFactLink"
 import FreshnessNote from "../components/FreshnessNote"
 import ItemLink from "../components/ItemLink"
 import ItemPrice from "../components/ItemPrice"
@@ -7,7 +8,7 @@ import Layout from "../components/Layout"
 import { loadCatalog } from "../lib/itemLookup"
 import { spacedName, type CatalogItem } from "../lib/itemSearch"
 import { fetchItemPivot, type ItemPivot } from "../lib/itemsApi"
-import { formatMoney } from "../lib/format"
+import { formatCount, formatMoney } from "../lib/format"
 import { isTypicalCycle, type PriceNorm } from "../lib/priceNorm"
 import { useFreshData } from "../lib/useFreshData"
 
@@ -46,10 +47,41 @@ function OnSale({ pivot }: { pivot: ItemPivot }) {
   const offers = pivot.summary.live ? pivot.summary.supply.offers.filter((o) => o.price !== null) : []
   if (!offers.length) return <span className="section-sub">not on sale</span>
   const low = offers.reduce((a, b) => ((b.price as number) < (a.price as number) ? b : a))
-  return <ItemPrice price={low.price} norm={low.norm ?? pivot.norm} currency={low.currency} showCurrency />
+  const { totalQuantity, storeCount, capped } = pivot.summary.supply
+  return (
+    <>
+      <ItemPrice price={low.price} norm={low.norm ?? pivot.norm} currency={low.currency} showCurrency />
+      <span className="section-sub">
+        {" "}
+        · {stock(totalQuantity, capped)} in {stores(storeCount)}
+      </span>
+    </>
+  )
 }
 
-function Members({ members }: { members: CatalogItem[] }) {
+const stock = (quantity: number, capped?: boolean) => `${formatCount(quantity)}${capped ? "+" : ""}`
+const stores = (n: number) => `${formatCount(n)} store${n === 1 ? "" : "s"}`
+
+// The members on screen, added up. A store selling two of them counts once.
+function OnSaleTotal({ pivots }: { pivots: (ItemPivot | null)[] }) {
+  const names = new Set<string>()
+  let quantity = 0
+  // A member unread, or read without the live shelves, is no basis for "none on sale".
+  if (pivots.some((p) => !p?.summary.live)) return null
+  for (const pivot of pivots as ItemPivot[]) {
+    const offers = pivot.summary.supply.offers.filter((o) => o.price !== null)
+    if (!offers.length) continue
+    quantity += pivot.summary.supply.totalQuantity
+    for (const o of offers) names.add(o.store)
+  }
+  return (
+    <p className="hero-pill" data-testid="tag-on-sale">
+      {names.size ? `${formatCount(quantity)} on sale now across ${stores(names.size)}` : "None on sale right now"}
+    </p>
+  )
+}
+
+function Members({ tag, members }: { tag: string; members: CatalogItem[] }) {
   const [all, setAll] = useState(false)
   const shown = all ? members : members.slice(0, SHOWN)
   const plane = useFreshData(
@@ -68,6 +100,8 @@ function Members({ members }: { members: CatalogItem[] }) {
         </span>
       </h2>
       <FreshnessNote plane="items" loadedAt={plane.loadedAt} />
+      {plane.data && <OnSaleTotal pivots={shown.map((m) => plane.data?.get(m.id) ?? null)} />}
+      <CopyFactLink path="/tag" params={{ id: tag }} show="price" about="typical prices" other="show=sale leads with stock." />
       <ul className="tag-prices" data-testid="tag-list">
         {shown.map((m) => {
           const pivot = plane.data?.get(m.id)
@@ -144,7 +178,7 @@ export default function Tag() {
           .
         </p>
       )}
-      {tag && <Members key={tag.tag} members={tag.members} />}
+      {tag && <Members key={tag.tag} tag={tag.tag} members={tag.members} />}
     </Layout>
   )
 }

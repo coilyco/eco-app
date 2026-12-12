@@ -1664,6 +1664,32 @@ a.k-card:visited {
   font-weight: 600;
 }
 
+/* "Copy link to this" beside one fact, and the param that aims it (COI-4524). */
+.fact-link {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 1rem;
+}
+
+.fact-link__note,
+.fact-link__done {
+  color: var(--ink-faint);
+  font-size: var(--k-t-body);
+}
+
+.fact-link__note {
+  flex: 1 1 14rem;
+}
+
+.fact-link__manual {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 100%;
+  gap: 0.25rem;
+}
+
 /* Feed pagination controls under the timeline. */
 .pager {
   display: flex;
