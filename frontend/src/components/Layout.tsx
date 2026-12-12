@@ -2,6 +2,7 @@ import type { ReactNode } from "react"
 import { Link, NavLink } from "react-router-dom"
 import ecoIcon from "../assets/eco-icon.png"
 import Footer from "./Footer"
+import ItemSearch from "./ItemSearch"
 
 interface LayoutProps {
   children: ReactNode
@@ -60,7 +61,10 @@ export default function Layout({ children, fetchedAtISO }: LayoutProps) {
         </ul>
       </nav>
 
-      <main className="content">{children}</main>
+      <main className="content">
+        <ItemSearch />
+        {children}
+      </main>
 
       <Footer fetchedAtISO={fetchedAtISO} />
     </div>

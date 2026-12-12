@@ -265,6 +265,41 @@ describe("Item", () => {
     expect(screen.queryByTestId("item-suggestion")).toBeNull()
   })
 
+  it("suggests a typical past cycle's price on day 0, and says what it is relative to (COI-4517)", async () => {
+    // HewnLog on cycle 16 day 0: 260 made, no sale yet, the cycle not indexed.
+    const norm = {
+      basis: "all", n: 1130, cycles: 13, referencePrice: 0.3, referenceBasis: "typical-cycle", indexRange: [0.72, 1.57],
+    }
+    stubPivotFetch({ ...PIVOT, trades: [], tradeCount: 0, craftCount: 260, norm })
+    renderItem()
+    expect(await screen.findByTestId("item-reference-price")).toHaveTextContent("0.3 credits per unit")
+    expect(screen.getByTestId("item-reference-range")).toHaveTextContent("0.22 to 0.47 credits")
+    const basis = screen.getByTestId("item-reference-basis")
+    expect(basis).toHaveTextContent("in a typical past cycle, from 1,130 sales over 13 cycles")
+    expect(basis).toHaveTextContent("relative to past cycles' credits, not today's")
+    expect(screen.getByTestId("item-suggestion")).toHaveTextContent("(from past cycles)")
+  })
+
+  it("keeps the past-cycle reference beside a suggestion one sale set (COI-4517)", async () => {
+    // HewnLog on cycle 16 day 0, an hour later: one sale at 0.5, more than twice the typical price.
+    const norm = {
+      basis: "all", n: 1130, cycles: 13, referencePrice: 0.22, referenceBasis: "typical-cycle", indexRange: [0.72, 1.57],
+    }
+    const trades = [{ unitPrice: 0.5, currency: "yourock17 Credit", quantity: 1, eventCount: 1, direction: "buy" }]
+    stubPivotFetch({ ...PIVOT, trades, tradeCount: 1, norm })
+    renderItem()
+    expect(await screen.findByTestId("item-suggestion-ask")).toHaveTextContent("0.5 per unit")
+    expect(screen.getByTestId("item-reference-price")).toHaveTextContent("0.22 credits per unit")
+    expect(screen.getByTestId("item-reference-basis")).toHaveTextContent("Only 1 sale this cycle so far")
+    cleanup()
+
+    // Five sales is enough to stand on its own.
+    stubPivotFetch({ ...PIVOT, trades: Array(5).fill(trades[0]), tradeCount: 5, norm })
+    renderItem()
+    await screen.findByTestId("item-suggestion-ask")
+    expect(screen.queryByTestId("item-reference-price")).toBeNull()
+  })
+
   it("filters the feed by event type", async () => {
     stubPivotFetch()
     renderItem()
@@ -313,6 +348,22 @@ describe("Item", () => {
     await waitFor(() => {
       expect(screen.getByTestId("item-empty")).toBeInTheDocument()
     })
+  })
+
+  it("shows a shelf offer for an item nobody has traded or made yet (COI-4518)", async () => {
+    stubPivotFetch({
+      ...PIVOT,
+      feed: [],
+      tradeCount: 0,
+      craftCount: 0,
+      summary: { ...PIVOT.summary, crafters: [] },
+    })
+    renderItem()
+
+    await waitFor(() => {
+      expect(screen.getByTestId("item-demand")).toBeInTheDocument()
+    })
+    expect(screen.getByTestId("item-empty")).toBeInTheDocument()
   })
 
   it("redirects a retired ?item= link to the ?id= page, filters intact", async () => {

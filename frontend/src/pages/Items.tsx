@@ -33,8 +33,9 @@ function sortItems(items: ItemStat[], key: SortKey): ItemStat[] {
 
 // Directory of every item ever bought, sold, or crafted. Each row deep-links to
 // the per-item pivot (/item?item=<id>). The ?q= name filter and the ?sort=
-// column are deep-linkable. Untraded (craft-only) items are always hidden —
-// most of the directory is noise for someone shopping.
+// column are deep-linkable. Craft-only items are hidden once anything has sold,
+// as noise for someone shopping. Before then they are the whole list (COI-4518).
+// Finding one item is the header search box's job, so this page has no box.
 export default function Items() {
   // Refresh contract lives in freshness.ts, not here (eco-app#201).
   const itemsPlane = useFreshData("items", fetchItemIndex)
@@ -57,9 +58,13 @@ export default function Items() {
   }
 
   const needle = q.trim().toLowerCase()
+  const listable = index?.items.filter((r) => !r.item.endsWith("Species")).length ?? 0
+  const unsold = !!index && !index.items.some((r) => r.tradeCount > 0)
   const visible = useMemo(() => {
     if (!index) return []
-    let rows = index.items.filter((r) => r.tradeCount > 0)
+    // Plants and trees sit in the harvest log as "species". None has an item page.
+    const things = index.items.filter((r) => !r.item.endsWith("Species"))
+    let rows = things.some((r) => r.tradeCount > 0) ? things.filter((r) => r.tradeCount > 0) : things
     if (needle) rows = rows.filter((r) => prettifyEcoName(r.item).toLowerCase().includes(needle))
     return sortItems(rows, sort).slice(0, LIST_ROWS)
   }, [index, needle, sort])
@@ -90,21 +95,22 @@ export default function Items() {
 
       {index && index.totalItems > 0 && (
         <>
-          <section className="filter-row">
-            <input
-              className="filter-input"
-              type="search"
-              placeholder="Filter items by name…"
-              value={q}
-              onChange={(e) => update({ q: e.target.value })}
-              data-testid="items-filter"
-            />
-            {q && (
+          {q && (
+            <section className="filter-row">
               <button className="button" onClick={() => update({ q: "" })}>
-                Clear
+                Clear the “{q}” filter
               </button>
-            )}
-          </section>
+            </section>
+          )}
+
+          {unsold && (
+            <section>
+              <p className="empty-note" data-testid="items-unsold">
+                Nothing has sold yet this cycle, so this lists what has been made. The search box
+                above finds any item, made or not.
+              </p>
+            </section>
+          )}
 
           <section className="controls-row" data-testid="items-controls">
             <div className="sort-buttons" role="group" aria-label="Sort items">
@@ -128,9 +134,7 @@ export default function Items() {
               Items {q ? `matching "${q}"` : ""}{" "}
               <span className="section-sub">
                 (showing {visible.length}
-                {index.items.length > visible.length
-                  ? ` of ${formatCount(index.items.length)}`
-                  : ""}
+                {listable > visible.length ? ` of ${formatCount(listable)}` : ""}
                 )
               </span>
             </h2>

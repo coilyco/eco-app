@@ -9,7 +9,7 @@ import { itemPageId, itemPageModel, pivotItemFor, recipeHref, sortMakes } from "
 import { fetchItemPivot, type ItemFeedRow, type ItemPivot } from "../lib/itemsApi"
 import { fetchRecipeIndex, fetchRecipesForProduct, type Recipe } from "../lib/recipesApi"
 import { formatCount, formatDuration, formatMoney, formatRelative, prettifyEcoName } from "../lib/format"
-import { POOLED_CURRENCY, type PriceNorm } from "../lib/priceNorm"
+import { isTypicalCycle, POOLED_CURRENCY, typicalSpan, type PriceNorm } from "../lib/priceNorm"
 import { suggestPrice } from "../lib/priceSuggestion"
 import { useFreshData } from "../lib/useFreshData"
 
@@ -97,6 +97,46 @@ function RecipeLinks({ recipes, testId }: { recipes: Recipe[]; testId: string })
 // recipe that makes it as a card, and, one tap away, what it goes into. Search / actor / type
 // filters and the page are deep-linkable (?q= ?actor= ?type= ?page=), and
 // /recipe?id= lands on its card here by anchor.
+// The day-0 suggestion: what the item went for in past cycles, labelled by what it is
+// relative to, since this cycle's own sales are not there yet (COI-4517).
+function ReferencePrice({ norm, item, sales: thisCycle }: { norm: PriceNorm; item: string; sales: number }) {
+  const price = norm.referencePrice as number
+  const typical = isTypicalCycle(norm)
+  const span = typical ? typicalSpan(norm) : null
+  const stage = norm.basis === "stage" && norm.stage ? ` at ${norm.stage}` : ""
+  const unit = typical ? "credits" : (norm.referenceCurrency ?? "credits")
+  const sales = `${formatCount(norm.n)} sale${norm.n === 1 ? "" : "s"}${norm.cycles ? ` over ${formatCount(norm.cycles)} cycles` : ""}`
+  return (
+    <>
+      <ul className="rank-rows" data-testid="item-reference-list">
+        <li>
+          <div className="rank-row">
+            <span className="rank-name">{typical ? "Typical past price" : "Usual price"}</span>
+            <span className="rank-count" data-testid="item-reference-price">
+              {formatMoney(price)} {unit} per unit
+            </span>
+          </div>
+        </li>
+        {span && (
+          <li>
+            <div className="rank-row">
+              <span className="rank-name">Range across past cycles</span>
+              <span className="rank-count" data-testid="item-reference-range">
+                {formatMoney(span[0])} to {formatMoney(span[1])} credits
+              </span>
+            </div>
+          </li>
+        )}
+      </ul>
+      <p className="empty-note" data-testid="item-reference-basis">
+        {typical
+          ? `${thisCycle === 0 ? "Nothing has sold this cycle yet" : `Only ${formatCount(thisCycle)} sale${thisCycle === 1 ? "" : "s"} this cycle so far`}, so this is what ${item} went for${stage} in a typical past cycle, from ${sales}. Each cycle's credits run higher or lower than a typical one, so it is relative to past cycles' credits, not today's. Start near it and move toward what other stores ask.`
+          : `${thisCycle === 0 ? `No sale of ${item} this cycle yet` : `Only ${formatCount(thisCycle)} sale${thisCycle === 1 ? "" : "s"} of ${item} this cycle so far`}, so this is its usual price${stage} in ${unit}, the currency most of this cycle trades in, from ${sales}.`}
+      </p>
+    </>
+  )
+}
+
 export default function Item() {
   const [params, setParams] = useSearchParams()
   const location = useLocation()
@@ -174,6 +214,10 @@ export default function Item() {
 
   const summary = pivot?.summary
   const suggestion = pivot ? suggestPrice(pivot.trades) : null
+  // Too few sales this cycle to trust: past cycles' reference stands in, or sits
+  // beside a suggestion one sale could set (COI-4517).
+  const thinSales = suggestion ? suggestion.sales : 0
+  const reference = pivot && thinSales < 5 && pivot.norm?.referencePrice != null ? pivot.norm : null
   // Reference "now" for relative time: the world clock if we have it, else the
   // newest event on the page (formatRelative clamps future to "just now").
   // Plain consts — react-compiler memoizes; a manual useMemo here trips its
@@ -283,13 +327,15 @@ export default function Item() {
       )}
 
       {/* What to ask and bid, from the sales this page holds. Credits are not converted. */}
-      {pivot && pivot.tradeCount > 0 && (
+      {pivot && (pivot.tradeCount > 0 || reference) && (
         <section aria-labelledby="price-suggestion" data-testid="item-suggestion">
           <h2 className="section-title" id="price-suggestion">
             Suggested price{" "}
-            <span className="section-sub">(from what it sold for here)</span>
+            <span className="section-sub">{reference && !suggestion ? "(from past cycles)" : "(from what it sold for here)"}</span>
           </h2>
-          {!suggestion ? (
+          {reference && !suggestion ? (
+            <ReferencePrice norm={reference} item={pretty} sales={0} />
+          ) : !suggestion ? (
             <p className="empty-note" data-testid="item-suggestion-empty">
               No sale of {pretty} has a price yet, so there is nothing to suggest.
             </p>
@@ -322,13 +368,15 @@ export default function Item() {
                   " Each store prices in its own credit and the server has no exchange rate between them, so they are taken at face value."}
                 {suggestion.sales < 5 && " That is few sales, so treat it as a guess."}
               </p>
+              {reference && <ReferencePrice norm={reference} item={pretty} sales={suggestion.sales} />}
             </>
           )}
         </section>
       )}
 
       {/* Actionable summary — should I craft it, where do I buy it, who buys it. */}
-      {pivot && summary && (pivot.tradeCount > 0 || pivot.craftCount > 0) && (
+      {/* A shelf offer is a price even before anything has sold or been made (COI-4518). */}
+      {pivot && summary && (pivot.tradeCount > 0 || pivot.craftCount > 0 || summary.supply.offers.length > 0 || summary.demand.offers.length > 0) && (
         <section className="summary-cols" data-testid="item-summary">
           <div>
             <h2 className="section-title">Who can make it</h2>

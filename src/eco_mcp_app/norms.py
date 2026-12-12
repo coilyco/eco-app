@@ -116,6 +116,22 @@ class Norms:
     def reference_currency(self, ctx: LiveContext) -> str | None:
         return self.cycles.get(ctx.cycle or -1, {}).get("primaryCurrency")
 
+    def basket_index(self, ctx: LiveContext) -> tuple[float | None, bool]:
+        """The live cycle's basketIndex, and whether it is the typical-cycle 1.0
+        standing in for a cycle with no indexed trades yet. Day 0 of every cycle
+        lands here, so a player still gets a number (COI-4517)."""
+        index = self.cycles.get(ctx.cycle or -1, {}).get("basketIndex")
+        if index:
+            return index, False
+        if ctx.home and self.cycles:
+            return 1.0, True
+        return None, False
+
+    def index_range(self) -> tuple[float, float] | None:
+        """How far past cycles' price levels ran from a typical one."""
+        seen = [c["basketIndex"] for c in self.cycles.values() if c.get("basketIndex")]
+        return (min(seen), max(seen)) if seen else None
+
     def lookup(
         self,
         item: str | None,
@@ -151,7 +167,7 @@ class Norms:
             out.update(basis=None, n=0)
         else:
             out.update(n=figure["n"], cycles=figure["cycles"])
-            index = self.cycles.get(ctx.cycle or -1, {}).get("basketIndex")
+            index, _ = self.basket_index(ctx)
             if index:
                 out["referencePrice"] = _r(figure["median"] * index)
         cur_name = _currency_name(currency, ctx)
@@ -410,14 +426,16 @@ class Norms:
         if name not in self.items:
             out["reply"] = _stage_reply(out)
             return out
-        index = self.cycles.get(ctx.cycle or -1, {}).get("basketIndex")
+        index, typical = self.basket_index(ctx)
         if not ctx.home:
             out["note"] = "norms describe the Sirens server only"
             return out
         if not index:
-            out["note"] = (
-                f"cycle {ctx.cycle} is not in the norms file yet, so no median is in its currency"
-            )
+            out["note"] = "no past cycle is indexed, so there is no median"
+        elif typical:
+            out.update(_typical_fields(ctx, self.index_range()))
+        else:
+            out["basis"] = "cycle"
         floor = self.first_traded_stage(name)
         out["firstTradedStage"] = STAGES[floor] if floor is not None else None
         # Every trade line in any currency, so a reply with no median can say why.
@@ -445,16 +463,22 @@ class Norms:
         ref = self.reference_currency(ctx)
         ref_id = next((i for i, n in ctx.currency_names.items() if n == ref), None)
         notes = list(ctx.notes)
-        if ctx.home and ctx.cycle is not None and ctx.cycle not in self.cycles:
+        index, typical = self.basket_index(ctx)
+        extra: dict[str, Any] = {}
+        if typical:
+            spread = self.index_range()
+            extra["indexRange"] = list(spread) if spread else None
             notes.append(
-                f"cycle {ctx.cycle} is not in the norms file yet, so there is no reference "
-                "price; regenerate data/eco_trades_norms.json.gz"
+                f"cycle {ctx.cycle} has no indexed trades yet, so reference prices are a typical "
+                "past cycle's, in credits, until data/eco_trades_norms.json.gz is rebuilt"
             )
         return {
             "stage": ctx.stage,
             "cycle": ctx.cycle,
             "referenceCurrency": ref,
             "referenceCurrencyId": ref_id,
+            "referenceBasis": ("typical-cycle" if typical else "cycle") if index else None,
+            **extra,
             "caveat": CAVEAT,
             "source": (
                 f"#eco-trades {self.built.get('firstTrade')} to {self.built.get('lastTrade')}, "
@@ -462,6 +486,28 @@ class Norms:
             ),
             "notes": notes,
         }
+
+
+def _typical_fields(ctx: LiveContext, spread: tuple[float, float] | None) -> dict[str, Any]:
+    """What `price_by_stage` says when its medians are a typical cycle's (COI-4517)."""
+    note = (
+        f"cycle {ctx.cycle} has no indexed trades yet, "
+        "so these are a typical past cycle's prices in credits"
+    )
+    if spread:
+        note += f"; past cycles ran {spread[0]:.2f}x to {spread[1]:.2f}x of them"
+    return {
+        "basis": "typical-cycle",
+        "indexRange": list(spread) if spread else None,
+        "basisNote": note,
+    }
+
+
+def _unit(payload: dict[str, Any]) -> str:
+    """The unit a `price_by_stage` median is in."""
+    if payload.get("basis") == "typical-cycle":
+        return "typical-cycle credits"
+    return str(payload.get("currency"))
 
 
 def _currency_name(currency: str | None, ctx: LiveContext) -> str | None:
@@ -766,7 +812,11 @@ def _stage_reply(payload: dict[str, Any]) -> str:
     ]
     floor = payload.get("firstTradedStage")
     tail = f" None before {floor}." if floor and floor != STAGES[0] else ""
-    head = f"{payload['item']} median {payload['currency']} by stage (trades, ~est.): "
+    # "typical credits" is as long as "median Spectres", so the longest item still
+    # fits the cap; `basisNote` carries the full wording.
+    typical = payload.get("basis") == "typical-cycle"
+    unit = "typical credits" if typical else f"median {payload['currency']}"
+    head = f"{payload['item']} {unit} by stage (trades, ~est.): "
     lead = _stage_lead(payload)
     if lead is None:
         return head + ". ".join(groups) + "." + tail
@@ -808,7 +858,7 @@ def _stage_lead(payload: dict[str, Any]) -> str | None:
     if row is None or row["median"] is None:
         return f"{payload['item']} has no price at {asked}{shown}."
     return (
-        f"{payload['item']} at {asked}{shown}: {_figure(row)} median {payload['currency']}, "
+        f"{payload['item']} at {asked}{shown}: {_figure(row)} median {_unit(payload)}, "
         "the market price at that world stage, not your cost to craft with that module."
     )
 
@@ -818,9 +868,10 @@ def price_by_stage_markdown(payload: dict[str, Any]) -> str:
     if payload.get("resolved") is None or not payload.get("traded", True):
         return str(payload["reply"])
     head = f"**{payload['item']}**, median trade price per upgrade stage"
-    lines = [f"{head} in {payload['currency']}"]
-    if payload.get("note"):
-        lines.append(payload["note"])
+    lines = [f"{head} in {_unit(payload)}"]
+    for key in ("note", "basisNote"):
+        if payload.get(key):
+            lines.append(payload[key])
     if (lead := _stage_lead(payload)) is not None:
         lines.append(lead)
     for row in payload["stages"]:

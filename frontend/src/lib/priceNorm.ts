@@ -11,6 +11,11 @@ export interface NormContext {
   caveat?: string | null
   source?: string | null
   notes?: string[]
+  /** "typical-cycle" on a cycle with no indexed trades yet: referencePrice is then
+   * a typical past cycle's price in credits, not the live currency (COI-4517). */
+  referenceBasis?: "cycle" | "typical-cycle" | null
+  /** How far past cycles' price levels ran from a typical one, as [low, high]. */
+  indexRange?: [number, number] | null
 }
 
 // Per object the server omits null keys except basis and n. hydrateNorms folds
@@ -113,8 +118,23 @@ function stageName(norm: PriceNorm): string {
   return norm.basis === "stage" && norm.stage ? `${norm.stage} ` : ""
 }
 
+export function isTypicalCycle(norm: PriceNorm | null | undefined): boolean {
+  return norm?.referenceBasis === "typical-cycle"
+}
+
+/** The span a typical-cycle reference covers, from how far past cycles ran from typical. */
+export function typicalSpan(norm: PriceNorm): [number, number] | null {
+  if (norm.referencePrice == null || !norm.indexRange) return null
+  return [norm.referencePrice * norm.indexRange[0], norm.referencePrice * norm.indexRange[1]]
+}
+
 function reference(norm: PriceNorm): string {
   if (norm.referencePrice == null) return ""
+  if (isTypicalCycle(norm)) {
+    const span = typicalSpan(norm)
+    const range = span ? `, and past cycles ran from ${money(span[0])} to ${money(span[1])}` : ""
+    return `This cycle has no sales to compare yet. A typical past cycle's ${stageName(norm)}price was ${money(norm.referencePrice)} credits${range}. `
+  }
   const cur = norm.referenceCurrency ?? (norm.referenceCurrencyId ? `currency ${norm.referenceCurrencyId}` : "")
   return `The usual ${stageName(norm)}price is ${money(norm.referencePrice)}${cur ? ` ${cur}` : ""}. `
 }
@@ -187,9 +207,11 @@ export function describeNorm(
   }
   // No multiple is possible here, so the usual price in the live currency is the comparison.
   const usual =
-    norm.referencePrice != null
-      ? `usually ${money(norm.referencePrice)}${norm.referenceCurrency ? ` ${norm.referenceCurrency}` : ""}`
-      : ""
+    norm.referencePrice == null
+      ? ""
+      : isTypicalCycle(norm)
+        ? `typical cycle ${money(norm.referencePrice)} credits`
+        : `usually ${money(norm.referencePrice)}${norm.referenceCurrency ? ` ${norm.referenceCurrency}` : ""}`
   if (!currency?.trim()) {
     return {
       state: "reference",
