@@ -49,6 +49,7 @@ from starlette.staticfiles import StaticFiles
 
 from . import link_preview_pages, norms, page_auth, seo, shell_head, web_analytics
 from .cost import CostParams
+from .daily import daily_json
 from .dual_routes import DualRouteRegistry
 from .food import fetch_food_report
 from .items import fetch_item_index, fetch_item_pivot
@@ -321,7 +322,10 @@ class HashedAssets(StaticFiles):
 
 
 # The query words a link preview reads. Anything else (utm tags, paging) changes nothing.
-PREVIEW_PARAMS = ("id", "item", "name", "store", "q", "show", "skill", "station", "ingredient")
+PREVIEW_PARAMS = (
+    *("id", "item", "name", "store", "q", "show"),
+    *("skill", "station", "ingredient", "day"),
+)
 CARDS_KEPT = 128
 CARD_CACHE_CONTROL = "public, max-age=300"
 
@@ -774,6 +778,7 @@ def create_app(route_registry: DualRouteRegistry | None = None) -> Starlette:
         Route("/preview-map.json", preview_map_json, methods=["GET"]),
         Route("/preview/items.json", preview_items_json, methods=["GET"]),
         Route("/preview/food.json", preview_food_json, methods=["GET"]),
+        Route("/preview/daily.json", daily_json, methods=["GET"]),
         Route("/preview/item.json", preview_item_json, methods=["GET"]),
         Route("/preview/price-history.json", preview_price_history_json, methods=["GET"]),
         Route("/preview/tag-prices.json", preview_tag_prices_json, methods=["GET"]),

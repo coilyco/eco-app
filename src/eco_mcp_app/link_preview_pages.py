@@ -16,6 +16,7 @@ from urllib.parse import quote
 
 from .crafting import prettify_eco_name
 from .link_preview import Preview, count, money, plain, plural
+from .link_preview_daily import daily_preview
 from .link_preview_things import (
     ITEM_FACTS,
     SITE_NAME,
@@ -640,6 +641,7 @@ async def _find(fetch: Fetch, params: Params) -> Preview | None:
 OVERVIEWS: dict[str, Overview] = {
     "/": home_preview,
     "/mods": mods_preview,
+    "/daily": lambda f: daily_preview(f, {}),
     "/jobs": jobs_preview,
     "/trade": trade_preview,
     "/crafting": crafting_preview,
@@ -708,6 +710,8 @@ async def build(fetch: Fetch, path: str, params: Params) -> Preview | None:
     if path == "/find":
         preview = await _find(fetch, params)
         return preview and replace(preview, query=(("q", params.get("q", "").strip()),))
+    if path == "/daily":
+        return await daily_preview(fetch, params)
     if path == "/recipes":
         return await recipes_preview(fetch, params)
     overview = OVERVIEWS.get(path)

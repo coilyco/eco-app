@@ -64,6 +64,12 @@ export const REFRESH_CONTRACTS = {
     staleAfterMs: 2 * LIVE_POLL_MS,
     rationale: "CO2, temperature and sea level advance with the simulation.",
   },
+  daily: {
+    mode: "live",
+    pollMs: LIVE_POLL_MS,
+    staleAfterMs: 2 * LIVE_POLL_MS,
+    rationale: "Today's page grows as players trade and craft.",
+  },
   trades: {
     mode: "live",
     pollMs: LIVE_POLL_MS,

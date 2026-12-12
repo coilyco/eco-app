@@ -20,6 +20,7 @@ const NAV: Array<[string, string]> = [
   ["/wiki", "Wiki"],
   ["/jobs", "Jobs"],
   ["/trade", "Trade"],
+  ["/daily", "Daily"],
   ["/items", "Items"],
   ["/recipes", "Recipes"],
   ["/crafting", "Crafting"],

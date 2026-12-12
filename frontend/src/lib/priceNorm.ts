@@ -34,6 +34,9 @@ export interface PriceNorm extends Omit<NormContext, "cycle"> {
   currencyN?: number | null
   /** The cycle the in-currency median comes from. */
   cycle?: number | null
+  /** The price beside it was ranked against referencePrice alone, a typical past
+   * cycle's in credits, so that is the only figure to say (COI-4536). */
+  typicalOnly?: boolean
   /** The live cycle, from normContext.cycle. */
   liveCycle?: number | null
 }
@@ -166,6 +169,13 @@ export function describeNorm(
   const n = saleCount(norm.n)
   if (norm.basis === null || norm.n === 0) {
     return { state: "none", short: "no past sales yet", full: "No sales of this item in past cycles yet." }
+  }
+  if (norm.typicalOnly && norm.referencePrice != null) {
+    return {
+      state: "reference",
+      short: `typical cycle ${money(norm.referencePrice)} credits (${n})`,
+      full: `A typical past cycle's price was ${money(norm.referencePrice)} credits, in that cycle's money, so the gap is rough. Based on ${count}.`,
+    }
   }
   const fallback = norm.fallback ? ` ${norm.fallback.charAt(0).toUpperCase()}${norm.fallback.slice(1)}.` : ""
   if (currency === POOLED_CURRENCY) {
