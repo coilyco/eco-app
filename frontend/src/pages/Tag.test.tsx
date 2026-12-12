@@ -11,12 +11,13 @@ const PRICES = {
   members: [
     {
       item: "BirchLogItem",
+      name: "Birch Log",
       norm: { basis: "all", n: 9, referencePrice: 1.25 },
       offer: { store: "A", price: 0.5, currency: "A Credit" },
       quantity: 2,
       stores: ["A", "B"],
     },
-    { item: "OakLogItem", norm: { basis: null, n: 0 }, offer: null, quantity: 0, stores: [] },
+    { item: "OakLogItem", name: "Oak Log", norm: { basis: null, n: 0 }, offer: null, quantity: 0, stores: [] },
   ],
 }
 
@@ -83,6 +84,23 @@ describe("Tag", () => {
     const asked = vi.mocked(fetch).mock.calls.map(([url]) => String(url))
     expect(asked.filter((url) => url.startsWith("/preview/tag-prices.json"))).toHaveLength(1)
     expect(asked.some((url) => url.startsWith("/preview/item.json"))).toBe(false)
+  })
+
+  it("shows the headline price while the recipe list is still loading", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((url: string) =>
+        url.startsWith("/preview/recipes.json") ? new Promise<Response>(() => {}) : Promise.resolve(respond(url)),
+      ),
+    )
+    renderTag("/tag?id=wood")
+    const summary = await screen.findByTestId("tag-price-summary")
+    expect(summary).toHaveTextContent("A Wood usually sells for")
+    expect(within(summary).getByRole("link", { name: "Birch Log" })).toBeInTheDocument()
+    expect(screen.getByText(/takes any of these 2 items/)).toBeInTheDocument()
+    expect(screen.queryByTestId("tag-row")).toBeNull()
+    const [first] = vi.mocked(fetch).mock.calls
+    expect(String(first[0])).toContain("/preview/tag-prices.json")
   })
 
   it("says stock is unknown, not sold out, when the shelves could not be read", async () => {

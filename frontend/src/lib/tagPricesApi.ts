@@ -12,6 +12,8 @@ export interface TagOffer {
 
 export interface TagMember {
   item: string
+  /** The recipe graph's display name, so the headline needs no catalog. */
+  name: string
   norm?: PriceNorm | null
   /** The cheapest offer on a shelf now, matched to this exact item. */
   offer: TagOffer | null
