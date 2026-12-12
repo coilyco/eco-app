@@ -42,6 +42,8 @@ MOVES = 6
 # One trade is a price tag, not a price.
 MOVE_MIN_TRADES = 2
 SAVED_DIR = Path("data/daily")
+# A directory that outlives the pod. Set, closed days are saved there (daily_keep.py).
+VOLUME_ENV = "ECO_DAILY_DIR"
 _reads: TTLCache[str, Any] = TTLCache(maxsize=4, ttl=60)
 
 
@@ -182,20 +184,27 @@ def move_norm(
     return {**kept, "typicalOnly": True}
 
 
-def fold_crafts(crafts: Sequence[Craft], day: int) -> dict[str, Any]:
+def fold_crafts(
+    crafts: Sequence[Craft],
+    day: int,
+    floor: dict[str, int] | None = None,
+    total: int = 0,
+) -> dict[str, Any]:
     """The craft half. A merged row (count above 1) proves one of its item, the
-    one whose label it kept, and says nothing about the rest (eco-app#131)."""
+    one whose label it kept, and says nothing about the rest (eco-app#131).
+    `floor` and `total` are what a saved day saw of rows it no longer holds."""
     start, end = window(day)
     rows = [c for c in crafts if start <= c.time_s < end]
-    made: Counter[str] = Counter(c.item for c in rows)
-    first: dict[str, float] = {}
+    made: Counter[str] = Counter(c.item for c in rows) | Counter(floor or {})
+    total = max(total, sum(c.count for c in rows))
+    first: dict[str, float] = dict.fromkeys(floor or {}, start)
     for c in crafts:
         first[c.item] = min(c.time_s, first.get(c.item, c.time_s))
     new = sorted((i for i in made if first[i] >= start), key=lambda i: (first[i], i))
     known = not any(c.count > 1 and c.time_s < start for c in crafts)
     return {
-        "count": sum(c.count for c in rows),
-        "unattributed": sum(c.count - 1 for c in rows),
+        "count": total,
+        "unattributed": total - sum(made.values()),
         "items": [
             {**_named(i), "count": n}
             for i, n in sorted(made.items(), key=lambda kv: (-kv[1], kv[0]))[:TOP]
@@ -234,19 +243,46 @@ def saved_path(cycle: int | None, day: int, root: Path = SAVED_DIR) -> Path:
     return root / f"cycle-{cycle}-day-{day}.json"
 
 
-def with_saved(live: dict[str, Any], root: Path = SAVED_DIR) -> dict[str, Any]:
-    """Live while the server still holds the day's detail, else the saved copy."""
+def refusal(day: dict[str, Any]) -> str | None:
+    """Why this day must not be saved, or None. A saved file is served as the whole day."""
+    if not day.get("closed"):
+        return f"day {day.get('day')} is still under way"
+    if day.get("source") != "live":
+        return f"day {day.get('day')} is {day.get('source')}, not a full live read"
+    if not day.get("trades") or day.get("crafted") is None:
+        return "trades or crafting could not be read"
+    return None
+
+
+def volume_dir() -> Path | None:
+    raw = os.environ.get(VOLUME_ENV, "").strip()
+    return Path(raw) if raw else None
+
+
+def with_saved(
+    live: dict[str, Any], root: Path = SAVED_DIR, volume: Path | None = None
+) -> dict[str, Any]:
+    """The saved copy of a day the server has merged, else live. With a `volume`,
+    any closed day is served saved: crafts merge long before trades do."""
     trades = live.get("trades")
-    if not trades or not trades["rolledUp"]:
+    merged = bool(trades and trades["rolledUp"])
+    if not merged and not (volume and live.get("closed")):
         return live
-    path = saved_path(live["cycle"], live["day"], root)
-    if path.is_file():
+    for where in (volume, root):
+        if where is None:
+            continue
+        path = saved_path(live["cycle"], live["day"], where)
+        if not path.is_file():
+            continue
         try:
             held = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             log.exception("unreadable saved day %s", path)
         else:
             return {**held, "today": live["today"], "closed": True, "source": "saved"}
+    if not merged:
+        return live
+    assert trades
     detail = trades["count"] - trades["rolledUp"]
     return {**live, "source": "partial" if detail else "aged-out"}
 
@@ -331,6 +367,26 @@ async def build_day(day: int | None) -> dict[str, Any]:
     if not 1 <= day <= today:
         raise NoSuchDayError(f"day {day} is not part of this cycle yet, today is day {today}")
 
+    crafts = await _read("crafts", lambda: _crafts(api_key))
+    trades = (fetch.parsed, fetch.name_map) if fetch else None
+    out = await compose_day(day, today, info, trades, crafts)
+    # Buy orders are a shelf as it stands now, so only today can say what is wanted.
+    if day == today:
+        out["wanted"] = await _read("wanted", lambda: _wanted(api_key))
+    return with_saved(out, volume=volume_dir())
+
+
+async def compose_day(
+    day: int,
+    today: int,
+    info: dict[str, Any],
+    trades: tuple[Sequence[_ParsedTrade], dict[str, str]] | None,
+    crafts: Sequence[Craft] | None,
+    *,
+    craft_floor: dict[str, int] | None = None,
+    craft_total: int = 0,
+) -> dict[str, Any]:
+    """The page's payload for `day` from rows already read, without `wanted`."""
     table = norms.load()
     ctx = await norms.live_context(None)
     other_money = bool(table and table.basket_index(ctx)[1])
@@ -356,8 +412,8 @@ async def build_day(day: int | None) -> dict[str, Any]:
         "wanted": None,
         "warnings": [],
     }
-    if fetch:
-        out.update(fold_trades(fetch.parsed, fetch.name_map, day, typical))
+    if trades:
+        out.update(fold_trades(trades[0], trades[1], day, typical))
     else:
         out["warnings"].append("Trades could not be read from the game server.")
     out["moves"]["typicalIsOtherCycle"] = other_money
@@ -365,15 +421,11 @@ async def build_day(day: int | None) -> dict[str, Any]:
         for move in out["moves"]["rows"]:
             move["norm"] = move_norm(table, ctx, move, out["moves"]["currency"], other_money)
 
-    crafts = await _read("crafts", lambda: _crafts(api_key))
     if crafts is None:
         out["warnings"].append("Crafting could not be read from the game server.")
     else:
-        out["crafted"] = fold_crafts(crafts, day)
-    # Buy orders are a shelf as it stands now, so only today can say what is wanted.
-    if day == today:
-        out["wanted"] = await _read("wanted", lambda: _wanted(api_key))
-    return with_saved(out)
+        out["crafted"] = fold_crafts(crafts, day, craft_floor, craft_total)
+    return out
 
 
 async def daily_json(request: Request) -> JSONResponse:

@@ -1,6 +1,6 @@
 # The daily page
 
-`/daily` is today's trade and craft, `/daily?day=N` an earlier server day of the cycle (COI-4536). Page `frontend/src/pages/Daily.tsx`, data `/preview/daily.json`, code `src/eco_mcp_app/daily.py`.
+`/daily` is today's trade and craft, `/daily?day=N` an earlier server day of the cycle (COI-4536). Page `frontend/src/pages/Daily.tsx`, data `/preview/daily.json`, code `src/eco_mcp_app/daily.py` and `daily_keep.py`.
 
 ## What a day is
 
@@ -15,9 +15,17 @@ Server day N is seconds `(N-1) * 86400` to `N * 86400` of the cycle, cut by the 
 
 ## Old days
 
-A day is computed on request, with 60 seconds of caching and no scheduled job. The game server later merges old rows into hourly totals that name no item, shop or buyer. Then the page serves `data/daily/cycle-C-day-N.json` if one was committed, and otherwise shows the totals and says the rest is gone.
+A day is computed on request, with 60 seconds of caching. The game server later merges old rows into hourly totals that name no item, shop or buyer. Craft rows merge within hours, so a day loses detail before it closes.
 
-`just daily-snapshot N` writes that file from the live page once day N has closed, with no player names, and refuses a day that is partial or unread. Nothing runs it on a schedule.
+## Saving
+
+With `ECO_DAILY_DIR` set, the web app reads the server every ten minutes and adds each unmerged row to `working/cycle-C-day-N.json.gz` there (COI-4544). When the server's day count closes a day, it writes `cycle-C-day-N.json`, and a closed day is served from that file. The deploy points `ECO_DAILY_DIR` at a volume. Unset, nothing is saved.
+
+A day whose trades merged before any read saw them is not saved. Crafts that merged before the first read stay counted without an item. The log says `daily keep:` for each read and each saved day.
+
+## Saving by hand
+
+`just daily-snapshot N` writes a closed day from the live page to `data/daily/`, with no player names, to commit. It refuses a day that is partial, unread or already served saved. The page reads the volume first, then `data/daily/`.
 
 ## Link preview
 

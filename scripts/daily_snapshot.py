@@ -1,4 +1,4 @@
-"""Keep one closed day of `/daily` before the game server merges its detail (COI-4536).
+"""Commit one closed day of `/daily` by hand, when the automatic save missed it (COI-4536).
 
     just daily-snapshot 1
 
@@ -11,22 +11,10 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-from typing import Any
 
 import httpx
 
-from eco_mcp_app.daily import anonymized, saved_path
-
-
-def refusal(day: dict[str, Any]) -> str | None:
-    """Why this day must not be saved, or None. A saved file is served as the whole day."""
-    if not day.get("closed"):
-        return f"day {day.get('day')} is still under way"
-    if day.get("source") != "live":
-        return f"day {day.get('day')} is {day.get('source')}, not a full live read"
-    if not day.get("trades") or day.get("crafted") is None:
-        return "trades or crafting could not be read"
-    return None
+from eco_mcp_app.daily import anonymized, refusal, saved_path
 
 
 def main() -> int:
