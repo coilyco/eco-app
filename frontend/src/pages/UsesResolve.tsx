@@ -1,5 +1,6 @@
 import { useMemo } from "react"
-import { Link, useSearchParams } from "react-router-dom"
+import { Link, Navigate, useSearchParams } from "react-router-dom"
+import { useItemParam } from "../lib/useItemParam"
 import EcoRichText from "../components/EcoRichText"
 import ItemLink from "../components/ItemLink"
 import FreshnessNote from "../components/FreshnessNote"
@@ -39,6 +40,7 @@ function offersFor(row: { offers: ShelfOffer[] } | null, side: "sell" | "buy"): 
 export default function UsesResolve() {
   const [params, setParams] = useSearchParams()
   const item = params.get("item") ?? ""
+  const spelled = useItemParam()
   // Refresh contract lives in freshness.ts, not here (eco-app#201). All four
   // planes refresh together so the resolve answer is internally consistent
   // rather than stitched from reads minutes apart.
@@ -78,7 +80,7 @@ export default function UsesResolve() {
     [item, logistics],
   )
   const marketRow = useMemo(() => market?.markets.find((row) => row.item === item) ?? null, [item, market])
-  const pretty = item ? options.find(([id]) => id === item)?.[1] ?? prettifyEcoName(item) : ""
+  const pretty = item ? options.find(([id]) => id === item)?.[1] ?? spelled.name ?? prettifyEcoName(item) : ""
   const requiredSkills = useMemo(
     () => new Set(selectedRecipes.flatMap((recipe) => (recipe.skill ? [skillKey(recipe.skill.name)] : []))),
     [selectedRecipes],
@@ -98,6 +100,8 @@ export default function UsesResolve() {
   const selectItem = (next: string) => setParams(next ? { item: next } : {}, { replace: false })
   const sells = offersFor(sellRow, "sell")
   const buys = offersFor(buyRow, "buy").sort((a, b) => b.price - a.price)
+
+  if (spelled.redirect) return <Navigate to={spelled.redirect} replace />
 
   return (
     <Layout fetchedAtISO={recipes?.fetchedAtISO ?? logistics?.fetchedAtISO ?? market?.fetchedAtISO}>

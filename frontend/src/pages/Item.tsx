@@ -8,6 +8,8 @@ import Layout from "../components/Layout"
 import RecipeCard from "../components/RecipeCard"
 import { itemPageId, itemPageModel, pivotItemFor, recipeHref, sortMakes } from "../lib/itemPage"
 import { fetchItemPivot, type ItemFeedRow, type ItemPivot } from "../lib/itemsApi"
+import { loadCatalog } from "../lib/itemLookup"
+import { canonicalItemPageId, tagHref, tagsOfItem, type CatalogTag } from "../lib/itemSearch"
 import { fetchRecipeIndex, fetchRecipesForProduct, type Recipe } from "../lib/recipesApi"
 import { formatCount, formatDuration, formatMoney, formatRelative, prettifyEcoName } from "../lib/format"
 import { isTypicalCycle, POOLED_CURRENCY, typicalSpan, type PriceNorm } from "../lib/priceNorm"
@@ -78,7 +80,8 @@ function FeedLine({ row, item, now, norm }: { row: ItemFeedRow; item: string; no
   )
 }
 
-function RecipeLinks({ recipes, testId }: { recipes: Recipe[]; testId: string }) {
+// `via` holds this item's tags: a recipe that takes it through one says so.
+function RecipeLinks({ recipes, testId, via }: { recipes: Recipe[]; testId: string; via?: CatalogTag[] }) {
   return (
     <ul className="recipe-list" data-testid={testId}>
       {recipes.map((r) => (
@@ -87,6 +90,17 @@ function RecipeLinks({ recipes, testId }: { recipes: Recipe[]; testId: string })
             {r.displayName}
           </Link>{" "}
           <span className="section-sub">{r.station ? `at ${prettifyEcoName(r.station)}` : "by hand"}</span>
+          {r.ingredients
+            .filter((c) => c.isTag && via?.some((t) => t.tag === c.item))
+            .map((c) => (
+              <span key={c.item} className="section-sub">
+                {" "}
+                · takes any{" "}
+                <Link className="linklike" to={tagHref(c.item)}>
+                  {c.displayName}
+                </Link>
+              </span>
+            ))}
         </li>
       ))}
     </ul>
@@ -160,6 +174,15 @@ export default function Item() {
   const makesIndex = makesPlane.data
   const makes = makesIndex ? sortMakes(makesIndex.recipes, id) : []
   const item = !id ? "" : makesIndex ? pivotItemFor(makes, id) : makesPlane.error ? pivotItemFor([], id) : ""
+
+  // Tags and the id's real spelling come from the catalog. It loads beside the
+  // page, which never waits for it (COI-4532).
+  const catalogPlane = useFreshData("recipes", () => (id ? loadCatalog() : Promise.resolve(null)), [!!id])
+  const catalog = catalogPlane.data
+  const spelled = catalog && id ? canonicalItemPageId(catalog, id) : null
+  const tags = catalog && id ? tagsOfItem(catalog, id) : []
+  // Until then a miss may only be the wrong capitals, so claim nothing is absent.
+  const idSettled = !!catalog || !!catalogPlane.error
 
   const [wantGraph, setWantGraph] = useState(false)
   const graphPlane = useFreshData(
@@ -263,6 +286,12 @@ export default function Item() {
     return <Navigate to={`/item?${next.toString()}${location.hash}`} replace />
   }
 
+  if (spelled && spelled !== id) {
+    const next = new URLSearchParams(params)
+    next.set("id", spelled)
+    return <Navigate to={`/item?${next.toString()}${location.hash}`} replace />
+  }
+
   return (
     <Layout fetchedAtISO={pivot?.fetchedAtISO}>
       <section className="hero hero-compact">
@@ -280,6 +309,22 @@ export default function Item() {
             <>Pick an item</>
           )}
         </h1>
+        {tags.length > 0 && (
+          <nav className="tag-links" aria-label="Tags" data-testid="item-tags">
+            <span className="section-sub" aria-hidden="true">
+              Tags
+            </span>
+            <ul>
+              {tags.map((t) => (
+                <li key={t.tag}>
+                  <Link className="chip" to={tagHref(t.tag)}>
+                    {t.name}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        )}
         {pivot && (
           <p className="hero-pill" data-testid="item-pill">
             <span className="pulse-dot" aria-hidden="true" />
@@ -319,7 +364,7 @@ export default function Item() {
           Market
         </h2>
       )}
-      {pivot && pivot.tradeCount === 0 && pivot.craftCount === 0 && (
+      {idSettled && pivot && pivot.tradeCount === 0 && pivot.craftCount === 0 && (
         <section>
           <p className="empty-note" data-testid="item-empty">
             Nobody has traded or crafted {pretty} on this server yet.
@@ -496,7 +541,7 @@ export default function Item() {
               Recipes can't load right now. Try again in a minute.
             </p>
           )}
-          {makesIndex && makes.length === 0 && (
+          {idSettled && makesIndex && makes.length === 0 && (
             <p className="empty-note" data-testid="item-no-recipe">
               No recipe makes {pretty} as its main product.
             </p>
@@ -531,7 +576,7 @@ export default function Item() {
           {model && model.usedIn.length === 0 && <p className="empty-note">No recipe uses {pretty}.</p>}
           {model && model.usedIn.length > 0 && (
             <>
-              <RecipeLinks recipes={model.usedIn.slice(0, USED_IN_SHOWN)} testId="item-used-in-list" />
+              <RecipeLinks recipes={model.usedIn.slice(0, USED_IN_SHOWN)} testId="item-used-in-list" via={tags} />
               {model.usedIn.length > USED_IN_SHOWN && (
                 <p>
                   <Link className="linklike" to={`/recipes?ingredient=${encodeURIComponent(item)}`}>

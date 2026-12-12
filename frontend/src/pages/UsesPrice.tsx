@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from "react"
-import { Link, useSearchParams } from "react-router-dom"
+import { Link, Navigate, useSearchParams } from "react-router-dom"
+import { useItemParam } from "../lib/useItemParam"
+import { tagHref } from "../lib/itemSearch"
 import EcoRichText from "../components/EcoRichText"
 import ItemLink from "../components/ItemLink"
 import FreshnessNote from "../components/FreshnessNote"
@@ -177,6 +179,7 @@ function MarketSummary({ row }: { row: ItemMarket }) {
 export default function UsesPrice() {
   const [params, setParams] = useSearchParams()
   const item = params.get("item") ?? ""
+  const spelled = useItemParam()
   const requestedCurrency = params.get("currency") ?? ""
   const opportunitySource = params.get("source")
   const demandReason = params.get("demandReason") as GapReason | null
@@ -338,7 +341,7 @@ export default function UsesPrice() {
   ])
 
   const selectedOption = options.find((row) => row.item === item) ?? null
-  const pretty = item ? marketRow?.itemPretty ?? selectedOption?.pretty ?? prettifyEcoName(item) : ""
+  const pretty = item ? marketRow?.itemPretty ?? selectedOption?.pretty ?? spelled.name ?? prettifyEcoName(item) : ""
   const currency = selectedCurrency || cheapest?.currency || resale?.currency || ""
   const moneyUnit = currency || "currency"
   const band = marketRow ? bandFor(marketRow) : null
@@ -379,6 +382,8 @@ export default function UsesPrice() {
     suggestedAsk !== null && band ? bandFit(suggestedAsk, band.low, band.high) : "no range yet"
   const bandWidth = band ? band.iqr : null
   const currentCount = marketRow ? marketRow.totalTrades : (cheapest?.offers.length ?? 0) + (resale?.offers.length ?? 0)
+
+  if (spelled.redirect) return <Navigate to={spelled.redirect} replace />
 
   return (
     <Layout fetchedAtISO={market?.fetchedAtISO ?? logistics?.fetchedAtISO}>
@@ -686,9 +691,15 @@ export default function UsesPrice() {
                       {bestRecipe.cost?.ingredients.map((line) => (
                         <tr key={`${line.item}-${line.displayName}`} data-testid="price-cost-row">
                           <td>
-                            <ItemLink className="linklike" item={line.isTag ? null : line.item}>
-                              {line.displayName}
-                            </ItemLink>
+                            {line.isTag ? (
+                              <Link className="linklike" to={tagHref(line.item)}>
+                                {line.displayName}
+                              </Link>
+                            ) : (
+                              <ItemLink className="linklike" item={line.item}>
+                                {line.displayName}
+                              </ItemLink>
+                            )}
                             {line.isTag ? <span className="section-sub"> (any of this kind)</span> : null}
                           </td>
                           <td className="num">{formatCount(line.quantity)}</td>

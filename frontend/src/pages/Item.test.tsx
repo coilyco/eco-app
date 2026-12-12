@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom"
 import Item from "./Item"
+import { resetCatalog } from "../lib/itemLookup"
 
 // A pivot with a compressed feed: a trade (newest), a 3-run craft, and a single
 // craft by a second citizen. worldClockS ages events against real "now".
@@ -150,7 +151,7 @@ const INDEX = {
   bySkill: {},
   byStation: {},
   skills: [],
-  tags: {},
+  tags: { Binder: ["MortarItem", "SandItem"] },
   warnings: [],
 }
 
@@ -202,10 +203,24 @@ function renderItem(entry = "/item?id=Mortar") {
 
 afterEach(() => {
   cleanup()
+  resetCatalog()
   vi.restoreAllMocks()
 })
 
 describe("Item", () => {
+  it("links the item's tags", async () => {
+    stubPivotFetch()
+    renderItem()
+    const link = await screen.findByRole("link", { name: "Binder" })
+    expect(link).toHaveAttribute("href", "/tag?id=Binder")
+  })
+
+  it("rewrites a mistyped id to the game's spelling, keeping the rest of the URL", async () => {
+    stubPivotFetch()
+    renderItem("/item?id=mortar&show=price")
+    await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent("/item?id=Mortar&show=price"))
+  })
+
   it("renders the summary, the merged feed, and compressed relative-time rows", async () => {
     stubPivotFetch()
     renderItem()

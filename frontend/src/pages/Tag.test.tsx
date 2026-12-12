@@ -1,5 +1,5 @@
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react"
-import { MemoryRouter } from "react-router-dom"
+import { MemoryRouter, useLocation } from "react-router-dom"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import Tag from "./Tag"
 import { resetCatalog } from "../lib/itemLookup"
@@ -26,10 +26,16 @@ function respond(url: string): Response {
   return new Response("nope", { status: 502 })
 }
 
+function Where() {
+  const loc = useLocation()
+  return <p data-testid="where">{`${loc.pathname}${loc.search}`}</p>
+}
+
 function renderTag(entry: string) {
   return render(
     <MemoryRouter initialEntries={[entry]}>
       <Tag />
+      <Where />
     </MemoryRouter>,
   )
 }
@@ -56,6 +62,12 @@ describe("Tag", () => {
     expect(oak).toHaveTextContent("not on sale")
     // One failed read costs its own row and no other.
     expect(rib).toHaveTextContent("unavailable")
+  })
+
+  it("takes any capitals and rewrites the URL to the tag's own", async () => {
+    renderTag("/tag?id=wood")
+    await waitFor(() => expect(screen.getAllByTestId("tag-row")).toHaveLength(3))
+    expect(screen.getByTestId("where")).toHaveTextContent("/tag?id=Wood")
   })
 
   it("says so when no tag has the name", async () => {

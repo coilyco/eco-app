@@ -163,10 +163,9 @@ describe("RecipeCard", () => {
     expect(screen.getByTestId("recipe-facts")).toHaveTextContent("100 cal")
   })
 
-  it("links item ingredients to their page and gives tags the directory lookup", () => {
+  it("links item ingredients to their page and tags to theirs", () => {
     renderCard()
     expect(screen.getByText("Iron Bar").closest("a")).toHaveAttribute("href", "/item?id=IronBar")
-    expect(screen.getByText("Charcoal").closest("a")).toBeNull()
-    expect(screen.getByTestId("recipe-uses-link")).toHaveAttribute("href", "/recipes?ingredient=Charcoal")
+    expect(screen.getByText("Charcoal").closest("a")).toHaveAttribute("href", "/tag?id=Charcoal")
   })
 })

@@ -6,7 +6,7 @@
 // What lives here is what that resolver has no notion of: tags, and filtering a
 // list of names as someone types.
 
-import { itemPageHref } from "./itemPage"
+import { itemPageHref, itemPageId } from "./itemPage"
 import type { RecipeIndex } from "./recipesApi"
 
 export interface CatalogItem {
@@ -119,6 +119,40 @@ function key(text: string): string {
 function singulars(text: string): string[] {
   const k = key(text)
   return [k, k.replace(/ies$/, "y"), k.replace(/es$/, ""), k.replace(/s$/, "")]
+}
+
+// URL ids get typed by hand, so "crop" means Crop (COI-4532). The exact spelling
+// wins, so two ids differing only by case would each stay reachable.
+function canonical<T>(all: T[], id: string, of: (x: T) => string): T | null {
+  return all.find((x) => of(x) === id) ?? all.find((x) => of(x).toLowerCase() === id.toLowerCase()) ?? null
+}
+
+/** The game's id for what a URL says: "wheat" and "Wheat" both mean WheatItem. */
+export function resolveId(ids: string[], typed: string): string | null {
+  const low = typed.toLowerCase()
+  return (
+    ids.find((x) => x === typed) ??
+    ids.find((x) => x === `${typed}Item`) ??
+    ids.find((x) => x.toLowerCase() === low) ??
+    ids.find((x) => x.toLowerCase() === `${low}item`) ??
+    null
+  )
+}
+
+export function tagById(catalog: Catalog, id: string): CatalogTag | null {
+  return canonical(catalog.tags, id, (t) => t.tag)
+}
+
+export function canonicalItemPageId(catalog: Catalog, pageId: string): string | null {
+  const hit = canonical(catalog.items, pageId, (i) => itemPageId(i.id))
+  return hit ? itemPageId(hit.id) : null
+}
+
+/** An item's tags, the narrowest first: "Grain" says more than "Product". */
+export function tagsOfItem(catalog: Catalog, pageId: string): CatalogTag[] {
+  return catalog.tags
+    .filter((t) => t.members.some((m) => itemPageId(m.id) === pageId))
+    .sort((a, b) => a.members.length - b.members.length || a.name.localeCompare(b.name))
 }
 
 export function findTag(catalog: Catalog, text: string): CatalogTag | null {

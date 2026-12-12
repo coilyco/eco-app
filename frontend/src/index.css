@@ -2385,3 +2385,25 @@ section > .filter-row:not(:last-child) {
 .hero-title + .freshness-note {
   margin-top: var(--k-s-3);
 }
+
+/* An item's tags, under its name (COI-4532). */
+.tag-links {
+  display: flex;
+  align-items: baseline;
+  gap: var(--k-s-3);
+  margin-top: var(--k-s-3);
+}
+
+.tag-links ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--k-s-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tag-links .chip {
+  display: inline-block;
+  text-decoration: none;
+}
