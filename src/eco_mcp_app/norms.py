@@ -660,6 +660,7 @@ PRICE_FIELDS: dict[str, tuple[PriceSpec, ...]] = {
     ),
     # SPA data routes, not MCP tools. Their pages show the same prices.
     "/preview/item.json": (("", ""),),
+    "/preview/tag-prices.json": (("members[]", ""), ("members[].offer", "price")),
     "/preview/price-history.json": (("", "distribution.median"),),
 }
 

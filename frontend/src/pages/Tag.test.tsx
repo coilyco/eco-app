@@ -5,24 +5,26 @@ import Tag from "./Tag"
 import { resetCatalog } from "../lib/itemLookup"
 import { SEARCH_INDEX } from "../test/searchIndex"
 
-function pivot(item: string, norm: object, offers: object[] = []) {
-  return {
-    item,
-    summary: { live: true, crafters: [], supply: { offers }, demand: { offers: [] } },
-    norm,
-  }
+const PRICES = {
+  tag: "Wood",
+  live: true,
+  members: [
+    {
+      item: "BirchLogItem",
+      norm: { basis: "all", n: 9, referencePrice: 1.25 },
+      offer: { store: "A", price: 0.5, currency: "A Credit" },
+      quantity: 2,
+      stores: ["A", "B"],
+    },
+    { item: "OakLogItem", norm: { basis: null, n: 0 }, offer: null, quantity: 0, stores: [] },
+  ],
 }
+
+let prices: () => Response
 
 function respond(url: string): Response {
   if (url.startsWith("/preview/recipes.json")) return new Response(JSON.stringify(SEARCH_INDEX))
-  if (url.includes("BirchLogItem")) {
-    const offers = [
-      { store: "B", owner: "b", price: 3, quantity: 1, currency: "B Credit", source: "live" },
-      { store: "A", owner: "a", price: 0.5, quantity: 1, currency: "A Credit", source: "live" },
-    ]
-    return new Response(JSON.stringify(pivot("BirchLogItem", { basis: "all", n: 9, referencePrice: 1.25 }, offers)))
-  }
-  if (url.includes("OakLogItem")) return new Response(JSON.stringify(pivot("OakLogItem", { basis: null, n: 0 })))
+  if (url.startsWith("/preview/tag-prices.json")) return prices()
   return new Response("nope", { status: 502 })
 }
 
@@ -42,6 +44,7 @@ function renderTag(entry: string) {
 
 beforeEach(() => {
   resetCatalog()
+  prices = () => new Response(JSON.stringify(PRICES))
   vi.stubGlobal("fetch", vi.fn(async (url: string) => respond(url)))
 })
 
@@ -60,8 +63,9 @@ describe("Tag", () => {
     expect(within(birch).getByRole("link", { name: "Birch Log" })).toHaveAttribute("href", "/item?id=BirchLog")
     expect(oak).toHaveTextContent("no past sales yet")
     expect(oak).toHaveTextContent("not on sale")
-    // One failed read costs its own row and no other.
+    // A member the read left out costs its own row and no other.
     expect(rib).toHaveTextContent("unavailable")
+    expect(screen.getByTestId("tag-on-sale")).toHaveTextContent("2 on sale now across 2 stores")
   })
 
   it("leads with one price for the whole tag, and the cheapest member on a shelf", async () => {
@@ -71,6 +75,31 @@ describe("Tag", () => {
     expect(summary).toHaveTextContent("0.5")
     expect(within(summary).getByRole("link", { name: "Birch Log" })).toHaveAttribute("href", "/item?id=BirchLog")
     expect(summary).toHaveTextContent("at A")
+  })
+
+  it("prices the whole tag in one request", async () => {
+    renderTag("/tag?id=Wood")
+    await screen.findByTestId("tag-price-summary")
+    const asked = vi.mocked(fetch).mock.calls.map(([url]) => String(url))
+    expect(asked.filter((url) => url.startsWith("/preview/tag-prices.json"))).toHaveLength(1)
+    expect(asked.some((url) => url.startsWith("/preview/item.json"))).toBe(false)
+  })
+
+  it("says stock is unknown, not sold out, when the shelves could not be read", async () => {
+    const unread = PRICES.members.map((m) => ({ ...m, offer: null, quantity: 0, stores: [] }))
+    prices = () => new Response(JSON.stringify({ ...PRICES, live: false, members: unread }))
+    renderTag("/tag?id=Wood")
+    const summary = await screen.findByTestId("tag-price-summary")
+    expect(summary).toHaveTextContent("Unknown")
+    expect(screen.getAllByTestId("tag-row")[0]).toHaveTextContent("store stock unknown")
+    expect(screen.queryByTestId("tag-on-sale")).toBeNull()
+  })
+
+  it("keeps the tag's list on screen when prices fail", async () => {
+    prices = () => new Response("nope", { status: 502 })
+    renderTag("/tag?id=Wood")
+    await waitFor(() => expect(screen.getAllByTestId("tag-row")).toHaveLength(3))
+    await waitFor(() => expect(screen.getByText(/Prices can't load right now/)).toBeInTheDocument())
   })
 
   it("takes any capitals and rewrites the URL to the tag's own", async () => {
