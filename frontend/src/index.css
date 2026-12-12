@@ -559,7 +559,8 @@ a.k-card:visited {
   box-sizing: border-box;
   width: 100%;
   margin: 0;
-  padding: var(--k-s-2) var(--k-s-3) var(--k-s-2) var(--k-s-6);
+  /* The left side clears the icon: 32px for it plus 4px of air. */
+  padding: var(--k-s-2) var(--k-s-3) var(--k-s-2) calc(var(--k-s-6) + var(--k-s-1));
   border: 1px solid var(--card-border);
   border-left: 3px solid var(--leaf-dim);
   border-radius: var(--k-r-1);
