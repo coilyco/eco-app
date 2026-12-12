@@ -28,3 +28,13 @@ The graph loads on first focus, never for a reader who only passes by.
 Each member costs one `/preview/item.json` read, four at a time. The first 30 members load, then the rest on request, because the broadest tags hold over a thousand. A read that fails marks its own row unavailable.
 
 `price_by_stage` itself does not answer for tags yet.
+
+## Tag links and capitals
+
+Each item page lists its tags under the name, narrowest first, and every tag
+ingredient slot links to that tag's page (COI-4532).
+
+`/item?id=` and `/tag?id=` take any capitals. The page rewrites the URL to the
+game's spelling, and an exact match wins. The tags and the spelling come from
+the whole recipe graph, about 190 KB compressed, which the item page now loads
+beside its content rather than waiting on it.

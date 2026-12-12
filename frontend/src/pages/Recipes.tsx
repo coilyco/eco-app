@@ -1,5 +1,6 @@
 import { useMemo } from "react"
 import { Link, useSearchParams } from "react-router-dom"
+import { tagHref } from "../lib/itemSearch"
 import ItemLink from "../components/ItemLink"
 import FreshnessNote from "../components/FreshnessNote"
 import Layout from "../components/Layout"
@@ -35,9 +36,15 @@ function ingredientSummary(r: Recipe) {
     <>
       {shown.map((ingredient, i) => (
         <span key={`${ingredient.item}-${i}`}>
-          <ItemLink className="linklike" item={ingredient.isTag ? null : ingredient.item}>
-            {ingredient.displayName}
-          </ItemLink>
+          {ingredient.isTag ? (
+            <Link className="linklike" to={tagHref(ingredient.item)}>
+              {ingredient.displayName}
+            </Link>
+          ) : (
+            <ItemLink className="linklike" item={ingredient.item}>
+              {ingredient.displayName}
+            </ItemLink>
+          )}
           {i < shown.length - 1 ? ", " : ""}
         </span>
       ))}

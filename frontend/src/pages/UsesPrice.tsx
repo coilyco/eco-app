@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react"
 import { Link, useSearchParams } from "react-router-dom"
+import { tagHref } from "../lib/itemSearch"
 import EcoRichText from "../components/EcoRichText"
 import ItemLink from "../components/ItemLink"
 import FreshnessNote from "../components/FreshnessNote"
@@ -686,9 +687,15 @@ export default function UsesPrice() {
                       {bestRecipe.cost?.ingredients.map((line) => (
                         <tr key={`${line.item}-${line.displayName}`} data-testid="price-cost-row">
                           <td>
-                            <ItemLink className="linklike" item={line.isTag ? null : line.item}>
-                              {line.displayName}
-                            </ItemLink>
+                            {line.isTag ? (
+                              <Link className="linklike" to={tagHref(line.item)}>
+                                {line.displayName}
+                              </Link>
+                            ) : (
+                              <ItemLink className="linklike" item={line.item}>
+                                {line.displayName}
+                              </ItemLink>
+                            )}
                             {line.isTag ? <span className="section-sub"> (any of this kind)</span> : null}
                           </td>
                           <td className="num">{formatCount(line.quantity)}</td>

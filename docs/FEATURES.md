@@ -8,7 +8,7 @@ Inventory of what ships from this monorepo. Component detail lives in the docs l
 - **Historical price norms** - every listed item price carries its past-cycle norm at the live upgrade stage, from `data/eco_trades_norms.json.gz` ([price-history.md](price-history.md), [frontend/price-norms.md](frontend/price-norms.md)).
 - **Mod inventory and world-generator metadata** - `get_mods` and `worldGenerator` on `get_world`, null with a warning when unmounted. They replace the retired `/admin` MCP (COI-763), see [host-file tools](mcp/FEATURES.md#host-file-tools).
 - **React frontend** - `frontend/`, a Vite SPA served at `/`, coilyco kit under an Eco green theme ([kit-theme](frontend/kit-theme.md), [homepage](frontend/homepage.md), [item-pages](frontend/item-pages.md)).
-- **Price search** - one box on every page reaches any item or tag, by name, id, shorthand or a question, and each tag has a page pricing its members ([item-search](frontend/item-search.md)).
+- **Price search** - one box on every page reaches any item or tag, by name, id, shorthand or a question, each tag has a page pricing its members, items link their tags, and URL ids take any capitals ([item-search](frontend/item-search.md)).
 - **Kit browser checks** - the `kit-check` job in `build-publish.yml` drives Chromium over every public route at 1000px and 320px ([kit-checks](frontend/kit-checks.md)).
 - **Jobs API** at `/jobs/api` ([jobs/FEATURES.md](jobs/FEATURES.md)) and **Replay API** at `/replay/api`, behind the page password ([replay/README.md](replay/README.md)).
 - **Telemetry** - OTLP init in `eco_mcp_app/telemetry.py`, plus Sentry for crashes only when `SENTRY_DSN` is set.

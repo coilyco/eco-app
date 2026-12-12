@@ -1,12 +1,12 @@
 import { useState } from "react"
-import { Link, useSearchParams } from "react-router-dom"
+import { Link, Navigate, useLocation, useSearchParams } from "react-router-dom"
 import CopyFactLink from "../components/CopyFactLink"
 import FreshnessNote from "../components/FreshnessNote"
 import ItemLink from "../components/ItemLink"
 import ItemPrice from "../components/ItemPrice"
 import Layout from "../components/Layout"
 import { loadCatalog } from "../lib/itemLookup"
-import { spacedName, type CatalogItem } from "../lib/itemSearch"
+import { spacedName, tagById, type CatalogItem } from "../lib/itemSearch"
 import { fetchItemPivot, type ItemPivot } from "../lib/itemsApi"
 import { formatCount, formatMoney } from "../lib/format"
 import { isTypicalCycle, type PriceNorm } from "../lib/priceNorm"
@@ -140,8 +140,15 @@ export default function Tag() {
   const [params] = useSearchParams()
   const id = params.get("id") ?? ""
   const plane = useFreshData("recipes", () => loadCatalog())
-  const tag = plane.data?.tags.find((t) => t.tag === id) ?? null
+  const location = useLocation()
+  const tag = plane.data ? tagById(plane.data, id) : null
   const name = tag?.name ?? spacedName(id)
+
+  if (tag && tag.tag !== id) {
+    const next = new URLSearchParams(params)
+    next.set("id", tag.tag)
+    return <Navigate to={`/tag?${next.toString()}${location.hash}`} replace />
+  }
 
   return (
     <Layout>

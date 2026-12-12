@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom"
 import ItemLink from "./ItemLink"
+import { tagHref } from "../lib/itemSearch"
 import type { Recipe, RecipeComponent, RecipeIndex } from "../lib/recipesApi"
 import { recipeAnchor } from "../lib/itemPage"
 import { formatCount, formatDuration, prettifyEcoName } from "../lib/format"
@@ -18,22 +19,17 @@ export function skillLabel(skillName: string, index: RecipeIndex): string {
   return prettifyEcoName(skillName.replace(/Skill$/, ""))
 }
 
-// Items link to their own page. A tag is not one item, so it keeps the
-// directory's reverse lookup instead.
+// Items link to their own page, and a tag to its own.
 function ComponentRow({ c }: { c: RecipeComponent }) {
   return (
     <li data-testid="recipe-component">
       <span className="recipe-qty">{formatCount(c.quantity)}×</span>{" "}
       {c.isTag ? (
         <span>
-          {c.displayName} <span className="section-sub">(any kind)</span>{" "}
-          <Link
-            className="recipe-sublink"
-            to={`/recipes?ingredient=${encodeURIComponent(c.item)}`}
-            data-testid="recipe-uses-link"
-          >
-            which ones →
-          </Link>
+          <Link className="linklike" to={tagHref(c.item)} data-testid="recipe-tag-link">
+            {c.displayName}
+          </Link>{" "}
+          <span className="section-sub">(any kind)</span>
         </span>
       ) : (
         <ItemLink className="linklike" item={c.item}>
