@@ -265,6 +265,21 @@ describe("Item", () => {
     expect(screen.queryByTestId("item-suggestion")).toBeNull()
   })
 
+  it("suggests a typical past cycle's price on day 0, and says what it is relative to (COI-4517)", async () => {
+    // HewnLog on cycle 16 day 0: 260 made, no sale yet, the cycle not indexed.
+    const norm = {
+      basis: "all", n: 1130, cycles: 13, referencePrice: 0.3, referenceBasis: "typical-cycle", indexRange: [0.72, 1.57],
+    }
+    stubPivotFetch({ ...PIVOT, trades: [], tradeCount: 0, craftCount: 260, norm })
+    renderItem()
+    expect(await screen.findByTestId("item-reference-price")).toHaveTextContent("0.3 credits per unit")
+    expect(screen.getByTestId("item-reference-range")).toHaveTextContent("0.22 to 0.47 credits")
+    const basis = screen.getByTestId("item-reference-basis")
+    expect(basis).toHaveTextContent("in a typical past cycle, from 1,130 sales over 13 cycles")
+    expect(basis).toHaveTextContent("relative to past cycles' credits, not today's")
+    expect(screen.getByTestId("item-suggestion")).toHaveTextContent("(from past cycles)")
+  })
+
   it("filters the feed by event type", async () => {
     stubPivotFetch()
     renderItem()
