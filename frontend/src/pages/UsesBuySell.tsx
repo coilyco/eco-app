@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react"
-import { Link, useSearchParams } from "react-router-dom"
+import { Link, Navigate, useSearchParams } from "react-router-dom"
+import { useItemParam } from "../lib/useItemParam"
 import EcoRichText from "../components/EcoRichText"
 import ItemLink from "../components/ItemLink"
 import FreshnessNote from "../components/FreshnessNote"
@@ -88,6 +89,7 @@ export default function UsesBuySell() {
   const loaded = !logisticsPlane.loading
   const [params, setParams] = useSearchParams()
   const item = params.get("item") ?? ""
+  const spelled = useItemParam()
   const [filter, setFilter] = useState("")
 
 
@@ -139,8 +141,10 @@ export default function UsesBuySell() {
     [buyRow],
   )
 
-  const pretty = item ? prettifyEcoName(item) : ""
+  const pretty = item ? spelled.name ?? prettifyEcoName(item) : ""
   const currency = sellRow?.currency || buyRow?.currency || ""
+
+  if (spelled.redirect) return <Navigate to={spelled.redirect} replace />
 
   return (
     <Layout fetchedAtISO={logistics?.fetchedAtISO}>

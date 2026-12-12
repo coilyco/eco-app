@@ -1,5 +1,6 @@
 import { useMemo } from "react"
-import { Link, useSearchParams } from "react-router-dom"
+import { Link, Navigate, useSearchParams } from "react-router-dom"
+import { useItemParam } from "../lib/useItemParam"
 import { tagHref } from "../lib/itemSearch"
 import ItemLink from "../components/ItemLink"
 import FreshnessNote from "../components/FreshnessNote"
@@ -63,6 +64,7 @@ export default function Recipes() {
   const skill = params.get("skill") ?? ""
   const station = params.get("station") ?? ""
   const ingredient = params.get("ingredient") ?? ""
+  const spelled = useItemParam("ingredient")
 
   // Preserve the other params when one control changes.
   const update = (patch: Record<string, string>) => {
@@ -92,7 +94,11 @@ export default function Recipes() {
     let rows = index.recipes
     if (skill) rows = rows.filter((r) => r.skill?.name === skill)
     if (station) rows = rows.filter((r) => r.station === station)
-    if (ingredient) rows = rows.filter((r) => r.ingredients.some((i) => i.item === ingredient))
+    // An item is also an ingredient wherever a recipe takes one of its tags.
+    if (ingredient)
+      rows = rows.filter((r) =>
+        r.ingredients.some((i) => i.item === ingredient || (i.isTag && index?.tags[i.item]?.includes(ingredient))),
+      )
     if (needle) {
       rows = rows.filter((r) => {
         if (r.displayName.toLowerCase().includes(needle)) return true
@@ -104,6 +110,8 @@ export default function Recipes() {
 
   const total = index?.recipes.length ?? 0
   const anyFilter = Boolean(q || skill || station || ingredient)
+
+  if (spelled.redirect) return <Navigate to={spelled.redirect} replace />
 
   return (
     <Layout fetchedAtISO={index?.fetchedAtISO}>
@@ -190,10 +198,10 @@ export default function Recipes() {
             <section className="controls-row" data-testid="recipes-ingredient-pill">
               <button
                 className="chip chip-active"
-                aria-label={`Clear ingredient filter: ${prettifyEcoName(ingredient)}`}
+                aria-label={`Clear ingredient filter: ${spelled.name ?? prettifyEcoName(ingredient)}`}
                 onClick={() => update({ ingredient: "" })}
               >
-                Made with {prettifyEcoName(ingredient)} ✕
+                Made with {spelled.name ?? prettifyEcoName(ingredient)} ✕
               </button>
             </section>
           )}

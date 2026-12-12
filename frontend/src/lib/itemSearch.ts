@@ -127,6 +127,18 @@ function canonical<T>(all: T[], id: string, of: (x: T) => string): T | null {
   return all.find((x) => of(x) === id) ?? all.find((x) => of(x).toLowerCase() === id.toLowerCase()) ?? null
 }
 
+/** The game's id for what a URL says: "wheat" and "Wheat" both mean WheatItem. */
+export function resolveId(ids: string[], typed: string): string | null {
+  const low = typed.toLowerCase()
+  return (
+    ids.find((x) => x === typed) ??
+    ids.find((x) => x === `${typed}Item`) ??
+    ids.find((x) => x.toLowerCase() === low) ??
+    ids.find((x) => x.toLowerCase() === `${low}item`) ??
+    null
+  )
+}
+
 export function tagById(catalog: Catalog, id: string): CatalogTag | null {
   return canonical(catalog.tags, id, (t) => t.tag)
 }

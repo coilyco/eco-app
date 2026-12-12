@@ -1,7 +1,8 @@
 import { Link, Navigate, useSearchParams } from "react-router-dom"
 import FreshnessNote from "../components/FreshnessNote"
 import Layout from "../components/Layout"
-import { findRecipe, itemIdsFor, recipeHref } from "../lib/itemPage"
+import { findRecipe, recipeHref } from "../lib/itemPage"
+import { buildCatalog, canonicalItemPageId } from "../lib/itemSearch"
 import { fetchRecipeIndex } from "../lib/recipesApi"
 import { useFreshData } from "../lib/useFreshData"
 
@@ -17,12 +18,14 @@ export default function Recipe() {
   const recipesPlane = useFreshData("recipes", fetchRecipeIndex)
   const index = recipesPlane.data
 
-  const recipe = index && id ? findRecipe(index, id) : null
+  const low = id.toLowerCase()
+  const recipe =
+    index && id ? (findRecipe(index, id) ?? index.recipes.find((r) => r.name.toLowerCase() === low) ?? null) : null
   if (recipe) return <Navigate to={recipeHref(recipe)} replace />
   // Some links carried an item's id here instead of a recipe's.
-  if (index && id && itemIdsFor(index, id).length > 0) {
-    return <Navigate to={`/item?id=${encodeURIComponent(id)}`} replace />
-  }
+  const items = index ? buildCatalog(index) : null
+  const pageId = items && id ? canonicalItemPageId(items, id) : null
+  if (pageId) return <Navigate to={`/item?id=${encodeURIComponent(pageId)}`} replace />
 
   return (
     <Layout fetchedAtISO={index?.fetchedAtISO}>

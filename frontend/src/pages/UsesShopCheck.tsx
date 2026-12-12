@@ -96,7 +96,10 @@ export default function UsesShopCheck() {
   )
 
   const store: StoreProfile | null = useMemo(
-    () => stores?.stores.find((s) => s.storeKey === storeKey) ?? null,
+    () =>
+      stores?.stores.find((s) => s.storeKey === storeKey) ??
+      stores?.stores.find((s) => s.storeKey.toLowerCase() === storeKey.toLowerCase()) ??
+      null,
     [stores, storeKey],
   )
 
