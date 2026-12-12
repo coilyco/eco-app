@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import asyncio
 import re
-from collections.abc import Awaitable, Callable, Mapping
+from collections.abc import Awaitable, Callable, Iterable, Mapping
 from dataclasses import dataclass
 from typing import Any
 from urllib.parse import quote
@@ -295,12 +295,21 @@ def sort_makes(recipes: list[dict[str, Any]], page_id: str) -> list[dict[str, An
 ITEM_FACTS = ("price", "sale", "buy", "make", "used", "made")
 
 
+def _spelled(known: Iterable[str], typed: str) -> str:
+    """`typed` as the game spells it, in any capitals, or as typed (COI-4532)."""
+    names = set(known)
+    if typed in names:
+        return typed
+    return next((n for n in sorted(names) if n.casefold() == typed.casefold()), typed)
+
+
 async def item_preview(fetch: Fetch, ident: str, show: str) -> Preview | None:
     """None for an item the site has never heard of, so no typed words reach a preview."""
     page_id = item_page_id(ident)
     cat = await catalog(fetch)
     if cat is None or not page_id:
         return None
+    page_id = _spelled((item_page_id(i) for i in cat.names), page_id)
     spellings = (f"{page_id}Item", page_id)
     table = norms.load()
     known = next((i for i in spellings if i in cat.names or (table and table.key(i))), None)
@@ -351,6 +360,8 @@ async def _pivots(fetch: Fetch, items: list[str]) -> list[dict[str, Any] | None]
 
 async def tag_preview(fetch: Fetch, tag: str, show: str) -> Preview | None:
     cat = await catalog(fetch)
+    if cat is not None:
+        tag = _spelled(cat.tags, tag)
     if cat is None or tag not in cat.tags:
         return None
     members = cat.tags[tag]
