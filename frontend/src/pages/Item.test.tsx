@@ -437,6 +437,44 @@ describe("Item", () => {
     })
   })
 
+  it("answers price, buy, sell and make under the name, each jumping to its section (COI-4723)", async () => {
+    stubPivotFetch()
+    renderItem()
+
+    const buy = await screen.findByTestId("item-answer-buy")
+    expect(buy).toHaveTextContent("coilysiren's Store, 8 in stock (from past sales)")
+    expect(screen.getByTestId("item-answer-sell")).toHaveTextContent("rei, wants 5")
+    await waitFor(() => {
+      expect(screen.getByTestId("item-answer-make")).toHaveTextContent("At Masonry Table1 more way")
+    })
+    const list = screen.getByTestId("item-answers")
+    const targets = [...list.querySelectorAll("a")].map((a) => a.getAttribute("href") ?? "")
+    expect(targets).toEqual(["#price-suggestion", "#where-to-buy", "#who-is-buying", "#how-to-make"])
+    for (const hash of targets) expect(document.querySelector(hash)).not.toBeNull()
+  })
+
+  it("answers with a stocked shelf before a cheaper remembered sale (COI-4723)", async () => {
+    const offer = { owner: "rei", quantity: 3, currency: "Credit" }
+    stubPivotFetch({
+      ...PIVOT,
+      summary: {
+        ...PIVOT.summary,
+        supply: {
+          ...PIVOT.summary.supply,
+          offers: [
+            { ...offer, store: "Old Stall", price: 1, source: "history" },
+            { ...offer, store: "Open Stall", price: 2, source: "live" },
+          ],
+        },
+      },
+    })
+    renderItem()
+
+    const buy = await screen.findByTestId("item-answer-buy")
+    expect(buy).toHaveTextContent("Open Stall, 3 in stock")
+    expect(buy).not.toHaveTextContent("from past sales")
+  })
+
   it("degrades when the pivot fetch fails", async () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("boom")))
     renderItem()
@@ -444,5 +482,7 @@ describe("Item", () => {
     await waitFor(() => {
       expect(screen.getByTestId("item-error")).toBeInTheDocument()
     })
+    // A failed market makes no claim about who sells it.
+    expect(screen.queryByTestId("item-answer-buy")).toBeNull()
   })
 })

@@ -4,6 +4,10 @@ Each item has one page, `/item?id=<id>`, holding its market, every recipe that m
 
 Under `Market` it suggests an ask and a bid from its own sales: [item-price-suggestion](item-price-suggestion.md).
 
+## The short answers
+
+Under the name, four rows answer what most readers came for (COI-4723, `components/ItemAnswers.tsx`): the price to ask, the cheapest shelf selling it, the best-paying buyer, and where it is made. Each row jumps to its section. A stocked shelf wins over a price remembered from a past sale. They claim nothing while the market is loading or has failed, and on a phone the title is the item's name alone so all four fit the first screen.
+
 ## The id
 
 The key is the item id with its `Item` suffix dropped (`AcornPowderItem` becomes `AcornPowder`). `lib/itemPage.ts` owns the rule (`itemPageId`, `itemPageHref`) and `components/ItemLink.tsx` builds every item link through it.
