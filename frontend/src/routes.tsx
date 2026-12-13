@@ -3,6 +3,7 @@ import { Navigate, Route } from "react-router-dom"
 import manifest from "../../data/spa_routes.json"
 import PageMeta from "./components/PageMeta"
 import PagePassword from "./components/PagePassword"
+import ReplayFrontDoor from "./components/ReplayFrontDoor"
 import BioDriveSplat from "./pages/BioDriveSplat"
 import BuildForSplats from "./pages/BuildForSplats"
 import CastleSplat from "./pages/CastleSplat"
@@ -100,7 +101,7 @@ function elementFor(spec: RouteSpec): ReactElement {
     <>
       <PageMeta spec={spec} />
       {spec.gate === "password" ? (
-        <PagePassword>
+        <PagePassword intro={spec.component === "Replay" ? <ReplayFrontDoor /> : undefined}>
           <Page />
         </PagePassword>
       ) : (

@@ -107,6 +107,7 @@ describe("the offline shell", () => {
     "/jobs/api/v1/jobs",
     "/replay/api/v1/meta",
     "/page-auth",
+    "/auth/discord/login",
     "/mcp/",
   ])("leaves %s to the network, so no saved copy can stand in", async (path) => {
     await install()
