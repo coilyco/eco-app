@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import type { ClimateObservation, ClimateSnapshot } from "../lib/climateApi"
 import type { EcoregionSnapshot, SpeciesRiskRow, SpeciesRiskState } from "../lib/ecoregionApi"
 import type { MapPayload } from "../lib/mapApi"
+import type { Deed } from "../lib/townLayer"
 import MapPage from "./Map"
 
 function riskRow(name: string, state: SpeciesRiskState, warning = false): SpeciesRiskRow {
@@ -106,7 +107,21 @@ const MAP: MapPayload = {
   gifDataUri: _TINY,
   pollutionDataUri: null,
   biomeLayers: [{ name: "OceanBiome", display: "Ocean", color: "#4a9cb8", dataUri: _TINY }],
+  deeds: [],
 }
+
+function home(owner: string, x: number, z: number): Deed {
+  const plots: [number, number][] = []
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) plots.push([x + i * 5, z + j * 5])
+  return { name: `Homestead of ${owner}`, owner, plots }
+}
+
+const DEEDS: Deed[] = [
+  home("Ada", 500, 500),
+  home("Bo", 560, 500),
+  home("Cy", 530, 550),
+  { name: "Riverton Foundation Deed", owner: "Riverton Mayor (draft)", plots: [[540, 520]] },
+]
 
 // Climate folded into the world page as its environmental overlay (eco-app#90).
 const CURRENT_OBSERVATION: ClimateObservation = {
@@ -181,14 +196,14 @@ const CLIMATE: ClimateSnapshot = {
   fetched_at_iso: "2026-06-15T14:00:00+00:00",
 }
 
-function stubFetch(ecoregion: EcoregionSnapshot = SNAP, climate: ClimateSnapshot = CLIMATE) {
+function stubFetch(ecoregion: EcoregionSnapshot = SNAP, climate: ClimateSnapshot = CLIMATE, map: MapPayload = MAP) {
   vi.stubGlobal(
     "fetch",
     vi.fn((url: string) => {
       let body: unknown = {}
       if (url.includes("get_region")) body = ecoregion
       else if (url.includes("world.json")) body = WORLD
-      else if (url.includes("preview-map.json")) body = MAP
+      else if (url.includes("preview-map.json")) body = map
       else if (url.includes("get_climate")) body = climate
       return Promise.resolve(
         new Response(JSON.stringify(body), {
@@ -200,9 +215,9 @@ function stubFetch(ecoregion: EcoregionSnapshot = SNAP, climate: ClimateSnapshot
   )
 }
 
-function renderPage() {
+function renderPage(at = "/map") {
   return render(
-    <MemoryRouter initialEntries={["/map"]}>
+    <MemoryRouter initialEntries={[at]}>
       <MapPage />
     </MemoryRouter>,
   )
@@ -220,16 +235,57 @@ describe("Map page", () => {
     expect(screen.getByTestId("loading")).toBeInTheDocument()
   })
 
-  it("draws the map rasters with no deed overlay or its owner legend", async () => {
-    stubFetch()
+  it("keeps the town layer off until it is asked for, then draws it", async () => {
+    stubFetch(SNAP, CLIMATE, { ...MAP, deeds: DEEDS })
     renderPage()
-    await waitFor(() => expect(screen.getByTestId("map-frame")).toBeInTheDocument())
-    // Deeds are gone from the plane (COI-2092), not just hidden.
-    expect(screen.queryByTestId("map-overlay")).not.toBeInTheDocument()
-    expect(screen.getByTestId("map-frame").querySelector("polygon")).toBeNull()
-    expect(screen.queryByTestId("map-owners")).not.toBeInTheDocument()
+    const toggle = await screen.findByRole("button", { name: "Town layer" })
+    expect(toggle).toHaveAttribute("aria-pressed", "false")
+    expect(screen.queryByTestId("town-overlay")).not.toBeInTheDocument()
     expect(screen.getByTestId("map-meta")).toHaveTextContent("world size 1000 × 1000")
-    expect(screen.getByTestId("map-meta")).not.toHaveTextContent("deed")
+
+    fireEvent.click(toggle)
+    expect(toggle).toHaveAttribute("aria-pressed", "true")
+    expect(screen.getByTestId("town-ready").getAttribute("d")).not.toBe("")
+    expect(screen.getByTestId("town-list")).toHaveTextContent("Ada, Bo, and Cy")
+    expect(screen.getByTestId("town-list")).toHaveTextContent("Riverton, foundation placed, not founded yet")
+
+    fireEvent.click(toggle)
+    expect(screen.queryByTestId("town-overlay")).not.toBeInTheDocument()
+  })
+
+  it("opens with the town layer from its link, and circles a picked homestead", async () => {
+    stubFetch(SNAP, CLIMATE, { ...MAP, deeds: DEEDS })
+    renderPage("/map?layer=towns")
+    const ada = await screen.findByRole("button", { name: "Ada" })
+    expect(screen.queryByTestId("town-reach")).not.toBeInTheDocument()
+    fireEvent.click(ada)
+    expect(screen.getByTestId("town-reach")).toHaveTextContent("Ada")
+    fireEvent.click(ada)
+    expect(screen.queryByTestId("town-reach")).not.toBeInTheDocument()
+  })
+
+  it("zooms to the homesteads and can show the whole world again", async () => {
+    stubFetch(SNAP, CLIMATE, { ...MAP, deeds: DEEDS })
+    renderPage("/map?layer=towns")
+    const whole = await screen.findByRole("button", { name: "Whole world" })
+    expect(screen.getByTestId("map-rasters").style.transform).not.toContain("scale(1)")
+    fireEvent.click(whole)
+    expect(screen.getByTestId("map-rasters").style.transform).toContain("scale(1)")
+    expect(screen.getByTestId("town-overlay")).toHaveAttribute("viewBox", "0 0 1000 1000")
+  })
+
+  it("says so when no homestead exists yet", async () => {
+    stubFetch()
+    renderPage("/map?layer=towns")
+    expect(await screen.findByTestId("town-empty")).toHaveTextContent("No homesteads yet")
+  })
+
+  it("keeps the map and says why when the deeds did not arrive", async () => {
+    stubFetch(SNAP, CLIMATE, { ...MAP, deeds: null })
+    renderPage("/map?layer=towns")
+    expect(await screen.findByTestId("town-unavailable")).toHaveTextContent("didn't send its deeds")
+    expect(screen.getByAltText("Map of the Eco world")).toBeInTheDocument()
+    expect(screen.queryByTestId("town-overlay")).not.toBeInTheDocument()
   })
 
   it("reclassifies water so unclassified is far below the old 61%", async () => {

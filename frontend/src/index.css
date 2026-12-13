@@ -1534,6 +1534,12 @@ a.k-card:visited {
   background: var(--k-content);
 }
 
+.map-rasters {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 0;
+}
+
 .map-base,
 .map-pollution,
 .map-biome {
@@ -1568,6 +1574,152 @@ a.k-card:visited {
   stroke: var(--meteor);
   stroke-width: 1.2;
   pointer-events: auto;
+}
+
+/* Town layer (COI-4534). The map under it is every shade of green and blue, so
+   the layer is white, amber and black, and "nearly" is hatched, not just dimmer. */
+.map-controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--k-s-3);
+  margin-bottom: var(--k-s-3);
+}
+
+.button[aria-pressed="true"] {
+  background: var(--leaf);
+  border-color: var(--leaf);
+  color: var(--bg-deep);
+}
+
+.map-towns {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  --town-ready: #ee7eea;
+}
+
+.map-towns * {
+  vector-effect: non-scaling-stroke;
+}
+
+.map-towns pattern rect {
+  fill: #fff;
+}
+
+.map-towns__nearly {
+  opacity: 0.55;
+}
+
+.map-towns__ready {
+  fill: var(--town-ready);
+  opacity: 0.65;
+}
+
+.map-towns path {
+  shape-rendering: crispEdges;
+}
+
+.map-towns__home {
+  fill: #fff;
+}
+
+.map-towns__edge {
+  stroke: #000;
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+
+.map-towns__home--picked {
+  fill: var(--town-ready);
+}
+
+.map-towns__town,
+.map-towns__reach {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2;
+}
+
+.map-towns__town--draft {
+  stroke-dasharray: 6 4;
+}
+
+.map-towns__reach {
+  stroke: var(--town-ready);
+  stroke-width: 2.5;
+}
+
+.map-towns__label {
+  fill: #fff;
+  stroke: #000;
+  stroke-width: 3;
+  paint-order: stroke;
+  text-anchor: middle;
+}
+
+.town-key,
+.town-zones,
+.town-group ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.town-key {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--k-s-2) var(--k-s-5);
+  margin-bottom: var(--k-s-3);
+}
+
+.town-key li {
+  display: flex;
+  align-items: center;
+  gap: var(--k-s-2);
+}
+
+.town-key__swatch {
+  width: 0.9rem;
+  height: 0.9rem;
+  flex: none;
+  border: 1px solid #000;
+}
+
+.town-key__swatch--home {
+  background: #fff;
+}
+
+.town-key__swatch--ready {
+  background: #ee7eea;
+}
+
+.town-key__swatch--nearly {
+  background: repeating-linear-gradient(45deg, #fff 0 2px, transparent 2px 5px);
+  border-color: #fff;
+}
+
+.town-key__swatch--town {
+  border: 2px solid #fff;
+  border-radius: 50%;
+}
+
+.town-zones li {
+  margin-bottom: var(--k-s-2);
+  overflow-wrap: anywhere;
+}
+
+.town-group {
+  margin-bottom: var(--k-s-3);
+}
+
+.town-group ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--k-s-2);
+  margin-top: var(--k-s-2);
 }
 
 .map-meta {

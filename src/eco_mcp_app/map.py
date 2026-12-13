@@ -3,8 +3,8 @@
 The SPA `/map` page stacks the live WorldPreview.gif (inlined as a data URI so
 no external origin is needed under the page CSP), the optional pollution raster,
 and one raster per biome for the hover-highlight. There is no MCP tool for this
-plane: a raster is a picture, not a tool result. The property-deed path and the
-`get_map` tool that read it were deleted (COI-2092).
+plane: a raster is a picture, not a tool result. The `get_map` tool stays deleted
+(COI-2092). Deed plots came back for the town layer only (COI-4534).
 
 The Eco server reports `{x, y, z}` dimensions where `y` is elevation (0-200)
 and the world is `x` by `z` in the horizontal plane.
@@ -61,6 +61,35 @@ async def _fetch_biome_raster(
     return None
 
 
+async def _fetch_deeds(client: httpx.AsyncClient, base: str) -> Any:
+    """Best-effort GET of every deed's plots. None hides the town layer, not the map."""
+    try:
+        r = await client.get(f"{base}/api/v1/map/property")
+        return r.json() if r.status_code == 200 else None
+    except (httpx.HTTPError, ValueError):
+        return None
+
+
+def shape_deeds(raw: Any) -> list[dict[str, Any]] | None:
+    """`{"Name, Owner: Who": [{x, y}]}` as rows. Upstream `y` is the world's `z`.
+
+    Deeds holding no plots (carts, canoes) are dropped.
+    """
+    if not isinstance(raw, dict):
+        return None
+    deeds = []
+    for key, verts in raw.items():
+        name, marker, owner = str(key).rpartition(", Owner: ")
+        plots = [
+            [v["x"], v["y"]]
+            for v in (verts if isinstance(verts, list) else [])
+            if isinstance(v, dict) and all(isinstance(v.get(k), int | float) for k in ("x", "y"))
+        ]
+        if marker and plots:
+            deeds.append({"name": name, "owner": owner, "plots": plots})
+    return sorted(deeds, key=lambda d: d["name"].casefold())
+
+
 async def fetch_map_bundle(server: str | None = None) -> dict[str, Any]:
     """Fetch the upstream payloads needed to render the map page.
 
@@ -72,6 +101,7 @@ async def fetch_map_bundle(server: str | None = None) -> dict[str, Any]:
         config can disable individual rasters), so 404 is normal — we just
         omit the overlay.
       * `biome_rasters`: `{LayerName: bytes}` — one per layer that came back.
+      * `property`: the raw deed plots, or `None` when the server did not give them.
       * `base_url`: the base URL used (for display).
     """
     base = _world_base_url(server)
@@ -95,11 +125,13 @@ async def fetch_map_bundle(server: str | None = None) -> dict[str, Any]:
             *(_fetch_biome_raster(client, base, layer) for layer in BIOME_LAYERS)
         )
         biome_rasters = dict(r for r in results if r is not None)
+        property_raw = await _fetch_deeds(client, base)
     return {
         "dimension": dim_r.json(),
         "preview_gif": gif_r.content,
         "pollution_gif": pollution_gif,
         "biome_rasters": biome_rasters,
+        "property": property_raw,
         "base_url": base,
     }
 
@@ -134,4 +166,5 @@ def build_map_payload(bundle: dict[str, Any]) -> dict[str, Any]:
         "gifDataUri": gif_to_data_uri(cast(bytes, bundle.get("preview_gif") or b"")),
         "pollutionDataUri": pollution_data_uri,
         "biomeLayers": biome_layers,
+        "deeds": shape_deeds(bundle.get("property")),
     }

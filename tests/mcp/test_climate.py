@@ -1352,7 +1352,8 @@ _TINY_GIF = bytes.fromhex(
 
 
 def _mock_biome_rasters_off(base: str) -> None:
-    """The map bundle also asks for per-biome rasters; answer them all disabled."""
+    """The map bundle also asks for per-biome rasters and deeds; answer with none."""
+    respx.get(f"{base}/api/v1/map/property").mock(return_value=httpx.Response(200, json={}))
     for layer in BIOME_LAYERS:
         respx.get(f"{base}/Layers/{layer}.gif").mock(return_value=httpx.Response(401))
 

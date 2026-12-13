@@ -4,7 +4,9 @@
 // base world preview and optional pollution raster inlined as data URIs, and a
 // biomeLayers list of per-biome raster overlays keyed to the ecoregion donut's
 // biome names, so hovering a biome highlights where it sits on the map (#82).
-// Property deeds are not part of this plane (COI-2092).
+// Deed plots feed the town layer (COI-4534).
+
+import type { Deed } from "./townLayer"
 
 export interface MapBiomeLayer {
   // Matches an EcoregionSnapshot biome `name` (e.g. "OceanBiome").
@@ -24,6 +26,8 @@ export interface MapPayload {
   gifDataUri: string
   pollutionDataUri: string | null
   biomeLayers: MapBiomeLayer[]
+  /** Every deed holding plots, or null when the server did not send them. */
+  deeds: Deed[] | null
 }
 
 export async function fetchMap(signal?: AbortSignal): Promise<MapPayload> {
