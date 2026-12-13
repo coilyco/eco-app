@@ -23,6 +23,12 @@ With `ECO_DAILY_DIR` set, the web app reads the server every ten minutes and add
 
 A day whose trades merged before any read saw them is not saved. Crafts that merged before the first read stay counted without an item. The log says `daily keep:` for each read and each saved day.
 
+A day still in `working/` when its cycle ends is saved too: once the server names a later cycle, or once it has gone unanswering for a whole server day with nothing new held, as after a meteor. A saved day is never rewritten this way.
+
+## Reading held rows
+
+The first-time lists need every earlier day, and the server has merged those. A day is read from `working/` when the held rows and the server's unmerged ones together are every event it counts. That also keeps today's page whole after the server merges part of it. A day short of even one row is left as the server has it, so the lists it would feed say they can't be told.
+
 ## Saving by hand
 
 `just daily-snapshot N` writes a closed day from the live page to `data/daily/`, with no player names, to commit. It refuses a day that is partial, unread or already served saved. The page reads the volume first, then `data/daily/`.

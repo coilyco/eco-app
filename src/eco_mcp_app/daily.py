@@ -197,9 +197,11 @@ def fold_crafts(
     rows = [c for c in crafts if start <= c.time_s < end]
     made: Counter[str] = Counter(c.item for c in rows) | Counter(floor or {})
     total = max(total, sum(c.count for c in rows))
-    first: dict[str, float] = dict.fromkeys(floor or {}, start)
+    first: dict[str, float] = {}
     for c in crafts:
         first[c.item] = min(c.time_s, first.get(c.item, c.time_s))
+    for item in floor or {}:
+        first.setdefault(item, start)
     new = sorted((i for i in made if first[i] >= start), key=lambda i: (first[i], i))
     known = not any(c.count > 1 and c.time_s < start for c in crafts)
     return {
@@ -368,12 +370,18 @@ async def build_day(day: int | None) -> dict[str, Any]:
         raise NoSuchDayError(f"day {day} is not part of this cycle yet, today is day {today}")
 
     crafts = await _read("crafts", lambda: _crafts(api_key))
-    trades = (fetch.parsed, fetch.name_map) if fetch else None
-    out = await compose_day(day, today, info, trades, crafts)
+    volume = volume_dir()
+    if volume:
+        from . import daily_keep  # it imports this module
+
+        out = await daily_keep.live_day(volume, day, today, info, fetch, crafts)
+    else:
+        trades = (fetch.parsed, fetch.name_map) if fetch else None
+        out = await compose_day(day, today, info, trades, crafts)
     # Buy orders are a shelf as it stands now, so only today can say what is wanted.
     if day == today:
         out["wanted"] = await _read("wanted", lambda: _wanted(api_key))
-    return with_saved(out, volume=volume_dir())
+    return with_saved(out, volume=volume)
 
 
 async def compose_day(
@@ -385,10 +393,12 @@ async def compose_day(
     *,
     craft_floor: dict[str, int] | None = None,
     craft_total: int = 0,
+    ctx: norms.LiveContext | None = None,
 ) -> dict[str, Any]:
-    """The page's payload for `day` from rows already read, without `wanted`."""
+    """The page's payload for `day` from rows already read, without `wanted`. `ctx`
+    prices a cycle other than the live one."""
     table = norms.load()
-    ctx = await norms.live_context(None)
+    ctx = ctx or await norms.live_context(None)
     other_money = bool(table and table.basket_index(ctx)[1])
 
     def typical(item: str) -> float | None:
