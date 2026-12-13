@@ -235,32 +235,56 @@ function ProfessionCard({
   )
 }
 
-function SpecialtyCard({ stat }: { stat: SpecialtyStat }) {
-  const visibleHolders = stat.holders.filter((holder) => coveredByRole(holder.roles))
+// Who to ask for a craft: one row a specialty, so the roster reads at a glance
+// instead of as a long grid of cards (COI-4723).
+function SpecialtyTable({ specialties }: { specialties: SpecialtyStat[] }) {
   return (
-    <li className={`card${stat.total === 0 ? " dim" : ""}`}>
-      <h3 className="card-title">
-        {stat.specialty}
-        <span className="count">
-          ( {stat.covered} of {stat.total} Active or Long Term )
-        </span>
-      </h3>
-      <p className="kicker">{stat.profession}</p>
-      <ul className="rows">
-        {visibleHolders.map((h) => (
-          <li key={h.player} className="role-holder">
-            <span><EcoRichText text={h.player} /></span>
-            <span className="role-badges">
-              <RoleBadges roles={h.roles} />
-              <span className="lvl">level {h.level}</span>
-            </span>
-          </li>
-        ))}
-      </ul>
-      {visibleHolders.length === 0 && stat.holders.length > 0 && (
-        <p className="empty-note">Only players in the Active or Long Term group are shown.</p>
-      )}
-    </li>
+    <section data-testid="jobs-specialties" aria-labelledby="jobs-specialties-title">
+      <h2 className="section-title" id="jobs-specialties-title">
+        Specialties <span className="section-sub">(who has each)</span>
+      </h2>
+      <table tabIndex={0} className="ledger-table specialty-table">
+        <thead>
+          <tr>
+            <th>Specialty</th>
+            <th>Profession</th>
+            <th>Active or Long Term players</th>
+            <th className="num">Covered</th>
+          </tr>
+        </thead>
+        <tbody>
+          {specialties.map((s) => {
+            const holders = s.holders.filter((holder) => coveredByRole(holder.roles))
+            return (
+              <tr key={s.specialty} data-testid="jobs-specialty">
+                <th scope="row">{s.specialty}</th>
+                <td>{s.profession}</td>
+                <td>
+                  {holders.length === 0 ? (
+                    <span className="section-sub">{s.holders.length > 0 ? "none of those who took it" : "nobody yet"}</span>
+                  ) : (
+                    <ul className="holder-list">
+                      {holders.map((h) => (
+                        <li key={h.player}>
+                          <EcoRichText text={h.player} />{" "}
+                          <span className="section-sub">
+                            level {h.level}
+                            {h.roles.includes("Active") ? "" : ", Long Term only"}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </td>
+                <td className="num">
+                  {s.covered} of {s.total}
+                </td>
+              </tr>
+            )
+          })}
+        </tbody>
+      </table>
+    </section>
   )
 }
 
@@ -333,10 +357,14 @@ export default function Jobs() {
     () => (data?.professions ?? []).filter((s) => !isUniversalSkill(s.profession)),
     [data],
   )
-  const specialties = useMemo(
-    () => (data?.specialties ?? []).filter((s) => !isUniversalSkill(s.specialty)),
-    [data],
-  )
+  // The API also lists each profession as a specialty of "Other", which only
+  // repeats the Professions section (COI-4723).
+  const specialties = useMemo(() => {
+    const roots = new Set((data?.professions ?? []).map((p) => p.profession))
+    return (data?.specialties ?? []).filter(
+      (s) => !isUniversalSkill(s.specialty) && !(s.profession === "Other" && roots.has(s.specialty)),
+    )
+  }, [data])
   const gaps = useMemo(() => coverageGaps(specialties), [specialties])
   const rolesByPlayer = useMemo(
     () => new Map((data?.players ?? []).map((player) => [player.name, player.roles] as const)),
@@ -514,6 +542,8 @@ export default function Jobs() {
 
           <CoverageGaps gaps={gaps} />
 
+          <SpecialtyTable specialties={specialties} />
+
           <section>
             <h2 className="section-title">Professions</h2>
             <ul className="cards">
@@ -538,15 +568,6 @@ export default function Jobs() {
               </div>
             </section>
           )}
-
-          <section>
-            <h2 className="section-title">Specialties</h2>
-            <ul className="cards">
-              {specialties.map((s) => (
-                <SpecialtyCard key={s.specialty} stat={s} />
-              ))}
-            </ul>
-          </section>
         </>
       )}
     </Layout>

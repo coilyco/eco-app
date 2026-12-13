@@ -413,6 +413,19 @@ describe("Jobs coverage gaps", () => {
 })
 
 describe("Jobs", () => {
+  it("tables who has each specialty above the professions, without the profession repeats (COI-4723)", async () => {
+    stubJobsFetch()
+    renderJobs()
+
+    const table = await screen.findByTestId("jobs-specialties")
+    const [row, ...others] = screen.getAllByTestId("jobs-specialty")
+    expect(others).toHaveLength(0)
+    expect(row).toHaveTextContent("Basic Carpentry")
+    expect(row).toHaveTextContent("coilysiren level 5")
+    expect(row).not.toHaveTextContent("ekans")
+    expect(table.compareDocumentPosition(screen.getByText("Professions")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
   it("renders professions and specialties without the standalone Players section", async () => {
     stubJobsFetch()
     renderJobs()
