@@ -11,7 +11,7 @@ const STATIC = [
   "/icons/icon-512.png",
 ]
 // Server surfaces a navigation can reach that are not the app.
-const NOT_APP = ["/mcp", "/jobs/api", "/replay/api", "/preview", "/api/", "/page-auth", "/admin"]
+const NOT_APP = ["/mcp", "/jobs/api", "/replay/api", "/preview", "/api/", "/page-auth", "/auth/", "/admin"]
 
 const FONT = /url\(["']?(\/assets\/[^"')]+\.woff2)["']?\)/g
 const LINKED = /(?:src|href)="(\/assets\/[^"]+)"/g

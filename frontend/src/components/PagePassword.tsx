@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react"
+import { useSearchParams } from "react-router-dom"
 import Layout from "./Layout"
 import Loading from "./Loading"
 
@@ -7,17 +8,33 @@ import Loading from "./Loading"
 // (`POST /page-auth`) so the password never ships to the client. A server that
 // reports `unlocked` decides on its own (COI-4434). The localStorage flag only
 // counts against one that doesn't. This component hides pages, not data.
+// A server that reports `discord` also offers the staff sign-in (COI-4486).
 
 const STORAGE_KEY = "eco-app:page-unlocked"
 
 type GateState = "checking" | "locked" | "unlocked"
 
+// What /auth/discord/callback puts in ?signin= when it refuses.
+const SIGNIN_ERRORS: Record<string, string> = {
+  not_staff: "That Discord account doesn't hold the staff role on this server.",
+  failed: "Discord sign-in didn't finish. Try again.",
+}
+
 function alreadyUnlocked(): boolean {
   return typeof localStorage !== "undefined" && localStorage.getItem(STORAGE_KEY) === "1"
 }
 
-export default function PagePassword({ children }: { children: ReactNode }) {
+export default function PagePassword({
+  children,
+  intro,
+}: {
+  children: ReactNode
+  // Public content shown above the prompt, only while the page is locked.
+  intro?: ReactNode
+}) {
   const [state, setState] = useState<GateState>("checking")
+  const [discord, setDiscord] = useState(false)
+  const [params] = useSearchParams()
   const [password, setPassword] = useState("")
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
@@ -26,7 +43,8 @@ export default function PagePassword({ children }: { children: ReactNode }) {
     const controller = new AbortController()
     fetch("/page-auth", { signal: controller.signal })
       .then((r) => r.json())
-      .then((data: { required?: boolean; unlocked?: boolean }) => {
+      .then((data: { required?: boolean; unlocked?: boolean; discord?: boolean }) => {
+        setDiscord(Boolean(data.discord))
         const unlocked = !data.required || (data.unlocked ?? alreadyUnlocked())
         setState(unlocked ? "unlocked" : "locked")
       })
@@ -79,13 +97,30 @@ export default function PagePassword({ children }: { children: ReactNode }) {
     return <>{children}</>
   }
 
+  const signinError = SIGNIN_ERRORS[params.get("signin") ?? ""]
+
   return (
     <Layout>
+      {intro}
       <section className="gate" data-testid="page-gate">
-        <h1 className="gate-title">Password required</h1>
+        <h1 className="gate-title">{discord ? "Staff sign-in" : "Password required"}</h1>
         <p className="gate-note">
-          This is a private, URL-only surface. Enter the page password to continue.
+          {discord
+            ? "Trusted staff sign in with Discord. The page password works too."
+            : "This is a private, URL-only surface. Enter the page password to continue."}
         </p>
+        {discord && (
+          <p>
+            <a className="button button-primary" href="/auth/discord/login" data-testid="discord-login">
+              Log in with Discord
+            </a>
+          </p>
+        )}
+        {signinError && (
+          <p className="gate-error" role="alert" data-testid="signin-error">
+            {signinError}
+          </p>
+        )}
         <form className="gate-form" onSubmit={onSubmit}>
           <input
             className="filter-input gate-input"

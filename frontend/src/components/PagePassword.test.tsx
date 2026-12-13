@@ -3,10 +3,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { MemoryRouter } from "react-router-dom"
 import PagePassword from "./PagePassword"
 
-function renderGate() {
+function renderGate(path = "/replay", intro?: string) {
   return render(
-    <MemoryRouter>
-      <PagePassword>
+    <MemoryRouter initialEntries={[path]}>
+      <PagePassword intro={intro ? <div data-testid="intro">{intro}</div> : undefined}>
         <div data-testid="protected">secret surface</div>
       </PagePassword>
     </MemoryRouter>,
@@ -19,10 +19,12 @@ function stubFetch({
   required,
   unlocked,
   accept,
+  discord,
 }: {
   required: boolean
   unlocked?: boolean
   accept?: string
+  discord?: boolean
 }) {
   vi.stubGlobal(
     "fetch",
@@ -31,7 +33,7 @@ function stubFetch({
         const body = JSON.parse(String(init.body)) as { password: string }
         return new Response(JSON.stringify({ ok: body.password === accept }), { status: 200 })
       }
-      return new Response(JSON.stringify({ required, unlocked }), { status: 200 })
+      return new Response(JSON.stringify({ required, unlocked, discord }), { status: 200 })
     }),
   )
 }
@@ -47,6 +49,29 @@ afterEach(() => {
 })
 
 describe("PagePassword", () => {
+  it("offers Discord sign-in beside the password when the server has it", async () => {
+    stubFetch({ required: true, unlocked: false, discord: true })
+    renderGate("/replay", "public numbers")
+    const link = await screen.findByTestId("discord-login")
+    expect(link).toHaveAttribute("href", "/auth/discord/login")
+    expect(screen.getByTestId("gate-input")).toBeInTheDocument()
+    expect(screen.getByTestId("intro")).toHaveTextContent("public numbers")
+    expect(screen.queryByTestId("protected")).not.toBeInTheDocument()
+  })
+
+  it("offers only the password when the server has no Discord sign-in", async () => {
+    stubFetch({ required: true, unlocked: false, discord: false })
+    renderGate()
+    await screen.findByTestId("page-gate")
+    expect(screen.queryByTestId("discord-login")).not.toBeInTheDocument()
+  })
+
+  it("says why a Discord sign-in was refused", async () => {
+    stubFetch({ required: true, unlocked: false, discord: true })
+    renderGate("/replay?signin=not_staff")
+    expect(await screen.findByTestId("signin-error")).toHaveTextContent("staff role")
+  })
+
   it("renders children straight through when no password is required", async () => {
     stubFetch({ required: false })
     renderGate()

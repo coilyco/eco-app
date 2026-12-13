@@ -21,7 +21,7 @@ import hashlib
 import json
 import os
 from collections import OrderedDict
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncIterator, Callable, Mapping
 from contextlib import asynccontextmanager, suppress
 from dataclasses import replace
 from pathlib import Path
@@ -47,7 +47,16 @@ from starlette.responses import (
 from starlette.routing import BaseRoute, Mount, Route
 from starlette.staticfiles import StaticFiles
 
-from . import link_preview_pages, norms, page_auth, seo, shell_head, web_analytics
+from . import (
+    discord_auth,
+    link_preview_pages,
+    norms,
+    page_auth,
+    replay_front,
+    seo,
+    shell_head,
+    web_analytics,
+)
 from .cost import CostParams
 from .daily import daily_json, volume_dir
 from .daily_keep import keep_forever
@@ -99,6 +108,13 @@ class FrameAncestorsCSP:
         await self.app(scope, receive, send_with_csp)
 
 
+def replay_unlocked(cookies: Mapping[str, str]) -> bool:
+    """Whether a password cookie or a Discord staff session opens /replay (COI-4486)."""
+    return page_auth.is_unlocked(cookies.get(page_auth.UNLOCK_COOKIE)) or discord_auth.has_session(
+        cookies.get(discord_auth.SESSION_COOKIE)
+    )
+
+
 class ReplayGate:
     """ASGI middleware - the /replay/api mount behind the page password (COI-4434).
 
@@ -124,8 +140,8 @@ class ReplayGate:
                 MutableHeaders(scope=message)["Cache-Control"] = "no-store"
             await send(message)
 
-        cookie = HTTPConnection(scope).cookies.get(page_auth.UNLOCK_COOKIE)
-        if self.required() and not page_auth.is_unlocked(cookie):
+        cookies = HTTPConnection(scope).cookies
+        if self.required() and not replay_unlocked(cookies):
             refusal = JSONResponse(
                 {
                     "error": {
@@ -568,13 +584,19 @@ def create_app(route_registry: DualRouteRegistry | None = None) -> Starlette:
 
         The SPA gates /replay on this: `required=false` (no password
         and mock replay data, e.g. a bare local checkout) renders straight
-        through. `unlocked` is true when nothing is required or this request
-        carries a valid cookie.
+        through. `discord` is there only when the Discord sign-in is configured.
+        `unlocked` is true when nothing is required or this request
+        carries either valid cookie.
         """
         required = page_password_needed()
-        cookie = request.cookies.get(page_auth.UNLOCK_COOKIE)
+        status = {
+            "required": required,
+            "unlocked": not required or replay_unlocked(request.cookies),
+        }
+        if discord_auth.enabled():
+            status["discord"] = True
         return JSONResponse(
-            {"required": required, "unlocked": not required or page_auth.is_unlocked(cookie)},
+            status,
             headers={"Cache-Control": "no-store"},
         )
 
@@ -783,6 +805,9 @@ def create_app(route_registry: DualRouteRegistry | None = None) -> Starlette:
         Route("/og/fact.png", preview_card, methods=["GET"]),
         Route("/page-auth", page_auth_status, methods=["GET"]),
         Route("/page-auth", page_auth_verify, methods=["POST"]),
+        Route("/auth/discord/login", discord_auth.login, methods=["GET"]),
+        Route(discord_auth.CALLBACK_PATH, discord_auth.callback, methods=["GET"]),
+        Route("/preview/replay-front.json", replay_front.route, methods=["GET"]),
         *dual_routes.starlette_routes(),
         Route("/preview-map.json", preview_map_json, methods=["GET"]),
         Route("/preview/items.json", preview_items_json, methods=["GET"]),

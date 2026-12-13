@@ -15,9 +15,9 @@ just frontend-dev
 
 Set `ECO_REPLAY_FILE` or `ECO_REPLAY_UPSTREAM_URL` (separate from the jobs `UPSTREAM_URL`). With neither, the API serves mock events and the SPA shows a banner. A source that rejects, times out, or returns malformed JSON gives a `503` with `error.code: replay_upstream_unavailable`.
 
-## Password
+## Sign-in
 
-Every route under `/replay/api`, docs and OpenAPI included, needs the page password (COI-4434). The server enforces it: `POST /page-auth` with `{"password": ...}` sets an `eco_page_unlock` cookie for 30 days, and a request without a valid one gets `401` with `error.code: page_password_required`. `GET /page-auth` answers `{required, unlocked}`. Changing the password revokes every cookie.
+Every route under `/replay/api`, docs and OpenAPI included, needs the page password (COI-4434) or a [Discord staff session](discord-sign-in.md). The server enforces it: `POST /page-auth` with `{"password": ...}` sets an `eco_page_unlock` cookie for 30 days, and a request without a valid one gets `401` with `error.code: page_password_required`. `GET /page-auth` answers `{required, unlocked}`. Changing the password revokes every cookie.
 
 Set the password with `ECO_PAGE_PASSWORD`. With none set, mock data stays open and a real source is refused. `just http` points at a real source, so set the variable to read replay locally.
 
