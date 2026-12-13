@@ -2649,3 +2649,15 @@ section > .filter-row:not(:last-child) {
 #how-to-make {
   scroll-margin-top: var(--k-s-4);
 }
+
+/* Why a search answered with this recipe, and where the ingredient matches start (COI-4723). */
+.recipe-makes {
+  display: block;
+  color: var(--ink-faint);
+}
+
+.ledger-table .recipe-group th {
+  padding-top: var(--k-s-5);
+  color: var(--ink);
+  letter-spacing: normal;
+}

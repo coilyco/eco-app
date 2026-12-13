@@ -169,4 +169,14 @@ describe("Recipes", () => {
       expect(screen.getByTestId("recipes-error")).toBeInTheDocument()
     })
   })
+
+  it("leads a search with what makes the word, and heads the rest (COI-4723)", async () => {
+    stubFetch(INDEX)
+    renderRecipes("/recipes?q=steel%20bar")
+
+    await waitFor(() => expect(screen.getAllByTestId("recipe-row")).toHaveLength(2))
+    expect(screen.getByTestId("recipes-makes")).toHaveTextContent("Bloomery")
+    expect(screen.getByTestId("recipes-uses")).toHaveTextContent("These use “steel bar” as an ingredient")
+    expect(screen.getByTestId("recipes-uses")).toHaveTextContent("Steel Axe")
+  })
 })
