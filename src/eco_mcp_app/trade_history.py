@@ -15,7 +15,7 @@ older hourly rollups carry no attributable store, item or party (eco-app#132).
 from __future__ import annotations
 
 import re
-from collections import defaultdict
+from collections import Counter, defaultdict
 from collections.abc import Callable, Iterable, Sequence
 from typing import Any
 
@@ -85,12 +85,18 @@ def _belongs(trade: _ParsedTrade, stores: list[RosterStore], name_map: dict[str,
     here = coordinates(trade.location)
     owner = _label(trade.shop_owner_id, name_map) if trade.shop_owner_id else ""
     for store in stores:
-        if store.location:
+        if here and store.location:
             if here == store.location:
                 return True
+        # A trade or a store with no location is placed by its owner alone.
         elif owner and owner.lower() == store.owner.lower():
             return True
     return False
+
+
+def _owner_has_more_stores(stores: list[RosterStore], roster: list[RosterStore]) -> bool:
+    held = Counter(s.owner.lower() for s in roster if s.owner)
+    return any(held[s.owner.lower()] > 1 for s in stores)
 
 
 def select_trades(
@@ -286,10 +292,16 @@ async def fetch_trade_history(
     ledger.window = describe_window(window, start, end, chosen, newest)
     ledger.store_filter = store_block
     if store:
-        miss = missing_reply(store, match) if live is not None else None
+        miss = missing_reply(store, match, roster) if live is not None else None
         ledger.reply = miss or store_trades_reply(
             match, chosen, fetch.name_map, ledger.window, live=live is not None
         )
+        if any(not t.location for t in chosen) and _owner_has_more_stores(match.matched, roster):
+            ledger.reply = None
+            notes.append(
+                "these trades carry no location and the owner has more than one store, so "
+                "they are the owner's trades, not one store's"
+            )
     scope: list[str] = []
     if store:
         scope.append("the matched store")

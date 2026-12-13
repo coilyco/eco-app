@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 from types import SimpleNamespace
 from typing import Any
 
@@ -162,3 +163,55 @@ async def test_get_trades_for_a_name_nothing_has_says_so(monkeypatch: pytest.Mon
     payload = json.loads(result.root.content[-1].text)
     assert payload["reply"].startswith('No store or trader named "Nowhere Emporium"')
     assert result.root.content[0].text.startswith(payload["reply"])
+
+
+def _unplaced_world(monkeypatch: pytest.MonkeyPatch, live: list[dict[str, Any]]) -> None:
+    """One sale at Mossbank's shop on a world whose trades carry no location."""
+    _serve_one_sale(monkeypatch)
+    sale = replace(_trade("CompostItem", 7, buyer="2", seller="1"), location="")
+
+    async def _parsed(**_: Any) -> SimpleNamespace:
+        return SimpleNamespace(
+            parsed=[sale],
+            name_map=NAMES,
+            per_type_counts={},
+            warnings=[],
+            normalized_base_url="http://eco.invalid",
+        )
+
+    async def _live(*_: Any) -> list[dict[str, Any]]:
+        return live
+
+    monkeypatch.setattr(trade_history, "fetch_parsed_trades", _parsed)
+    monkeypatch.setattr(trade_history, "_live_stores", _live)
+
+
+@pytest.mark.asyncio
+async def test_a_trade_with_no_location_is_placed_by_its_owner(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _unplaced_world(
+        monkeypatch, [{"name": "Fern & Co", "owner": "Mossbank", "location": "(10, 20, 30)"}]
+    )
+
+    ledger = await trade_history.fetch_trade_history(store="Fern & Co")
+
+    assert ledger.reply is not None and "Sold: 7 Compost." in ledger.reply
+
+
+@pytest.mark.asyncio
+async def test_unplaced_trades_of_a_two_store_owner_get_no_one_line_answer(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _unplaced_world(
+        monkeypatch,
+        [
+            {"name": "Fern & Co", "owner": "Mossbank", "location": "(10, 20, 30)"},
+            {"name": "Moss Annex", "owner": "Mossbank", "location": "(11, 20, 30)"},
+        ],
+    )
+
+    ledger = await trade_history.fetch_trade_history(store="Fern & Co")
+
+    assert ledger.reply is None
+    assert any("more than one store" in w for w in ledger.warnings)

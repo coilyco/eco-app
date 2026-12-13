@@ -9,6 +9,7 @@ by location. COI-3407.
 
 from __future__ import annotations
 
+from collections import Counter
 from typing import Any
 
 import httpx
@@ -35,11 +36,15 @@ def narrow_to_roster(payload: dict[str, Any], query: str, roster: list[RosterSto
         return match
     places = {s.location for s in match.matched if s.location}
     owners = {s.owner.lower() for s in match.matched if s.owner}
-    stores = [
-        row
-        for row in payload.get("stores") or []
-        if coordinates(str(row.get("storeKey") or "").split("|", 1)[0]) in places
-    ]
+    # A row with no location is every trade of its owner, so it is one store's only
+    # when that owner has one store.
+    held = Counter(s.owner.lower() for s in roster if s.owner)
+    sole = {owner for owner in owners if held[owner] == 1}
+    stores = []
+    for row in payload.get("stores") or []:
+        place = coordinates(str(row.get("storeKey") or "").split("|", 1)[0])
+        if place in places or (not place and str(row.get("owner")).lower() in sole):
+            stores.append(row)
     traders = [
         row for row in payload.get("traders") or [] if str(row.get("name")).lower() in owners
     ]
