@@ -15,13 +15,15 @@ older hourly rollups carry no attributable store, item or party (eco-app#132).
 from __future__ import annotations
 
 import re
-from collections.abc import Callable, Iterable
+from collections import defaultdict
+from collections.abc import Callable, Iterable, Sequence
 from typing import Any
 
 import httpx
 
-from .crafting import _normalize_admin_base, _now_iso
+from .crafting import _normalize_admin_base, _now_iso, prettify_eco_name
 from .ledger_window import WindowRequest, describe_window, resolve_bounds
+from .reply_templates import MAX_REPLY_CHARS
 from .store_match import RosterStore, StoreMatch, resolve_stores
 from .trades import (
     TradesLedger,
@@ -115,6 +117,63 @@ def select_trades(
             continue
         chosen.append(t)
     return chosen
+
+
+def _ranked(totals: dict[str, float], limit: int) -> str:
+    """The `limit` largest of totals as "2,000 Compost, 500 Stone, and 3 more"."""
+    rows = sorted(totals.items(), key=lambda kv: (-kv[1], kv[0]))
+    listed = ", ".join(
+        f"{round(units):,} {prettify_eco_name(item)}" for item, units in rows[:limit]
+    )
+    more = f", and {len(rows) - limit} more" if len(rows) > limit else ""
+    return f"{listed}{more}" if rows else "nothing"
+
+
+def store_trades_reply(
+    match: StoreMatch,
+    chosen: Sequence[_ParsedTrade],
+    name_map: dict[str, str],
+    window: dict[str, Any],
+    *,
+    live: bool,
+) -> str | None:
+    """One line on what one named store sold and bought, or None for the model to answer.
+
+    Null unless exactly one store was named outright. Silence is only reported for a
+    store the live list placed, since an owner-only match can miss its trades.
+    """
+    if len(match.matched) != 1 or match.resolved_from:
+        return None
+    store = match.matched[0]
+    name = store.name or store.label
+    over = f" for {window['label']}" if window.get("requested") else ""
+    if not chosen:
+        if not (live and store.location):
+            return None
+        line = f"No detailed trades are recorded at {name}{over}."
+        return line if len(line) <= MAX_REPLY_CHARS else None
+    sold: dict[str, float] = defaultdict(float)
+    bought: dict[str, float] = defaultdict(float)
+    customers: dict[str, float] = defaultdict(float)
+    for t in chosen:
+        if t.seller_id == t.shop_owner_id:
+            sold[t.item] += t.quantity
+            if t.buyer_id:
+                customers[_label(t.buyer_id, name_map)] += t.quantity
+        elif t.buyer_id == t.shop_owner_id:
+            bought[t.item] += t.quantity
+    top = ""
+    if customers:
+        buyer, units = min(customers.items(), key=lambda kv: (-kv[1], kv[0]))
+        top = f" Top customer: {buyer}, {round(units):,} units."
+    for limit in (3, 2, 1):
+        line = (
+            f"{name}, {window['label']}. Sold: {_ranked(sold, limit)}. "
+            f"Bought: {_ranked(bought, limit)}.{top}"
+        )
+        if len(line) <= MAX_REPLY_CHARS:
+            return line
+    return None
 
 
 def _store_filter(query: str, match: StoreMatch, source: str) -> dict[str, Any]:
@@ -226,6 +285,10 @@ async def fetch_trade_history(
     )
     ledger.window = describe_window(window, start, end, chosen, newest)
     ledger.store_filter = store_block
+    if store:
+        ledger.reply = store_trades_reply(
+            match, chosen, fetch.name_map, ledger.window, live=live is not None
+        )
     scope: list[str] = []
     if store:
         scope.append("the matched store")

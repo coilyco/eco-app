@@ -154,6 +154,8 @@ class TradesLedger:
     # narrowed to, and a sentence saying so. COI-3316.
     window: dict[str, Any] | None = None
     store_filter: dict[str, Any] | None = None
+    # One line for a single named store, sent only by get_trades' store call.
+    reply: str | None = None
     aggregate_scope: str | None = None
     # Detailed trades in the window and store before an item narrowed them. Not serialized.
     scoped_before_item: int | None = None

@@ -20,6 +20,8 @@ CURRENCIES_URI = "eco://vocab/currencies"
 PRICED_ITEMS_URI = "eco://vocab/priced-items"
 STORES_URI = "eco://vocab/stores"
 STAGES_URI = "eco://vocab/stages"
+WINDOWS_URI = "eco://vocab/windows"
+MAX_WINDOW_DAYS = 60
 ARGS_META_KEY = "coilyco/args"
 
 # Which vocabulary and which entry field each templated argument takes. The
@@ -44,6 +46,17 @@ TOOL_ARGS: dict[str, dict[str, dict[str, Any]]] = {
     },
     # The store's given name, as in find_trade: the owner question ("who owns <store>").
     "get_stores": {"store": {"vocabulary": STORES_URI, "field": "name", "ignore": SHOP_WORDS}},
+    # What a named store sold, over an optional stretch of days (COI-3407).
+    "get_trades": {
+        "store": {"vocabulary": STORES_URI, "field": "name", "ignore": SHOP_WORDS},
+        "item": {"vocabulary": ITEMS_URI, "field": "name", "ignore": SHOP_WORDS},
+        # A bare number is not a window, only one said with days or weeks.
+        "days": {
+            "vocabulary": WINDOWS_URI,
+            "field": "name",
+            "ignore": [str(n) for n in range(1, MAX_WINDOW_DAYS + 1)],
+        },
+    },
     # get_market folds spaces out only on the id side, so a multi-word display
     # name would never match: it takes the id.
     "get_market": {"item": {"vocabulary": ITEMS_URI, "field": "id", "ignore": SHOP_WORDS}},
@@ -57,6 +70,34 @@ TOOL_ARGS: dict[str, dict[str, dict[str, Any]]] = {
         "stage": {"vocabulary": STAGES_URI, "field": "name", "ignore": ["none"]},
     },
 }
+
+
+_NUMBER_WORDS = (
+    "one two three four five six seven eight nine ten eleven twelve thirteen fourteen".split()
+)
+# Phrases that name a window without a number of days.
+_NAMED_WINDOWS = {
+    1: ["today", "yesterday", "last day", "past day"],
+    2: ["couple of days", "last couple of days", "past couple of days"],
+    7: ["this week", "last week", "past week", "a week", "one week"],
+    14: ["2 weeks", "two weeks", "last 2 weeks", "past 2 weeks", "last two weeks"],
+}
+
+
+def window_vocabulary() -> list[dict[str, Any]]:
+    """A count of days per phrase. Forms are singular, since a plural matches one."""
+    entries = []
+    for days in range(1, MAX_WINDOW_DAYS + 1):
+        numbers = [str(days), *_NUMBER_WORDS[days - 1 : days]]
+        aliases = [
+            f"{lead}{n} {unit}"
+            for n in numbers
+            for unit in ("day", "server day")
+            for lead in ("", "last ", "past ")
+        ]
+        aliases += _NAMED_WINDOWS.get(days, [])
+        entries.append({"id": str(days), "name": str(days), "aliases": aliases})
+    return entries
 
 
 def item_vocabulary(index: RecipeIndex) -> list[dict[str, Any]]:

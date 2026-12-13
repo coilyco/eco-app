@@ -107,6 +107,14 @@ class TradesInput(BoundedServerInput):
     days: float | None = Field(
         default=None,
         gt=0,
+        # A caller filling arguments from a vocabulary sends the count as a string.
+        json_schema_extra={
+            "anyOf": [
+                {"type": "number", "exclusiveMinimum": 0},
+                {"type": "string", "pattern": "^[0-9]+$"},
+                {"type": "null"},
+            ]
+        },
         description=(
             "Optional count of server days back from the newest trade on record, as in 'the "
             "last 2 days' or 'this week' (7). Not with since_day."
