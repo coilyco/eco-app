@@ -11,8 +11,8 @@ import pytest
 from eco_mcp_app import server as eco_server
 from eco_mcp_app.reply_templates import REPLY_TEMPLATES, render_reply
 from eco_mcp_app.server import build_server
-from eco_mcp_app.store_match import RosterStore, StoreMatch
-from eco_mcp_app.store_owner import missing_reply, narrow_to_roster, owner_reply
+from eco_mcp_app.store_match import RosterStore, StoreMatch, missing_reply
+from eco_mcp_app.store_owner import narrow_to_roster, owner_reply
 
 ROSTER = [
     RosterStore(name="Fern & Co", owner="Mossbank", location="10,20,30"),
@@ -137,16 +137,10 @@ async def test_get_stores_by_given_name_carries_the_owner_reply(
 def test_a_near_miss_names_the_closest_stores_and_drops_an_at_sign() -> None:
     match = StoreMatch(matched=[], suggestions=[(0.7, ROSTER[1]), (0.7, ROSTER[2])])
 
-    assert missing_reply("@everyone  quil", match, {"stores": [], "traders": []}) == (
+    assert missing_reply("@everyone  quil", match) == (
         'No store or trader named "everyone quil" is on the live store list or in the trade '
         "record. Closest names: Tamsin's Quill Corner, Odalys's Quill Annex."
     )
-
-
-def test_a_name_the_trade_record_still_holds_is_not_called_missing() -> None:
-    match = StoreMatch(matched=[])
-
-    assert missing_reply("Tamsin", match, {"stores": [], "traders": [{"name": "Tamsin"}]}) is None
 
 
 @pytest.mark.asyncio

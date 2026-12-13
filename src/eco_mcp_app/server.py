@@ -48,7 +48,8 @@ from .progression import fetch_history, history_markdown
 from .public_routes import STORES_MAX_JSON_BYTES, STORES_NESTED_LIMIT, STORES_ROW_LIMIT
 from .reply_templates import with_reply_templates
 from .social import fetch_social, social_markdown
-from .store_owner import live_roster, missing_reply, narrow_to_roster, owner_reply
+from .store_match import missing_reply
+from .store_owner import live_roster, narrow_to_roster, owner_reply
 from .stores import directory_markdown, fetch_directory
 from .tech_progression import build_tech_progression, tech_progression_markdown
 from .telemetry import instrument_mcp_server
@@ -1977,6 +1978,9 @@ def build_server(
                 # A stale ledger or an item nobody resolved is for the model to explain.
                 unsure = stale_warning or (item_arg and resolved_item is None)
                 ledger_payload["reply"] = None if unsure else ledger.reply
+                # A miss is the whole answer, not an empty ledger to look past.
+                if ledger_payload["reply"] and not (ledger.store_filter or {}).get("matched"):
+                    ledger_text = ledger_payload["reply"]
             if item_filter is not None:
                 ledger_text += "\n" + _item_filter_line(item_filter)
             return CallToolResult(
@@ -2079,7 +2083,8 @@ def build_server(
             if args.get("store") and not args.get("item"):
                 reply = None
                 if roster_match is not None:
-                    missing = missing_reply(args["store"], roster_match, directory_payload)
+                    if not (directory_payload["stores"] or directory_payload["traders"]):
+                        missing = missing_reply(args["store"], roster_match)
                     reply = missing or owner_reply(roster_match, directory_payload)
                 directory_payload["reply"] = reply
             # A miss says so instead of listing every other store.

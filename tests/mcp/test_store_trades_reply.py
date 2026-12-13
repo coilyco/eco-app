@@ -100,10 +100,7 @@ def test_window_phrases_name_a_count_of_days() -> None:
     assert "this week" in by_days["7"]
 
 
-@pytest.mark.asyncio
-async def test_get_trades_by_store_and_a_string_day_count_carries_the_reply(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
+def _serve_one_sale(monkeypatch: pytest.MonkeyPatch) -> None:
     async def _parsed(**_: Any) -> SimpleNamespace:
         return SimpleNamespace(
             parsed=[_trade("CompostItem", 7, buyer="2", seller="1")],
@@ -125,6 +122,13 @@ async def test_get_trades_by_store_and_a_string_day_count_carries_the_reply(
     monkeypatch.setattr(trade_history, "_live_stores", _live)
     monkeypatch.setattr(trade_history, "_trades_cache", {})
     monkeypatch.setattr("eco_mcp_app.server._world_clock", _clock)
+
+
+@pytest.mark.asyncio
+async def test_get_trades_by_store_and_a_string_day_count_carries_the_reply(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _serve_one_sale(monkeypatch)
     handler = build_server().request_handlers[mt.CallToolRequest]
 
     result = await handler(
@@ -139,3 +143,22 @@ async def test_get_trades_by_store_and_a_string_day_count_carries_the_reply(
     payload = json.loads(result.root.content[-1].text)
     assert payload["reply"].startswith("Fern & Co, the last 2 server days")
     assert "Sold: 7 Compost. Bought: nothing." in payload["reply"]
+
+
+@pytest.mark.asyncio
+async def test_get_trades_for_a_name_nothing_has_says_so(monkeypatch: pytest.MonkeyPatch) -> None:
+    _serve_one_sale(monkeypatch)
+    handler = build_server().request_handlers[mt.CallToolRequest]
+
+    result = await handler(
+        mt.CallToolRequest(
+            method="tools/call",
+            params=mt.CallToolRequestParams(
+                name="get_trades", arguments={"store": "Nowhere Emporium", "days": "2"}
+            ),
+        )
+    )
+
+    payload = json.loads(result.root.content[-1].text)
+    assert payload["reply"].startswith('No store or trader named "Nowhere Emporium"')
+    assert result.root.content[0].text.startswith(payload["reply"])
