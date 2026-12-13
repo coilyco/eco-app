@@ -71,3 +71,18 @@ def owner_reply(match: StoreMatch, payload: dict[str, Any]) -> str | None:
             f" {trades:,} trades on record, the latest on day {int(rows[0].get('lastDay') or 0)}."
         )
     return line if len(line) <= MAX_REPLY_CHARS else None
+
+
+def missing_reply(query: str, match: StoreMatch, payload: dict[str, Any]) -> str | None:
+    """One line saying nothing has that name, or None when something matched.
+
+    A model handed empty rows and no words asks again until its rounds run out.
+    """
+    if match.matched or payload.get("stores") or payload.get("traders"):
+        return None
+    name = " ".join(query.replace("@", "").split())
+    line = f'No store or trader named "{name}" is on the live store list or in the trade record.'
+    close = ", ".join(store.label for _, store in match.suggestions or [])
+    if close:
+        line += f" Closest names: {close}."
+    return line if len(line) <= MAX_REPLY_CHARS else None
