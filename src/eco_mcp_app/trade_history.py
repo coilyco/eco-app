@@ -24,7 +24,7 @@ import httpx
 from .crafting import _normalize_admin_base, _now_iso, prettify_eco_name
 from .ledger_window import WindowRequest, describe_window, resolve_bounds
 from .reply_templates import MAX_REPLY_CHARS
-from .store_match import RosterStore, StoreMatch, resolve_stores
+from .store_match import RosterStore, StoreMatch, missing_reply, resolve_stores
 from .trades import (
     TradesLedger,
     _cache_key,
@@ -286,7 +286,8 @@ async def fetch_trade_history(
     ledger.window = describe_window(window, start, end, chosen, newest)
     ledger.store_filter = store_block
     if store:
-        ledger.reply = store_trades_reply(
+        miss = missing_reply(store, match) if live is not None else None
+        ledger.reply = miss or store_trades_reply(
             match, chosen, fetch.name_map, ledger.window, live=live is not None
         )
     scope: list[str] = []

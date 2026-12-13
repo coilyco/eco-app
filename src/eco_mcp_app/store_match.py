@@ -11,6 +11,8 @@ import re
 from collections.abc import Iterable
 from dataclasses import dataclass
 
+from .reply_templates import MAX_REPLY_CHARS
+
 # A name nothing contains is tried again as a near one. A lone near store, or one
 # clearly nearer than the rest, is answered as that store.
 NEAR_MIN_EDIT = 0.85
@@ -126,3 +128,18 @@ def resolve_stores(query: str, roster: Iterable[RosterStore]) -> StoreMatch:
     if near and (len(near) == 1 or near[0][0] - near[1][0] >= NEAR_MARGIN):
         return StoreMatch(matched=[near[0][1]], resolved_from=query.strip())
     return StoreMatch(matched=[], suggestions=near or None)
+
+
+def missing_reply(query: str, match: StoreMatch) -> str | None:
+    """One line saying nothing has that name, or None when something matched.
+
+    A model handed empty rows and no words asks again until its turn fails.
+    """
+    if match.matched:
+        return None
+    name = " ".join(query.replace("@", "").split())
+    line = f'No store or trader named "{name}" is on the live store list or in the trade record.'
+    close = ", ".join(store.label for _, store in match.suggestions or [])
+    if close:
+        line += f" Closest names: {close}."
+    return line if len(line) <= MAX_REPLY_CHARS else None
