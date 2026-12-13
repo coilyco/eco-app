@@ -36,4 +36,8 @@ schema-identical: the upstream file is about 6 MB, almost all other locales.
 rather than a tool result. Phase 2 is server-accurate recipes, reading the
 running server rather than a build-time export.
 
+## Searching the directory
+
+The `/recipes` box leads with what makes the typed word (the recipe so named, then any other recipe producing it, then near names) and puts recipes that only take it in under their own heading (COI-4723, `frontend/src/lib/recipeSearch.ts`).
+
 See also: [cost.md](cost.md), [modded-recipes.md](modded-recipes.md).

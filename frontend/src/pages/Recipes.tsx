@@ -6,6 +6,7 @@ import ItemLink from "../components/ItemLink"
 import FreshnessNote from "../components/FreshnessNote"
 import Layout from "../components/Layout"
 import { recipeHref } from "../lib/itemPage"
+import { searchRecipes } from "../lib/recipeSearch"
 import { fetchRecipeIndex, type Recipe } from "../lib/recipesApi"
 import { formatCount, formatDuration, prettifyEcoName } from "../lib/format"
 import { useFreshData } from "../lib/useFreshData"
@@ -17,7 +18,7 @@ const LIST_ROWS = 200
 // card on its item page (recipeHref, eco-app#8383). The whole recipe graph is one static bundled
 // payload (recipes.py / eco-app#100), so filtering is entirely client-side.
 //
-// Filters: ?q= (product + ingredient name search, the default), ?skill= (the
+// Filters: ?q= (recipe, product and ingredient names, ranked by lib/recipeSearch), ?skill= (the
 // profession gate), ?station=, and ?ingredient= — the reverse lookup, "what can
 // I make with X", the highest-value filter, reached by clicking an ingredient
 // on the detail page.
@@ -88,9 +89,9 @@ export default function Recipes() {
       .sort((a, b) => a.label.localeCompare(b.label))
   }, [index])
 
-  const needle = q.trim().toLowerCase()
-  const visible = useMemo(() => {
-    if (!index) return []
+  const typed = q.trim()
+  const found = useMemo(() => {
+    if (!index) return { makes: [], uses: [] }
     let rows = index.recipes
     if (skill) rows = rows.filter((r) => r.skill?.name === skill)
     if (station) rows = rows.filter((r) => r.station === station)
@@ -99,14 +100,35 @@ export default function Recipes() {
       rows = rows.filter((r) =>
         r.ingredients.some((i) => i.item === ingredient || (i.isTag && index?.tags[i.item]?.includes(ingredient))),
       )
-    if (needle) {
-      rows = rows.filter((r) => {
-        if (r.displayName.toLowerCase().includes(needle)) return true
-        return r.ingredients.some((i) => i.displayName.toLowerCase().includes(needle))
-      })
-    }
-    return rows.slice(0, LIST_ROWS)
-  }, [index, skill, station, ingredient, needle])
+    // Ranked before the cap, so the cap never drops the recipe that makes it.
+    const { makes, uses } = searchRecipes(rows, typed)
+    const shown = makes.slice(0, LIST_ROWS)
+    return { makes: shown, uses: uses.slice(0, LIST_ROWS - shown.length) }
+  }, [index, skill, station, ingredient, typed])
+  const visible = found.makes.length + found.uses.length
+
+  const row = (r: Recipe) => (
+    <tr key={r.name} data-testid="recipe-row">
+      <td>
+        <Link className="linklike" to={recipeHref(r)}>
+          {r.displayName}
+        </Link>
+        {/* Says why "Smelt Iron" answers "iron bar". */}
+        {typed && r.product.displayName !== r.displayName && (
+          <span className="recipe-makes">makes {r.product.displayName}</span>
+        )}
+      </td>
+      <td>{r.station ? prettifyEcoName(r.station) : "—"}</td>
+      <td>
+        {r.skill
+          ? `${prettifyEcoName(r.skill.name.replace(/Skill$/, ""))} ${r.skill.level > 0 ? `level ${r.skill.level}` : ""}`.trim()
+          : "—"}
+      </td>
+      <td>{ingredientSummary(r)}</td>
+      <td className="num">{r.laborCost ? formatCount(r.laborCost) : "—"}</td>
+      <td className="num">{craftTime(r.craftMinutes)}</td>
+    </tr>
+  )
 
   const total = index?.recipes.length ?? 0
   const anyFilter = Boolean(q || skill || station || ingredient)
@@ -210,11 +232,11 @@ export default function Recipes() {
             <h2 className="section-title">
               Recipes{" "}
               <span className="section-sub">
-                (showing {visible.length}
-                {total > visible.length ? ` of ${formatCount(total)}` : ""})
+                (showing {visible}
+                {total > visible ? ` of ${formatCount(total)}` : ""})
               </span>
             </h2>
-            {visible.length === 0 ? (
+            {visible === 0 ? (
               <p className="empty-note" data-testid="recipes-no-match">
                 No recipes match these filters.
               </p>
@@ -230,29 +252,21 @@ export default function Recipes() {
                     <th className="num">Time</th>
                   </tr>
                 </thead>
-                <tbody>
-                  {visible.map((r) => (
-                    <tr key={r.name} data-testid="recipe-row">
-                      <td>
-                        <Link
-                          className="linklike"
-                          to={recipeHref(r)}
-                        >
-                          {r.displayName}
-                        </Link>
-                      </td>
-                      <td>{r.station ? prettifyEcoName(r.station) : "—"}</td>
-                      <td>
-                        {r.skill
-                          ? `${prettifyEcoName(r.skill.name.replace(/Skill$/, ""))} ${r.skill.level > 0 ? `level ${r.skill.level}` : ""}`.trim()
-                          : "—"}
-                      </td>
-                      <td>{ingredientSummary(r)}</td>
-                      <td className="num">{r.laborCost ? formatCount(r.laborCost) : "—"}</td>
-                      <td className="num">{craftTime(r.craftMinutes)}</td>
-                    </tr>
-                  ))}
-                </tbody>
+                {found.makes.length > 0 && <tbody data-testid="recipes-makes">{found.makes.map(row)}</tbody>}
+                {found.uses.length > 0 && (
+                  <tbody data-testid="recipes-uses">
+                    {typed && (
+                      <tr className="recipe-group">
+                        <th scope="rowgroup" colSpan={6}>
+                          {found.makes.length > 0
+                            ? `These use “${typed}” as an ingredient`
+                            : `No recipe makes “${typed}”. These use it.`}
+                        </th>
+                      </tr>
+                    )}
+                    {found.uses.map(row)}
+                  </tbody>
+                )}
               </table>
             )}
           </section>
