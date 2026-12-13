@@ -19,6 +19,8 @@ Every item price shows its historical norm beside it: how the price compares wit
 
 The sale count is always shown. Compact mode (default) shows the short form, with the full sentence in a screen-reader span and the hover title. A price 50% over or more, or 30% under or more, by the same rounded percent (`isFarFromUsual`), reads in full-weight text instead of dim, never colour, as a far price is good for one side only.
 
+The one place a note is hidden is the Buy and Sell rows of [the item page's short answers](item-pages.md), where the Price row above already says what is usual. A price far from usual keeps its note there.
+
 ## Where the multiple comes from
 
 A payload holds one `norm` per item row and one `normContext` (stage, live currency, caveat). `hydrateNorms` folds the context into every norm when `fetchJsonOrNull` (or the item fetch) reads it. Nested offers use their row's norm. When currencies match the page divides its own price by `referencePrice`, else it uses the server's `multiple`.

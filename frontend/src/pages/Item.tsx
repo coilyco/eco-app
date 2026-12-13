@@ -3,6 +3,7 @@ import { Link, Navigate, useLocation, useSearchParams } from "react-router-dom"
 import CopyFactLink from "../components/CopyFactLink"
 import EcoRichText from "../components/EcoRichText"
 import FreshnessNote from "../components/FreshnessNote"
+import ItemAnswers from "../components/ItemAnswers"
 import ItemPrice from "../components/ItemPrice"
 import Layout from "../components/Layout"
 import RecipeCard from "../components/RecipeCard"
@@ -243,6 +244,12 @@ export default function Item() {
   // beside a suggestion one sale could set (COI-4517).
   const thinSales = suggestion ? suggestion.sales : 0
   const reference = pivot && thinSales < 5 && pivot.norm?.referencePrice != null ? pivot.norm : null
+  const hasPriceSection = !!pivot && (pivot.tradeCount > 0 || !!reference)
+  // A shelf offer is a price even before anything has sold or been made (COI-4518).
+  const hasShelfSections =
+    !!pivot &&
+    !!summary &&
+    (pivot.tradeCount > 0 || pivot.craftCount > 0 || summary.supply.offers.length > 0 || summary.demand.offers.length > 0)
   // Reference "now" for relative time: the world clock if we have it, else the
   // newest event on the page (formatRelative clamps future to "just now").
   // Plain consts — react-compiler memoizes; a manual useMemo here trips its
@@ -304,12 +311,32 @@ export default function Item() {
         <h1 className="hero-title">
           {pretty ? (
             <>
-              Everything about <span className="accent">{pretty}</span>
+              <span className="item-title-lead">Everything about</span>{" "}
+              <span className="accent">{pretty}</span>
             </>
           ) : (
             <>Pick an item</>
           )}
         </h1>
+        {id && !pivot && error && (
+          <p className="hero-pill hero-pill-muted" data-testid="item-error">
+            item history unavailable right now
+          </p>
+        )}
+        {id && (
+          <ItemAnswers
+            pivot={pivot}
+            failed={error}
+            settled={idSettled}
+            suggestion={suggestion}
+            reference={reference}
+            hasPriceSection={hasPriceSection}
+            hasShelfSections={hasShelfSections}
+            makes={makes}
+            recipes={makesIndex}
+            recipesFailed={!!makesPlane.error}
+          />
+        )}
         {tags.length > 0 && (
           <nav className="tag-links" aria-label="Tags" data-testid="item-tags">
             <span className="section-sub" aria-hidden="true">
@@ -331,11 +358,6 @@ export default function Item() {
             <span className="pulse-dot" aria-hidden="true" />
             {formatCount(pivot.tradeCount)} trades · {formatCount(pivot.craftQuantity)} made
             {pivot.tradeVolume ? ` · ${formatCount(pivot.tradeVolume)} spent on it` : ""}
-          </p>
-        )}
-        {id && !pivot && error && (
-          <p className="hero-pill hero-pill-muted" data-testid="item-error">
-            item history unavailable right now
           </p>
         )}
         {item && (
@@ -374,9 +396,9 @@ export default function Item() {
       )}
 
       {/* What to ask and bid, from the sales this page holds. Credits are not converted. */}
-      {pivot && (pivot.tradeCount > 0 || reference) && (
+      {pivot && hasPriceSection && (
         <section aria-labelledby="price-suggestion" data-testid="item-suggestion">
-          <h2 className="section-title" id="price-suggestion">
+          <h2 className="section-title" id="price-suggestion" tabIndex={-1}>
             Suggested price{" "}
             <span className="section-sub">{reference && !suggestion ? "(from past cycles)" : "(from what it sold for here)"}</span>
           </h2>
@@ -423,8 +445,7 @@ export default function Item() {
       )}
 
       {/* Actionable summary — should I craft it, where do I buy it, who buys it. */}
-      {/* A shelf offer is a price even before anything has sold or been made (COI-4518). */}
-      {pivot && summary && (pivot.tradeCount > 0 || pivot.craftCount > 0 || summary.supply.offers.length > 0 || summary.demand.offers.length > 0) && (
+      {pivot && summary && hasShelfSections && (
         <section className="summary-cols" data-testid="item-summary">
           <div>
             <h2 className="section-title">Who can make it</h2>
@@ -454,7 +475,7 @@ export default function Item() {
             )}
           </div>
           <div>
-            <h2 className="section-title">
+            <h2 className="section-title" id="where-to-buy" tabIndex={-1}>
               Where to buy it{" "}
               <span className="section-sub">
                 ({summary.live ? "on sale now" : "from past sales"})
@@ -493,7 +514,9 @@ export default function Item() {
             )}
           </div>
           <div>
-            <h2 className="section-title">Who is buying</h2>
+            <h2 className="section-title" id="who-is-buying" tabIndex={-1}>
+              Who is buying
+            </h2>
             <CopyFactLink path="/item" params={{ id }} show="buy" about="who is buying" />
             {summary.demand.offers.length === 0 ? (
               <p className="empty-note">Nobody is asking to buy it right now.</p>
@@ -531,7 +554,7 @@ export default function Item() {
 
       {id && (
         <section aria-labelledby="how-to-make" data-testid="item-recipes">
-          <h2 className="section-title" id="how-to-make">
+          <h2 className="section-title" id="how-to-make" tabIndex={-1}>
             How to make it{" "}
             {makes.length > 0 && <span className="section-sub">({makes.length})</span>}
           </h2>

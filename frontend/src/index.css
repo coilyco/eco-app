@@ -2579,3 +2579,73 @@ section > .filter-row:not(:last-child) {
 .tag-summary {
   grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
 }
+
+/* An item's short answers, under its name, so a phone's first screen has them (COI-4723). */
+.item-answers {
+  --k-content: var(--k-ground);
+  margin: var(--k-s-3) 0 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--card-border);
+  border-radius: var(--k-r-1);
+  background: var(--k-surface);
+}
+
+.item-answers li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 3.5rem minmax(0, 1fr);
+  gap: var(--k-s-3);
+  min-height: 44px;
+  padding: var(--k-s-2) var(--k-s-3);
+  overflow-wrap: anywhere;
+}
+
+.item-answers li + li {
+  border-top: 1px solid var(--card-border);
+}
+
+.item-answers-label {
+  font-weight: 600;
+}
+
+/* The whole row is the tap target, while the link's name stays one word. */
+.item-answers a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.item-answers .item-price__value {
+  font-weight: 600;
+  color: var(--leaf);
+}
+
+.item-answers-where {
+  display: block;
+}
+
+/* The Price row already says what is usual, so Buy and Sell repeat it only for
+   a price far from it. Hidden from everyone, so it is not read out three times. */
+.item-answers-offer .item-price__norm:not(.item-price__norm--far) {
+  display: none;
+}
+
+/* On a phone the name alone keeps the title to one line. */
+@media (max-width: 600px) {
+  .item-title-lead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+#price-suggestion,
+#where-to-buy,
+#who-is-buying,
+#how-to-make {
+  scroll-margin-top: var(--k-s-4);
+}
