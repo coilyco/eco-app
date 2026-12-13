@@ -1,9 +1,9 @@
 """Unit tests for the browser-only world-map plane (`/preview-map.json`).
 
 The plane is the raster stack the SPA `/map` page reads: the world preview,
-the optional pollution raster, and per-biome highlight rasters. The `get_map`
-tool and its property-deed path are gone (COI-2092), so the last tests here pin
-that they stay gone.
+the optional pollution raster, per-biome highlight rasters, and the deed plots
+the town layer draws (COI-4534). The `get_map` tool is gone (COI-2092), so the
+last tests here pin that it stays gone.
 """
 
 from __future__ import annotations
@@ -33,13 +33,24 @@ def _fake_dimension() -> dict[str, int]:
     return {"x": 720, "y": 200, "z": 720}
 
 
+def _fake_property() -> dict[str, list[dict[str, int]]]:
+    return {
+        "Homestead of Ada, Owner: Ada": [{"x": 5, "y": 10}, {"x": 10, "y": 10}],
+        "Ada's Small Canoe Deed, Owner: Ada": [],
+    }
+
+
 def _mock_upstream(
     base: str = ECO_BASE_URL_DEFAULT,
     *,
     pollution: bool = True,
     served_biomes: frozenset[str] = frozenset(),
+    deeds: httpx.Response | None = None,
 ) -> None:
-    """Stub the upstream rasters. Biome layers not in `served_biomes` answer 401."""
+    """Stub the upstream. Biome layers not in `served_biomes` answer 401."""
+    respx.get(f"{base}/api/v1/map/property").mock(
+        return_value=deeds or httpx.Response(200, json=_fake_property())
+    )
     respx.get(f"{base}/api/v1/map/dimension").mock(
         return_value=httpx.Response(200, json=_fake_dimension())
     )
@@ -76,6 +87,7 @@ def test_build_map_payload_is_the_raster_plane_only() -> None:
         "gifDataUri",
         "pollutionDataUri",
         "biomeLayers",
+        "deeds",
     }
     assert payload["view"] == "eco_map"
     assert payload["sourceUrl"] == "http://eco.example.com:3001"
@@ -85,6 +97,34 @@ def test_build_map_payload_is_the_raster_plane_only() -> None:
     assert payload["gifDataUri"].startswith("data:image/gif;base64,")
     assert payload["pollutionDataUri"] is None
     assert payload["biomeLayers"] == []
+    assert payload["deeds"] is None
+
+
+def test_shape_deeds_keeps_plots_and_drops_empty_or_odd_rows() -> None:
+    raw = {
+        **_fake_property(),
+        "no owner marker": [{"x": 1, "y": 2}],
+        "Odd, Owner: Bo": [{"x": "1", "y": 2}, None],
+        "Town, Hall, Owner: Cy": [{"x": 1, "y": 2}],
+    }
+    assert eco_map.shape_deeds(raw) == [
+        {"name": "Homestead of Ada", "owner": "Ada", "plots": [[5, 10], [10, 10]]},
+        {"name": "Town, Hall", "owner": "Cy", "plots": [[1, 2]]},
+    ]
+    assert eco_map.shape_deeds(["not a mapping"]) is None
+
+
+@pytest.mark.asyncio
+@respx.mock
+@pytest.mark.parametrize(
+    "answer",
+    [httpx.Response(500), httpx.Response(200, text="<html>not json</html>")],
+)
+async def test_a_bad_deed_read_hides_the_layer_not_the_map(answer: httpx.Response) -> None:
+    _mock_upstream(deeds=answer)
+    payload = build_map_payload(await eco_map.fetch_map_bundle())
+    assert payload["deeds"] is None
+    assert payload["gifDataUri"].startswith("data:image/gif;base64,")
 
 
 # ---- upstream fetch -------------------------------------------------------
@@ -92,12 +132,10 @@ def test_build_map_payload_is_the_raster_plane_only() -> None:
 
 @pytest.mark.asyncio
 @respx.mock
-async def test_fetch_map_bundle_never_asks_for_property_deeds() -> None:
-    # The deed endpoint is deliberately unmocked: respx fails the test on any
-    # request it has no route for, so a stray property fetch cannot pass.
+async def test_fetch_map_bundle_reads_rasters_and_deeds() -> None:
     _mock_upstream()
     bundle = await eco_map.fetch_map_bundle()
-    assert "property" not in bundle
+    assert bundle["property"] == _fake_property()
     assert bundle["dimension"]["x"] == 720
     assert bundle["preview_gif"] == _TINY_GIF
     assert bundle["pollution_gif"] == _TINY_GIF
@@ -161,7 +199,7 @@ def client() -> Iterator[TestClient]:
 
 @respx.mock
 def test_preview_map_json_serves_the_raster_stack(client: TestClient) -> None:
-    """What the /map page reads: preview, pollution and biome rasters, no deeds."""
+    """What the /map page reads: preview, pollution, biome rasters and deed plots."""
     _mock_upstream(served_biomes=frozenset({"OceanBiome"}))
     r = client.get("/preview-map.json")
     assert r.status_code == 200
@@ -171,8 +209,9 @@ def test_preview_map_json_serves_the_raster_stack(client: TestClient) -> None:
     assert body["pollutionDataUri"].startswith("data:image/gif;base64,")
     assert [b["name"] for b in body["biomeLayers"]] == ["OceanBiome"]
     assert body["worldDim"] == {"x": 720, "y": 200, "z": 720}
-    for gone in ("deeds", "deedCount", "polygons", "owners", "ownerStyles", "seamNote"):
-        assert gone not in body
+    assert body["deeds"] == [
+        {"name": "Homestead of Ada", "owner": "Ada", "plots": [[5, 10], [10, 10]]}
+    ]
 
 
 @respx.mock

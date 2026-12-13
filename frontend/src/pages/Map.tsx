@@ -4,6 +4,7 @@ import FreshnessNote from "../components/FreshnessNote"
 import Layout from "../components/Layout"
 import Loading from "../components/Loading"
 import PollutersTable from "../components/PollutersTable"
+import WorldMap from "../components/WorldMap"
 import { type ClimateSnapshot, fetchClimateWithDevices } from "../lib/climateApi"
 import { useFreshData } from "../lib/useFreshData"
 import {
@@ -19,7 +20,7 @@ import {
   formatFetchedAt,
   prettifyEcoName,
 } from "../lib/format"
-import { type MapPayload, fetchMap } from "../lib/mapApi"
+import { fetchMap } from "../lib/mapApi"
 
 // ---------------------------------------------------------------------------
 // Donut geometry — shared with the in-chat MCP ecoregion card so the two
@@ -462,44 +463,6 @@ function ClimateSection({ snap, pageLoadedAt }: { snap: ClimateSnapshot; pageLoa
       {snap.polluters && <PollutersTable block={snap.polluters} />}
       <ClimateCoordination snap={snap} />
     </section>
-  )
-}
-
-// ---------------------------------------------------------------------------
-// The map itself: base preview plus per-biome highlight rasters (#82). Deed
-// polygons never lined up (eco-app#8349) and the payload no longer carries them.
-// ---------------------------------------------------------------------------
-function WorldMap({
-  map,
-  hoveredBiome,
-}: {
-  map: MapPayload
-  hoveredBiome: string | null
-}) {
-  return (
-    <div className="map-figure">
-      <div className="map-frame" data-testid="map-frame" style={{ aspectRatio: "1 / 1" }}>
-        <img className="map-base" src={map.gifDataUri} alt="Map of the Eco world" draggable={false} />
-        {map.pollutionDataUri && (
-          <img className="map-pollution" src={map.pollutionDataUri} alt="" aria-hidden="true" />
-        )}
-        {/* Per-biome highlight rasters — invisible until their biome is hovered. */}
-        {map.biomeLayers.map((b) => (
-          <img
-            key={b.name}
-            className="map-biome"
-            src={b.dataUri}
-            alt=""
-            aria-hidden="true"
-            data-testid={`map-biome-${b.name}`}
-            style={{ opacity: hoveredBiome === b.name ? 0.92 : 0 }}
-          />
-        ))}
-      </div>
-      <p className="map-meta" data-testid="map-meta">
-        world size {map.worldDim.x} × {map.worldDim.z}
-      </p>
-    </div>
   )
 }
 
