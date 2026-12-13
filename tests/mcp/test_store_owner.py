@@ -11,8 +11,8 @@ import pytest
 from eco_mcp_app import server as eco_server
 from eco_mcp_app.reply_templates import REPLY_TEMPLATES, render_reply
 from eco_mcp_app.server import build_server
-from eco_mcp_app.store_match import RosterStore
-from eco_mcp_app.store_owner import narrow_to_roster, owner_reply
+from eco_mcp_app.store_match import RosterStore, StoreMatch
+from eco_mcp_app.store_owner import missing_reply, narrow_to_roster, owner_reply
 
 ROSTER = [
     RosterStore(name="Fern & Co", owner="Mossbank", location="10,20,30"),
@@ -132,3 +132,49 @@ async def test_get_stores_by_given_name_carries_the_owner_reply(
     payload = json.loads(result.root.content[-1].text)
     assert payload["reply"].startswith("Fern & Co is owned by Mossbank.")
     assert [r["owner"] for r in payload["stores"]] == ["Mossbank"]
+
+
+def test_a_near_miss_names_the_closest_stores_and_drops_an_at_sign() -> None:
+    match = StoreMatch(matched=[], suggestions=[(0.7, ROSTER[1]), (0.7, ROSTER[2])])
+
+    assert missing_reply("@everyone  quil", match, {"stores": [], "traders": []}) == (
+        'No store or trader named "everyone quil" is on the live store list or in the trade '
+        "record. Closest names: Tamsin's Quill Corner, Odalys's Quill Annex."
+    )
+
+
+def test_a_name_the_trade_record_still_holds_is_not_called_missing() -> None:
+    match = StoreMatch(matched=[])
+
+    assert missing_reply("Tamsin", match, {"stores": [], "traders": [{"name": "Tamsin"}]}) is None
+
+
+@pytest.mark.asyncio
+async def test_get_stores_for_a_name_nothing_has_says_so(monkeypatch: pytest.MonkeyPatch) -> None:
+    class _Directory:
+        def to_dict(self) -> dict[str, Any]:
+            return _payload()
+
+    async def _fetch(**_: Any) -> _Directory:
+        return _Directory()
+
+    async def _roster(*_: Any) -> list[RosterStore]:
+        return ROSTER
+
+    monkeypatch.setattr(eco_server, "fetch_directory", _fetch)
+    monkeypatch.setattr(eco_server, "live_roster", _roster)
+    handler = build_server().request_handlers[mt.CallToolRequest]
+
+    result = await handler(
+        mt.CallToolRequest(
+            method="tools/call",
+            params=mt.CallToolRequestParams(
+                name="get_stores", arguments={"store": "Nowhere Emporium"}
+            ),
+        )
+    )
+
+    payload = json.loads(result.root.content[-1].text)
+    assert payload["reply"].startswith('No store or trader named "Nowhere Emporium"')
+    assert result.root.content[0].text.startswith(payload["reply"])
+    assert payload["stores"] == []
