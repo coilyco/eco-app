@@ -1715,6 +1715,12 @@ def build_server(
                 mimeType="application/json",
             ),
             Resource(
+                uri=AnyUrl(vocab_mod.WINDOWS_URI),
+                name="eco-window-vocabulary",
+                description="Phrases for a stretch of days, for get_trades's days.",
+                mimeType="application/json",
+            ),
+            Resource(
                 uri=AnyUrl(vocab_mod.STAGES_URI),
                 name="eco-stage-vocabulary",
                 description="Every upgrade stage with its shorthand, for price_by_stage's stage.",
@@ -1736,6 +1742,8 @@ def build_server(
         elif key == vocab_mod.PRICED_ITEMS_URI:
             price_norms = norms_mod.load()
             entries = price_norms.vocabulary(_recipe_items()) if price_norms else []
+        elif key == vocab_mod.WINDOWS_URI:
+            entries = vocab_mod.window_vocabulary()
         elif key == vocab_mod.STAGES_URI:
             from .upgrade_words import stage_vocabulary
 
@@ -1965,6 +1973,10 @@ def build_server(
             ledger_text = ledger_markdown(ledger)
             if stale_warning:
                 ledger_text += f"\n- ⚠ {stale_warning}"
+            if store_arg:
+                # A stale ledger or an item nobody resolved is for the model to explain.
+                unsure = stale_warning or (item_arg and resolved_item is None)
+                ledger_payload["reply"] = None if unsure else ledger.reply
             if item_filter is not None:
                 ledger_text += "\n" + _item_filter_line(item_filter)
             return CallToolResult(

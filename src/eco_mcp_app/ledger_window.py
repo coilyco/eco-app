@@ -86,7 +86,8 @@ def describe_window(
     first = min((t.day for t in chosen), default=None)
     last = max((t.day for t in chosen), default=None)
     if request.days is not None and end is not None and start is not None:
-        label = f"the last {request.days:g} server days (days {_day(start)} to {_day(end)})"
+        unit = "day" if request.days == 1 else "days"
+        label = f"the last {request.days:g} server {unit} (days {_day(start)} to {_day(end)})"
     elif request.asked:
         left = f"day {_day(start)}" if start is not None else "the first trade on record"
         right = f"day {_day(end)}" if end is not None else "the newest trade"

@@ -46,6 +46,14 @@ REPLY_TEMPLATES: dict[str, list[dict[str, Any]]] = {
     # Who owns a named store: the payload carries one line, or null when the name did
     # not resolve to exactly one store (COI-3407).
     "get_stores": [{"when_args": ["store"], "text": "{{reply}}"}],
+    # What a named store sold and bought: the payload carries the line, or null when
+    # the model should answer. Most arguments first, so a said item or window is kept.
+    "get_trades": [
+        {"when_args": ["store", "item", "days"], "text": "{{reply}}"},
+        {"when_args": ["store", "item"], "text": "{{reply}}"},
+        {"when_args": ["store", "days"], "text": "{{reply}}"},
+        {"when_args": ["store"], "text": "{{reply}}"},
+    ],
     "get_market": [
         {
             "when_args": ["item"],
