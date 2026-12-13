@@ -11,7 +11,7 @@ import pytest
 from eco_mcp_app import server as eco_server
 from eco_mcp_app.reply_templates import REPLY_TEMPLATES, render_reply
 from eco_mcp_app.server import build_server
-from eco_mcp_app.store_match import RosterStore, StoreMatch, missing_reply
+from eco_mcp_app.store_match import RosterStore, StoreMatch, missing_reply, resolve_stores
 from eco_mcp_app.store_owner import narrow_to_roster, owner_reply
 
 ROSTER = [
@@ -137,7 +137,7 @@ async def test_get_stores_by_given_name_carries_the_owner_reply(
 def test_a_near_miss_names_the_closest_stores_and_drops_an_at_sign() -> None:
     match = StoreMatch(matched=[], suggestions=[(0.7, ROSTER[1]), (0.7, ROSTER[2])])
 
-    assert missing_reply("@everyone  quil", match) == (
+    assert missing_reply("@everyone  quil", match, ROSTER) == (
         'No store or trader named "everyone quil" is on the live store list or in the trade '
         "record. Closest names: Tamsin's Quill Corner, Odalys's Quill Annex."
     )
@@ -172,3 +172,27 @@ async def test_get_stores_for_a_name_nothing_has_says_so(monkeypatch: pytest.Mon
     assert payload["reply"].startswith('No store or trader named "Nowhere Emporium"')
     assert result.root.content[0].text.startswith(payload["reply"])
     assert payload["stores"] == []
+
+
+@pytest.mark.parametrize("query", ["Tamsin's Store", "tamsins store"])
+def test_the_name_trade_history_gives_a_store_finds_its_owners_store(query: str) -> None:
+    assert [s.name for s in resolve_stores(query, ROSTER).matched] == ["Quill Corner"]
+
+
+@pytest.mark.parametrize("query", ["Tamsin's Wood Cart", "the Mossbank shop"])
+def test_a_query_naming_a_known_player_is_never_called_missing(query: str) -> None:
+    assert missing_reply(query, StoreMatch(matched=[]), ROSTER) is None
+
+
+def test_a_history_row_with_no_location_joins_its_owners_only_store() -> None:
+    payload: dict[str, Any] = {
+        "stores": [{"storeKey": "|9", "owner": "Mossbank", "tradeCount": 5, "lastDay": 1.5}],
+        "traders": [],
+        "warnings": [],
+    }
+
+    match = narrow_to_roster(payload, "Fern & Co", ROSTER)
+
+    assert owner_reply(match, payload) == (
+        "Fern & Co is owned by Mossbank. 5 trades on record, the latest on day 1."
+    )

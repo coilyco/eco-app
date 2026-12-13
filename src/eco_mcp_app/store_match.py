@@ -107,7 +107,10 @@ def resolve_stores(query: str, roster: Iterable[RosterStore]) -> StoreMatch:
     want = norm_store(query)
     if not want:
         return StoreMatch(matched=[])
-    exact = [s for s in stores if contains_match(s, want)]
+    # Trade history calls a store "<owner>'s Store" whatever its owner named it.
+    exact = [s for s in stores if contains_match(s, want)] or [
+        s for s in stores if s.owner and want == norm_store(s.owner) + "sstore"
+    ]
     if exact:
         return StoreMatch(matched=exact)
     scored = sorted(
@@ -130,12 +133,15 @@ def resolve_stores(query: str, roster: Iterable[RosterStore]) -> StoreMatch:
     return StoreMatch(matched=[], suggestions=near or None)
 
 
-def missing_reply(query: str, match: StoreMatch) -> str | None:
-    """One line saying nothing has that name, or None when something matched.
+def missing_reply(query: str, match: StoreMatch, roster: Iterable[RosterStore]) -> str | None:
+    """One line saying nothing has that name, or None when it might be something here.
 
     A model handed empty rows and no words asks again until its turn fails.
     """
-    if match.matched:
+    want = norm_store(query)
+    owners = (norm_store(s.owner) for s in roster)
+    # A query naming a known player is never called missing: it may be their store.
+    if match.matched or any(owner and owner in want for owner in owners):
         return None
     name = " ".join(query.replace("@", "").split())
     line = f'No store or trader named "{name}" is on the live store list or in the trade record.'

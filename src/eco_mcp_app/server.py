@@ -2084,7 +2084,7 @@ def build_server(
                 reply = None
                 if roster_match is not None:
                     if not (directory_payload["stores"] or directory_payload["traders"]):
-                        missing = missing_reply(args["store"], roster_match)
+                        missing = missing_reply(args["store"], roster_match, roster)
                     reply = missing or owner_reply(roster_match, directory_payload)
                 directory_payload["reply"] = reply
             # A miss says so instead of listing every other store.
