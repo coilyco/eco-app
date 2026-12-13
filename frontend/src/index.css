@@ -2661,3 +2661,27 @@ section > .filter-row:not(:last-child) {
   color: var(--ink);
   letter-spacing: normal;
 }
+
+/* The players holding a specialty, run along the row (COI-4723). */
+.holder-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--k-s-1) var(--k-s-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ledger-table tbody th[scope="row"] {
+  color: var(--ink);
+  letter-spacing: normal;
+}
+
+/* A phone keeps the two columns that answer who to ask. Profession and the count
+   are both in the Professions section below. */
+@media (max-width: 600px) {
+  .specialty-table tr > :nth-child(2),
+  .specialty-table tr > :nth-child(4) {
+    display: none;
+  }
+}
