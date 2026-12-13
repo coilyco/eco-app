@@ -2,7 +2,8 @@
 
 With `ECO_DAILY_DIR` set, a task in the web app reads the server every ten minutes and
 adds each unmerged row to `working/`. A closed day becomes `cycle-C-day-N.json`, which
-`daily.with_saved` serves. docs/daily.md.
+`daily.with_saved` serves, and a day the server can't answer for is read from the held
+rows. docs/daily.md.
 """
 
 from __future__ import annotations
@@ -12,13 +13,16 @@ import gzip
 import json
 import logging
 import os
+import re
 import tempfile
+import time
 from collections import Counter, defaultdict
 from collections.abc import Sequence
 from dataclasses import asdict, replace
 from pathlib import Path
 from typing import Any
 
+import httpx
 import sentry_sdk
 
 from . import daily, norms
@@ -29,6 +33,7 @@ from .trades import ParsedTradeFetch, _ParsedTrade
 log = logging.getLogger("uvicorn.error")
 
 INTERVAL_S = 600.0
+_WORKING = re.compile(r"cycle-(\d+)-day-(\d+)\.json\.gz")
 
 
 def working_path(root: Path, cycle: int, day: int) -> Path:
@@ -151,31 +156,162 @@ def update(
     return new, new != held
 
 
-async def kept_day(
-    held: dict[str, Any],
+def fill_day(
+    held: dict[str, Any], day: int, trades: list[_ParsedTrade], crafts: list[Craft]
+) -> tuple[list[_ParsedTrade], list[Craft]]:
+    """The server's rows, with `day` swapped for held and unmerged rows where together
+    they are every event it counts. Otherwise its merged rows stay and mark the gap."""
+    start, end = daily.window(day)
+    here = [t for t in trades if start <= t.time_s < end]
+    rows = union_trades(
+        [_ParsedTrade(**t) for t in held["trades"]], [t for t in here if not t.is_rollup]
+    )
+    if len(rows) >= max(held["tradeTotal"], sum(t.event_count for t in here)):
+        trades = [t for t in trades if not start <= t.time_s < end] + rows
+    made = [c for c in crafts if start <= c.time_s < end]
+    detail = Counter((c.time_s, c.item) for c in made if c.count == 1)
+    before: Counter[tuple[float, str]] = Counter((t, item) for t, item in held["crafts"])
+    both = before | detail
+    if both.total() >= max(held["craftTotal"], sum(c.count for c in made)):
+        crafts = [c for c in crafts if not start <= c.time_s < end]
+        crafts += [Craft(t, item, 1) for t, item in both.elements()]
+    return trades, crafts
+
+
+def with_held(
+    root: Path, cycle: int, days: range, trades: list[_ParsedTrade], crafts: list[Craft]
+) -> tuple[list[_ParsedTrade], list[Craft], dict[str, str]]:
+    """`fill_day` over `days`, and every name those days hold."""
+    names: dict[str, str] = {}
+    for day in days:
+        held = load(working_path(root, cycle, day))
+        trades, crafts = fill_day(held, day, trades, crafts)
+        names |= held["names"]
+    return trades, crafts, names
+
+
+async def live_day(
+    root: Path,
     day: int,
     today: int,
     info: dict[str, Any],
-    fetch: ParsedTradeFetch,
-    crafts: Sequence[Craft],
+    fetch: ParsedTradeFetch | None,
+    crafts: Sequence[Craft] | None,
 ) -> dict[str, Any]:
-    """The page's payload for `day`, folded from the held rows. Rows before the day
-    stay live, so the first-time lists know what they knew on the page."""
+    """The page's payload for a day asked of the server, filled from the volume."""
+    cycle = norms.cycle_from_info(info) or (await norms.live_context(None)).cycle
+    trades = (fetch.parsed, fetch.name_map) if fetch else None
+    if cycle is None:
+        return await daily.compose_day(day, today, info, trades, crafts)
+    held = await asyncio.to_thread(load, working_path(root, cycle, day))
+    rows, made, names = await asyncio.to_thread(
+        with_held,
+        root,
+        cycle,
+        range(1, day + 1),
+        list(fetch.parsed) if fetch else [],
+        list(crafts or []),
+    )
+    return await daily.compose_day(
+        day,
+        today,
+        info,
+        (rows, names | fetch.name_map) if fetch else None,
+        None if crafts is None else made,
+        craft_floor=held["craftFloor"],
+        craft_total=held["craftTotal"],
+    )
+
+
+async def kept_day(
+    root: Path,
+    cycle: int,
+    day: int,
+    today: int,
+    info: dict[str, Any],
+    trades: Sequence[_ParsedTrade],
+    names: dict[str, str],
+    crafts: Sequence[Craft],
+    ctx: norms.LiveContext | None = None,
+) -> dict[str, Any]:
+    """The page's payload for `day`, folded from its held rows. Earlier days come from
+    the server's rows, filled from the volume, so the first-time lists can answer."""
     start, _ = daily.window(day)
-    trades = [_ParsedTrade(**t) for t in held["trades"]]
+    held = load(working_path(root, cycle, day))
+    before, made, earlier = with_held(
+        root,
+        cycle,
+        range(1, day),
+        [t for t in trades if t.time_s < start],
+        [c for c in crafts if c.time_s < start],
+    )
+    own = [_ParsedTrade(**t) for t in held["trades"]]
     out = await daily.compose_day(
         day,
         today,
         info,
-        ([t for t in fetch.parsed if t.time_s < start] + trades, held["names"] | fetch.name_map),
-        [c for c in crafts if c.time_s < start] + [Craft(t, i, 1) for t, i in held["crafts"]],
+        (before + own, earlier | held["names"] | names),
+        made + [Craft(t, i, 1) for t, i in held["crafts"]],
         craft_floor=held["craftFloor"],
         craft_total=held["craftTotal"],
+        ctx=ctx,
     )
+    out["cycle"] = cycle
     out["wanted"] = held["wanted"]
-    if held["tradeTotal"] > len(trades):
+    if held["tradeTotal"] > len(own):
         out["source"] = "partial"
     return out
+
+
+def _saved_since(final: Path, working: Path) -> bool:
+    """Whether `final` was written after the last row went into `working`."""
+    if not final.is_file():
+        return False
+    return not working.is_file() or final.stat().st_mtime >= working.stat().st_mtime
+
+
+def _held_days(root: Path) -> list[tuple[int, int, Path]]:
+    found = ((_WORKING.fullmatch(p.name), p) for p in (root / "working").glob("cycle-*"))
+    return sorted((int(m[1]), int(m[2]), p) for m, p in found if m)
+
+
+def _all_read(root: Path, cycle: int, days: range) -> tuple[bool, bool]:
+    """Whether every one of `days` holds all its trades, and all its crafts."""
+    trades = crafts = True
+    for day in days:
+        path = working_path(root, cycle, day)
+        held = load(path)
+        read = path.is_file()
+        trades &= read and len(held["trades"]) >= held["tradeTotal"]
+        crafts &= read and len(held["crafts"]) >= held["craftTotal"]
+    return trades, crafts
+
+
+async def close_cycles(root: Path, before: int | None) -> None:
+    """Save the days no server will close: those of cycles older than `before`, or of
+    any cycle when it is None because the server stopped. A saved day is left alone."""
+    for cycle, day, _ in _held_days(root):
+        final = daily.saved_path(cycle, day, root)
+        if final.is_file() or (before is not None and cycle >= before):
+            continue
+        ctx = norms.LiveContext(stage=None, cycle=cycle, stage_known=False)
+        payload = await kept_day(root, cycle, day, day + 1, {}, [], {}, [], ctx)
+        # No server rows mark what an earlier day is missing, so the lists say so here.
+        trades_read, crafts_read = _all_read(root, cycle, range(1, day))
+        if not trades_read:
+            for key in ("newShops", "newSellers"):
+                payload[key] = {"known": False, "count": None, "names": []}
+        if not crafts_read and payload["crafted"]:
+            payload["crafted"]["firstMade"] = {"known": False, "count": None, "items": []}
+        await _save(final, cycle, payload)
+
+
+async def _save(final: Path, cycle: int, payload: dict[str, Any]) -> None:
+    if why := daily.refusal(payload):
+        log.warning("daily keep: cycle %s not saved: %s", cycle, why)
+        return
+    await asyncio.to_thread(_write, final, (json.dumps(payload, indent=2) + "\n").encode())
+    log.info("daily keep: saved %s", final)
 
 
 async def keep_once(root: Path) -> None:
@@ -183,7 +319,17 @@ async def keep_once(root: Path) -> None:
     api_key = daily._admin_key()
     fetch = await daily._read("trades", lambda: daily._trades(api_key))
     crafts = await daily._read("crafts", lambda: daily._crafts(api_key))
-    info = await daily._info()
+    try:
+        info = await daily._info()
+    except (httpx.HTTPError, ValueError) as e:
+        log.warning("daily keep: /info unread, nothing kept: %s", e)
+        newest = max((p.stat().st_mtime for _, _, p in _held_days(root)), default=None)
+        # A whole server day with nothing new and no answer: it stopped, as at a meteor.
+        if newest is not None and time.time() - newest >= daily.DAY_S:
+            await close_cycles(root, None)
+        return
+    if named := norms.cycle_from_info(info):
+        await close_cycles(root, named)
     running = info.get("DaysRunning")
     # Only the server's own day count may close a day.
     if not isinstance(running, int):
@@ -200,9 +346,10 @@ async def keep_once(root: Path) -> None:
         final = daily.saved_path(cycle, day, root)
         if day < today - 1 and final.is_file():
             continue
-        held, changed = await asyncio.to_thread(
+        working = working_path(root, cycle, day)
+        held, _ = await asyncio.to_thread(
             update,
-            working_path(root, cycle, day),
+            working,
             day,
             fetch,
             crafts,
@@ -219,14 +366,12 @@ async def keep_once(root: Path) -> None:
                 held["craftTotal"],
             )
             continue
-        if fetch is None or crafts is None or (not changed and final.is_file()):
+        if fetch is None or crafts is None or _saved_since(final, working):
             continue
-        payload = await kept_day(held, day, today, info, fetch, crafts)
-        if why := daily.refusal(payload):
-            log.warning("daily keep: cycle %s not saved: %s", cycle, why)
-            continue
-        await asyncio.to_thread(_write, final, (json.dumps(payload, indent=2) + "\n").encode())
-        log.info("daily keep: saved %s", final)
+        payload = await kept_day(
+            root, cycle, day, today, info, fetch.parsed, fetch.name_map, crafts
+        )
+        await _save(final, cycle, payload)
 
 
 async def keep_forever(root: Path, every: float = INTERVAL_S) -> None:
