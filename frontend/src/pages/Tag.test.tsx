@@ -130,4 +130,18 @@ describe("Tag", () => {
     renderTag("/tag?id=Nonsense")
     await waitFor(() => expect(screen.getByTestId("tag-unknown")).toBeInTheDocument())
   })
+
+  it("lists what is on sale first, cheapest first, and the rest after (COI-4723)", async () => {
+    const [birch, oak] = PRICES.members
+    const stocked = { ...oak, offer: { store: "B", price: 0.2, currency: "B Credit" }, quantity: 1, stores: ["B"] }
+    prices = () => new Response(JSON.stringify({ ...PRICES, members: [birch, stocked] }))
+    renderTag("/tag?id=Wood")
+
+    const list = await screen.findByTestId("tag-list-on-sale")
+    const [first, second] = within(list).getAllByTestId("tag-row")
+    expect(first).toHaveTextContent("Oak Log")
+    expect(second).toHaveTextContent("Birch Log")
+    expect(within(screen.getByTestId("tag-list")).getAllByTestId("tag-row")).toHaveLength(1)
+    expect(screen.getByRole("heading", { name: "Everything else" })).toBeInTheDocument()
+  })
 })

@@ -116,9 +116,38 @@ function Members({
   plane: FreshData<TagPrices>
 }) {
   const [all, setAll] = useState(false)
-  const shown = all ? members : members.slice(0, SHOWN)
   const prices = plane.data
   const byId = new Map(prices?.members.map((m) => [m.item, m]))
+  // What can be bought leads, cheapest first: alphabetically a broad tag's few
+  // stocked items hid among hundreds, some past the first 100 (COI-4723).
+  const price = (m: CatalogItem) => (prices?.live ? byId.get(m.id)?.offer?.price : undefined)
+  const stocked = members.filter((m) => price(m) !== undefined).sort((a, b) => price(a)! - price(b)!)
+  const ordered = [...stocked, ...members.filter((m) => price(m) === undefined)]
+  const shown = all ? ordered : ordered.slice(0, SHOWN)
+  const onSale = shown.slice(0, stocked.length)
+  const rest = shown.slice(stocked.length)
+
+  const row = (m: CatalogItem) => {
+    const member = byId.get(m.id)
+    const waiting = <span className="section-sub">{prices || plane.error ? "unavailable" : "loading…"}</span>
+    return (
+      <li key={m.id} className="tag-price" data-testid="tag-row">
+        <ItemLink className="linklike tag-price__name" item={m.id}>
+          {m.name}
+        </ItemLink>
+        <dl>
+          <div>
+            <dt>Usual price</dt>
+            <dd>{member ? <Usual norm={member.norm} /> : waiting}</dd>
+          </div>
+          <div>
+            <dt>Cheapest on sale now</dt>
+            <dd>{member && prices ? <OnSale member={member} live={prices.live} /> : waiting}</dd>
+          </div>
+        </dl>
+      </li>
+    )
+  }
 
   return (
     <section aria-labelledby="tag-members">
@@ -132,29 +161,22 @@ function Members({
       <FreshnessNote plane="items" loadedAt={plane.loadedAt} />
       {prices && <OnSaleTotal prices={prices} />}
       <CopyFactLink path="/tag" params={{ id: tag }} show="price" about="typical prices" other="show=sale leads with stock." />
-      <ul className="tag-prices" data-testid="tag-list">
-        {shown.map((m) => {
-          const member = byId.get(m.id)
-          const waiting = <span className="section-sub">{prices || plane.error ? "unavailable" : "loading…"}</span>
-          return (
-            <li key={m.id} className="tag-price" data-testid="tag-row">
-              <ItemLink className="linklike tag-price__name" item={m.id}>
-                {m.name}
-              </ItemLink>
-              <dl>
-                <div>
-                  <dt>Usual price</dt>
-                  <dd>{member ? <Usual norm={member.norm} /> : waiting}</dd>
-                </div>
-                <div>
-                  <dt>Cheapest on sale now</dt>
-                  <dd>{member && prices ? <OnSale member={member} live={prices.live} /> : waiting}</dd>
-                </div>
-              </dl>
-            </li>
-          )
-        })}
-      </ul>
+      {onSale.length > 0 && (
+        <>
+          <h3 className="section-title-sm">On sale now, cheapest first</h3>
+          <ul className="tag-prices" data-testid="tag-list-on-sale">
+            {onSale.map(row)}
+          </ul>
+        </>
+      )}
+      {rest.length > 0 && (
+        <>
+          {onSale.length > 0 && <h3 className="section-title-sm">Everything else</h3>}
+          <ul className="tag-prices" data-testid="tag-list">
+            {rest.map(row)}
+          </ul>
+        </>
+      )}
       {members.length > shown.length && (
         <button type="button" className="button" onClick={() => setAll(true)} data-testid="tag-show-all">
           Show all {members.length}
