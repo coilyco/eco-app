@@ -6,6 +6,7 @@ import FreshnessNote from "../components/FreshnessNote"
 import ItemPrice from "../components/ItemPrice"
 import Layout from "../components/Layout"
 import RecipeCard from "../components/RecipeCard"
+import { holdInView } from "../lib/holdInView"
 import { itemPageId, itemPageModel, pivotItemFor, recipeHref, sortMakes } from "../lib/itemPage"
 import { fetchItemPivot, type ItemFeedRow, type ItemPivot } from "../lib/itemsApi"
 import { loadCatalog } from "../lib/itemLookup"
@@ -210,14 +211,14 @@ export default function Item() {
   const pretty = makes[0]?.product.displayName ?? model?.displayName ?? (id ? prettifyEcoName(id) : "")
 
   // A /recipe?id= redirect arrives with #recipe-<name>. The card renders only
-  // once the graph loads, so scroll and move focus to it then.
+  // once the graph loads, so move focus to it then and hold it on screen.
   const hash = location.hash
   useEffect(() => {
     if (!hash || !makesIndex) return
     const card = document.getElementById(decodeURIComponent(hash.slice(1)))
     if (!card) return
-    card.scrollIntoView?.({ block: "start" })
     card.focus({ preventScroll: true })
+    return holdInView(card, "start")
   }, [hash, makesIndex])
 
   // Preserve the other params when one control changes; always reset to page 1

@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react"
 import { useSearchParams } from "react-router-dom"
+import { holdInView } from "../lib/holdInView"
 
 interface Props {
   path: string
@@ -25,7 +26,7 @@ export default function CopyFactLink({ path, params, show, about, other }: Props
   // A link aimed at this fact brings it to mid-screen, so its heading shows above
   // it and the fact below.
   useEffect(() => {
-    if (aimed) root.current?.scrollIntoView?.({ block: "center" })
+    if (aimed && root.current) return holdInView(root.current, "center")
   }, [aimed])
 
   useEffect(() => {
