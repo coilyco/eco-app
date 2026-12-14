@@ -1,6 +1,7 @@
 import type { ReactNode } from "react"
 import { Link, NavLink } from "react-router-dom"
 import ecoIcon from "../assets/eco-icon.png"
+import Card from "./Card"
 import Footer from "./Footer"
 import ItemSearch from "./ItemSearch"
 import Offline from "./Offline"
@@ -71,7 +72,9 @@ export default function Layout({ children, fetchedAtISO, planes = [] }: LayoutPr
           <Offline onRetry={() => planes.forEach((plane) => plane.refresh())} />
         ) : (
           <>
-            <ItemSearch />
+            <Card className="search-card">
+              <ItemSearch />
+            </Card>
             {children}
           </>
         )}

@@ -1,3 +1,4 @@
+import Card from "../components/Card"
 import { Link } from "react-router-dom"
 import Layout from "../components/Layout"
 import { splatSpecs, stillFor } from "./Cycle14Index"
@@ -88,11 +89,13 @@ export default function BuildForSplats({ specs = splatSpecs() }: { specs?: Retur
     <Layout>
       <section className="k-stack k-stack--4">
         <h1 className="k-display">Build for a splat</h1>
-        {INTRO.map((line) => (
-          <p className="castle-sub" key={line}>
-            {line}
-          </p>
-        ))}
+        <Card>
+          {INTRO.map((line) => (
+            <p className="castle-sub" key={line}>
+              {line}
+            </p>
+          ))}
+        </Card>
       </section>
 
       {POINTS.map((point) => {
@@ -103,26 +106,25 @@ export default function BuildForSplats({ specs = splatSpecs() }: { specs?: Retur
             <h2 className="k-h2" id={`guide-${point.id}`}>
               {point.heading}
             </h2>
-            <blockquote className="guide-quote">
-              <p>Kai: &ldquo;{point.quote}&rdquo;</p>
-            </blockquote>
-            {point.body.map((paragraph) => (
-              <p className="guide-body" key={paragraph}>
-                {paragraph}
-              </p>
-            ))}
-            {/* No splat in the table, no picture: the words above stand without it. The caption
-                sits in the figure as text, so the still is decorative to a screen reader and the
-                same sentence is not read twice. */}
-            {spec && still ? (
-              <figure className="guide-figure k-stack k-stack--2">
-                <img src={still} width={1200} height={630} alt="" loading="lazy" />
-                <figcaption className="k-stack k-stack--2">
-                  <span>{point.caption}</span>
-                  <Link to={spec.path}>{point.linkLabel}</Link>
-                </figcaption>
-              </figure>
-            ) : null}
+            <Card>
+              <blockquote className="guide-quote">
+                <p>Kai: &ldquo;{point.quote}&rdquo;</p>
+              </blockquote>
+              {point.body.map((paragraph) => (
+                <p className="guide-body" key={paragraph}>
+                  {paragraph}
+                </p>
+              ))}
+              {spec && still ? (
+                <figure className="guide-figure k-stack k-stack--2">
+                  <img src={still} width={1200} height={630} alt="" loading="lazy" />
+                  <figcaption className="k-stack k-stack--2">
+                    <span>{point.caption}</span>
+                    <Link to={spec.path}>{point.linkLabel}</Link>
+                  </figcaption>
+                </figure>
+              ) : null}
+            </Card>
           </section>
         )
       })}
@@ -131,32 +133,36 @@ export default function BuildForSplats({ specs = splatSpecs() }: { specs?: Retur
         <h2 className="k-h2" id="guide-splats">
           What the cycle 14 captures show
         </h2>
-        {specs.length === 0 ? (
-          <p className="k-hint" data-testid="guide-splats-empty">
-            No 3D scenes are published yet.
+        <Card>
+          {specs.length === 0 ? (
+            <Card as="p" className="k-hint" data-testid="guide-splats-empty">
+              No 3D scenes are published yet.
+            </Card>
+          ) : (
+            <ul className="guide-splats">
+              {specs.map((s) => (
+                <li key={s.path}>
+                  <Link to={s.path}>{s.title}</Link>
+                  <span className="k-hint"> {captureFacts(s.description)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+          <p>
+            <Link to="/cycle-14">All of cycle 14 in 3D</Link>
           </p>
-        ) : (
-          <ul className="guide-splats">
-            {specs.map((s) => (
-              <li key={s.path}>
-                <Link to={s.path}>{s.title}</Link>
-                <span className="k-hint"> {captureFacts(s.description)}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-        <p>
-          <Link to="/cycle-14">All of cycle 14 in 3D</Link>
-        </p>
+        </Card>
       </section>
 
       <section className="k-stack k-stack--3" aria-labelledby="guide-cycle-16">
         <h2 className="k-h2" id="guide-cycle-16">
           Build for cycle 16
         </h2>
-        {CLOSING.map((line) => (
-          <p key={line}>{line}</p>
-        ))}
+        <Card>
+          {CLOSING.map((line) => (
+            <p key={line}>{line}</p>
+          ))}
+        </Card>
       </section>
     </Layout>
   )

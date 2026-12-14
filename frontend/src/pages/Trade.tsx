@@ -1,3 +1,4 @@
+import Card from "../components/Card"
 import { useMemo } from "react"
 import ChartFrame from "../components/ChartFrame"
 import { Link, useSearchParams } from "react-router-dom"
@@ -74,9 +75,8 @@ function SupplyGapRow({ gap }: { gap: SupplyGap }) {
         {gap.overMedianPct !== null ? ` (${Math.round(gap.overMedianPct)}% more)` : ""}
       </>
     ) : (
-      `${formatCount(gap.demandQty)} wanted · ${formatCount(gap.buyerCount)} buyer${
-          gap.buyerCount === 1 ? "" : "s"
-        } · ${formatCount(gap.sellerCount)} seller${gap.sellerCount === 1 ? "" : "s"}`
+      `${formatCount(gap.demandQty)} wanted · ${formatCount(gap.buyerCount)} buyer${gap.buyerCount === 1 ? "" : "s"
+      } · ${formatCount(gap.sellerCount)} seller${gap.sellerCount === 1 ? "" : "s"}`
     )
   return (
     <li className="gap-row" data-testid="gap-row">
@@ -113,7 +113,7 @@ function PriceChart({ points }: { points: Array<[number, number]> }) {
   const height = 160
   const pad = 28
   if (points.length < 2) {
-    return <p className="empty-note">Not enough past sales to draw a chart for this item yet.</p>
+    return <Card as="p" className="empty-note">Not enough past sales to draw a chart for this item yet.</Card>
   }
   const days = points.map(([d]) => d)
   const prices = points.map(([, p]) => p)
@@ -134,23 +134,23 @@ function PriceChart({ points }: { points: Array<[number, number]> }) {
       start={`day ${minDay}`}
       end={`day ${maxDay}`}
     >
-    <svg
-      className="price-chart"
-      viewBox={`0 0 ${width} ${height}`}
-      preserveAspectRatio="xMidYMid meet"
-      role="img"
-      aria-label="Middle price for one, by in-game day"
-      data-testid="price-chart"
-    >
-      <polyline points={line} fill="none" stroke="var(--leaf)" strokeWidth="2" />
-      {points.map(([d, p]) => (
-        <circle key={d} cx={x(d)} cy={y(p)} r="3" fill="var(--meteor)">
-          <title>
-            Day {d}: {formatMoney(p)}
-          </title>
-        </circle>
-      ))}
-    </svg>
+      <svg
+        className="price-chart"
+        viewBox={`0 0 ${width} ${height}`}
+        preserveAspectRatio="xMidYMid meet"
+        role="img"
+        aria-label="Middle price for one, by in-game day"
+        data-testid="price-chart"
+      >
+        <polyline points={line} fill="none" stroke="var(--leaf)" strokeWidth="2" />
+        {points.map(([d, p]) => (
+          <circle key={d} cx={x(d)} cy={y(p)} r="3" fill="var(--meteor)">
+            <title>
+              Day {d}: {formatMoney(p)}
+            </title>
+          </circle>
+        ))}
+      </svg>
     </ChartFrame>
   )
 }
@@ -167,7 +167,7 @@ function MarketList({
   testid: string
 }) {
   if (rows.length === 0) {
-    return <p className="empty-note">Nothing here yet.</p>
+    return <Card as="p" className="empty-note">Nothing here yet.</Card>
   }
   const max = Math.max(...rows.map((m) => m.totalVolume), 1)
   return (
@@ -301,32 +301,34 @@ export default function Trade() {
   return (
     <Layout fetchedAtISO={market?.fetchedAtISO ?? stores?.fetchedAtISO} planes={[tradePlane]}>
       <section className="hero hero-compact">
-        <p className="hero-kicker">Trade &amp; store logistics</p>
         <h1 className="hero-title">
           What to <span className="accent">buy, sell, and ship</span>
         </h1>
-        <p className="hero-tagline">
-          The whole market on one always-on page: movers, price history, every store, and the
-          logistics of what to do next.
-        </p>
-        {nothing && (
-          <p className="hero-pill hero-pill-muted" data-testid="trade-error">
-            Trade data is not available right now. Check back once players have traded on the server.
+        <Card>
+          <p className="hero-kicker">Trade &amp; store logistics</p>
+          <p className="hero-tagline">
+            The whole market on one always-on page: movers, price history, every store, and the
+            logistics of what to do next.
           </p>
-        )}
-        <FreshnessNote
-          plane="trade"
-          loadedAt={tradePlane.loadedAt}
-          refreshing={tradePlane.refreshing}
-          refreshError={tradePlane.refreshError}
-          onRefresh={tradePlane.refresh}
-        />
+          {nothing && (
+            <p className="hero-pill hero-pill-muted" data-testid="trade-error">
+              Trade data is not available right now. Check back once players have traded on the server.
+            </p>
+          )}
+          <FreshnessNote
+            plane="trade"
+            loadedAt={tradePlane.loadedAt}
+            refreshing={tradePlane.refreshing}
+            refreshError={tradePlane.refreshError}
+            onRefresh={tradePlane.refresh}
+          />
+        </Card>
       </section>
 
       {!loaded && (
-        <p className="empty-note" data-testid="trade-loading">
+        <Card as="p" className="empty-note" data-testid="trade-loading">
           Loading the market…
-        </p>
+        </Card>
       )}
 
       {/* Market overview — movers + most-traded. */}
@@ -335,29 +337,38 @@ export default function Trade() {
           <section className="atlas-columns" data-testid="movers">
             <div>
               <h2 className="section-title">Rising</h2>
-              <MarketList rows={risers} onPick={setQuery} testid="risers" />
+              <Card>
+                <MarketList rows={risers} onPick={setQuery} testid="risers" />
+              </Card>
             </div>
             <div>
               <h2 className="section-title">Falling</h2>
-              <MarketList rows={fallers} onPick={setQuery} testid="fallers" />
+              <Card>
+                <MarketList rows={fallers} onPick={setQuery} testid="fallers" />
+              </Card>
             </div>
           </section>
 
           <section>
             <h2 className="section-title">
-              Most traded <span className="section-sub">(most trades first, press Filter to see one up close)</span>
+              Most traded
             </h2>
-            <MarketList rows={mostTraded} onPick={setQuery} testid="most-traded" />
+            <Card>
+              <p className="section-sub">
+                Most trades first, press Filter to see one up close
+              </p>
+              <MarketList rows={mostTraded} onPick={setQuery} testid="most-traded" />
+            </Card>
           </section>
         </>
       )}
 
       {market && markets.length === 0 && (
         <section>
-          <p className="empty-note" data-testid="market-empty">
+          <Card as="p" className="empty-note" data-testid="market-empty">
             Nothing has a price yet. That is normal early in a cycle, so check back after a few days of
             trading.
-          </p>
+          </Card>
         </section>
       )}
 
@@ -367,69 +378,71 @@ export default function Trade() {
           <h2 className="section-title">
             <ItemLink className="linklike" item={drill.item}>
               {drill.itemPretty}
-            </ItemLink>{" "}
-            <span className="section-sub">
-              ({drill.currency} · <TrendTag trend={drill.trend} delta={drill.trendDeltaPct} />)
-            </span>
+            </ItemLink>
           </h2>
-          <div className="filter-row">
-            <input
-              className="filter-input"
-              type="search"
-              placeholder="Look up an item…"
-              value={q}
-              onChange={(e) => setQuery(e.target.value)}
-              data-testid="trade-filter"
-            />
-            {q && (
-              <button className="button" onClick={() => setQuery("")}>
-                Clear
-              </button>
-            )}
-          </div>
-          <div className="stats">
-            <div className="stat">
-              <p className="stat-value">
-                <ItemPrice price={drill.latestPrice} norm={drill.norm} currency={drill.currency} />
-              </p>
-              <p className="stat-label">Latest price</p>
-              <p className="stat-detail">day {drill.latestDay}</p>
-            </div>
-            <div className="stat">
-              <p className="stat-value">
-                <ItemPrice price={drill.medianPrice} norm={drill.norm} currency={drill.currency} />
-              </p>
-              <p className="stat-label">Middle price</p>
-            </div>
-            <div className="stat">
-              <p className="stat-value">{formatCount(drill.totalVolume)}</p>
-              <p className="stat-label">Units sold</p>
-            </div>
-            <div className="stat">
-              <p className="stat-value">{formatCount(drill.totalTrades)}</p>
-              <p className="stat-label">Sales</p>
-            </div>
-          </div>
-          <PriceChart points={drillPoints} />
-          {drillSource && (
-            <p className="hero-pill" data-testid="drill-source">
-              Cheapest right now:{" "}
-              <ItemPrice
-                price={drillSource.unitPrice}
-                norm={drillSource.norm}
-                currency={drillSource.currency}
-                showCurrency
-                layout="inline"
-              />{" "}
-              at{" "}
-              <EcoRichText text={drillSource.store} /> (<EcoRichText text={drillSource.owner} />)
+          <Card>
+            <p className="section-sub">
+              {drill.currency} · <TrendTag trend={drill.trend} delta={drill.trendDeltaPct} />
             </p>
-          )}
-          <p className="section-sub">
-            <button className="linklike" onClick={() => setQuery(drill.itemPretty)}>
-              Show only this item's trades below →
-            </button>
-          </p>
+            <div className="filter-row">
+              <input
+                className="filter-input"
+                type="search"
+                placeholder="Look up an item…"
+                value={q}
+                onChange={(e) => setQuery(e.target.value)}
+                data-testid="trade-filter"
+              />
+              {q && (
+                <button className="button" onClick={() => setQuery("")}>
+                  Clear
+                </button>
+              )}
+            </div>
+            <div className="stats">
+              <Card className="stat">
+                <p className="stat-value">
+                  <ItemPrice price={drill.latestPrice} norm={drill.norm} currency={drill.currency} />
+                </p>
+                <p className="stat-label">Latest price</p>
+                <p className="stat-detail">day {drill.latestDay}</p>
+              </Card>
+              <Card className="stat">
+                <p className="stat-value">
+                  <ItemPrice price={drill.medianPrice} norm={drill.norm} currency={drill.currency} />
+                </p>
+                <p className="stat-label">Middle price</p>
+              </Card>
+              <Card className="stat">
+                <p className="stat-value">{formatCount(drill.totalVolume)}</p>
+                <p className="stat-label">Units sold</p>
+              </Card>
+              <Card className="stat">
+                <p className="stat-value">{formatCount(drill.totalTrades)}</p>
+                <p className="stat-label">Sales</p>
+              </Card>
+            </div>
+            <PriceChart points={drillPoints} />
+            {drillSource && (
+              <p className="hero-pill" data-testid="drill-source">
+                Cheapest right now:{" "}
+                <ItemPrice
+                  price={drillSource.unitPrice}
+                  norm={drillSource.norm}
+                  currency={drillSource.currency}
+                  showCurrency
+                  layout="inline"
+                />{" "}
+                at{" "}
+                <EcoRichText text={drillSource.store} /> (<EcoRichText text={drillSource.owner} />)
+              </p>
+            )}
+            <p className="section-sub">
+              <button className="linklike" onClick={() => setQuery(drill.itemPretty)}>
+                Show only this item's trades below →
+              </button>
+            </p>
+          </Card>
         </section>
       )}
 
@@ -440,60 +453,65 @@ export default function Trade() {
         (logistics.arbitrage.length > 0 || logistics.supplyGaps.length > 0) && (
           <section data-testid="logistics">
             <h2 className="section-title">
-              Logistics <span className="section-sub">(what to do next)</span>
+              Logistics
             </h2>
-            {logistics.arbitrage.length > 0 && (
-              <>
-                <h3 className="card-title">Buy here, sell there</h3>
-                <table tabIndex={0} className="ledger-table" data-testid="arbitrage-table">
-                  <thead>
-                    <tr>
-                      <th>Item</th>
-                      <th>Buy at</th>
-                      <th>Sell at</th>
-                      <th className="num">Profit each</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {logistics.arbitrage.slice(0, LOGI_ROWS).map((a) => (
-                      <tr
-                        key={`${a.item}-${a.buyFrom.storeKey}-${a.sellTo.storeKey}`}
-                        data-testid="arbitrage-row"
-                      >
-                        <td>
-                          <ItemLink className="linklike" item={a.item}>
-                            {a.itemPretty}
-                          </ItemLink>
-                        </td>
-                        <td>
-                          <ItemPrice price={a.buyFrom.price} norm={a.buyFrom.norm ?? a.norm} currency={a.currency} layout="inline" />{" "}
-                          at <EcoRichText text={a.buyFrom.store} />
-                        </td>
-                        <td>
-                          <ItemPrice price={a.sellTo.price} norm={a.sellTo.norm ?? a.norm} currency={a.currency} layout="inline" />{" "}
-                          at <EcoRichText text={a.sellTo.store} />
-                        </td>
-                        <td className="num">
-                          +{formatMoney(a.spread)} {a.currency} ({Math.round(a.spreadPct)}%)
-                        </td>
+            <Card>
+              <p className="section-sub">
+                What to do next
+              </p>
+              {logistics.arbitrage.length > 0 && (
+                <>
+                  <h3 className="card-title">Buy here, sell there</h3>
+                  <table tabIndex={0} className="ledger-table" data-testid="arbitrage-table">
+                    <thead>
+                      <tr>
+                        <th>Item</th>
+                        <th>Buy at</th>
+                        <th>Sell at</th>
+                        <th className="num">Profit each</th>
                       </tr>
+                    </thead>
+                    <tbody>
+                      {logistics.arbitrage.slice(0, LOGI_ROWS).map((a) => (
+                        <tr
+                          key={`${a.item}-${a.buyFrom.storeKey}-${a.sellTo.storeKey}`}
+                          data-testid="arbitrage-row"
+                        >
+                          <td>
+                            <ItemLink className="linklike" item={a.item}>
+                              {a.itemPretty}
+                            </ItemLink>
+                          </td>
+                          <td>
+                            <ItemPrice price={a.buyFrom.price} norm={a.buyFrom.norm ?? a.norm} currency={a.currency} layout="inline" />{" "}
+                            at <EcoRichText text={a.buyFrom.store} />
+                          </td>
+                          <td>
+                            <ItemPrice price={a.sellTo.price} norm={a.sellTo.norm ?? a.norm} currency={a.currency} layout="inline" />{" "}
+                            at <EcoRichText text={a.sellTo.store} />
+                          </td>
+                          <td className="num">
+                            +{formatMoney(a.spread)} {a.currency} ({Math.round(a.spreadPct)}%)
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </>
+              )}
+              {logistics.supplyGaps.length > 0 && (
+                <>
+                  <h3 className="card-title">
+                    Wanted but not for sale <span className="section-sub">(what to stock, and who needs it)</span>
+                  </h3>
+                  <ul className="gap-list" data-testid="gaps-list">
+                    {logistics.supplyGaps.slice(0, GAP_ROWS).map((g) => (
+                      <SupplyGapRow key={`${g.item}-${g.currency}`} gap={g} />
                     ))}
-                  </tbody>
-                </table>
-              </>
-            )}
-            {logistics.supplyGaps.length > 0 && (
-              <>
-                <h3 className="card-title">
-                  Wanted but not for sale <span className="section-sub">(what to stock, and who needs it)</span>
-                </h3>
-                <ul className="gap-list" data-testid="gaps-list">
-                  {logistics.supplyGaps.slice(0, GAP_ROWS).map((g) => (
-                    <SupplyGapRow key={`${g.item}-${g.currency}`} gap={g} />
-                  ))}
-                </ul>
-              </>
-            )}
+                  </ul>
+                </>
+              )}
+            </Card>
           </section>
         )}
 
@@ -502,29 +520,34 @@ export default function Trade() {
         <section className="atlas-columns" data-testid="directory">
           <div>
             <h2 className="section-title">
-              Stores <span className="section-sub">({formatCount(stores.totalStores)})</span>
+              Stores
             </h2>
-            {topStores.length === 0 ? (
-              <p className="empty-note">No stores found yet.</p>
-            ) : (
-              <ul className="rank-rows" data-testid="store-list">
-                {topStores.map((st) => {
-                  const max = Math.max(...topStores.map((x) => x.totalVolume), 1)
-                  return (
-                    <li key={st.storeKey}>
-                      <div className="rank-row" data-testid="store-row">
-                        <span className="rank-name">
-                          <EcoRichText text={st.label} />
-                          <span className="section-sub"> · <EcoRichText text={st.owner} /></span>
-                        </span>
-                        <span className="rank-count">{formatCount(st.totalVolume)} in trades</span>
-                        <span className="rank-bar" style={{ width: `${(st.totalVolume / max) * 100}%` }} />
-                      </div>
-                    </li>
-                  )
-                })}
-              </ul>
-            )}
+            <Card>
+              <p className="section-sub">
+                {formatCount(stores.totalStores)} {stores.totalStores === 1 ? "store" : "stores"}
+              </p>
+              {topStores.length === 0 ? (
+                <Card as="p" className="empty-note">No stores found yet.</Card>
+              ) : (
+                <ul className="rank-rows" data-testid="store-list">
+                  {topStores.map((st) => {
+                    const max = Math.max(...topStores.map((x) => x.totalVolume), 1)
+                    return (
+                      <li key={st.storeKey}>
+                        <div className="rank-row" data-testid="store-row">
+                          <span className="rank-name">
+                            <EcoRichText text={st.label} />
+                            <span className="section-sub"> · <EcoRichText text={st.owner} /></span>
+                          </span>
+                          <span className="rank-count">{formatCount(st.totalVolume)} in trades</span>
+                          <span className="rank-bar" style={{ width: `${(st.totalVolume / max) * 100}%` }} />
+                        </div>
+                      </li>
+                    )
+                  })}
+                </ul>
+              )}
+            </Card>
           </div>
         </section>
       )}
@@ -536,78 +559,79 @@ export default function Trade() {
       {ledger && ledger.totalTrades > 0 && (
         <section id="trade-ledger" data-testid="ledger">
           <h2 className="section-title">
-            All trades {q ? `matching "${q}"` : ""}{" "}
-            <span className="section-sub">
-              (newest {visibleTrades.length}
+            All trades {q ? `matching "${q}"` : ""}
+          </h2>
+          <Card>
+            <p className="section-sub">
+              Newest {visibleTrades.length}
               {ledger.trades.length > visibleTrades.length
                 ? ` of ${formatCount(ledger.trades.length)}`
                 : ""}
-              )
-            </span>
-          </h2>
-          {visibleTrades.length === 0 ? (
-            <p className="empty-note">No trades match.</p>
-          ) : (
-            <table tabIndex={0} className="ledger-table" data-testid="trades-table">
-              <thead>
-                <tr>
-                  <th>Day</th>
-                  <th>Seller</th>
-                  <th>Buyer</th>
-                  <th>Item</th>
-                  <th className="num">How many</th>
-                  <th className="num">Paid</th>
-                </tr>
-              </thead>
-              <tbody>
-                {visibleTrades.map((t, i) => (
-                  <tr key={`${t.time}-${i}`} data-testid="trade-row">
-                    <td>{Math.floor(t.day)}</td>
-                    <td>{t.seller ? <EcoRichText text={t.seller} /> : "unknown"}</td>
-                    <td>{t.buyer ? <EcoRichText text={t.buyer} /> : "unknown"}</td>
-                    <td>
-                      {t.item ? (
-                        <ItemLink className="linklike" item={t.item}>
-                          {prettifyEcoName(t.item)}
-                        </ItemLink>
-                      ) : (
-                        "unknown"
-                      )}
-                    </td>
-                    <td className="num">{formatCount(t.quantity)}</td>
-                    <td className="num">
-                      {t.currencyAmount
-                        ? `${formatCount(t.currencyAmount)} ${t.currency}`.trim()
-                        : t.tradeType === "BarterTrade"
-                          ? "item swap"
-                          : "unknown"}
-                    </td>
+            </p>
+            {visibleTrades.length === 0 ? (
+              <Card as="p" className="empty-note">No trades match.</Card>
+            ) : (
+              <table tabIndex={0} className="ledger-table" data-testid="trades-table">
+                <thead>
+                  <tr>
+                    <th>Day</th>
+                    <th>Seller</th>
+                    <th>Buyer</th>
+                    <th>Item</th>
+                    <th className="num">How many</th>
+                    <th className="num">Paid</th>
                   </tr>
+                </thead>
+                <tbody>
+                  {visibleTrades.map((t, i) => (
+                    <tr key={`${t.time}-${i}`} data-testid="trade-row">
+                      <td>{Math.floor(t.day)}</td>
+                      <td>{t.seller ? <EcoRichText text={t.seller} /> : "unknown"}</td>
+                      <td>{t.buyer ? <EcoRichText text={t.buyer} /> : "unknown"}</td>
+                      <td>
+                        {t.item ? (
+                          <ItemLink className="linklike" item={t.item}>
+                            {prettifyEcoName(t.item)}
+                          </ItemLink>
+                        ) : (
+                          "unknown"
+                        )}
+                      </td>
+                      <td className="num">{formatCount(t.quantity)}</td>
+                      <td className="num">
+                        {t.currencyAmount
+                          ? `${formatCount(t.currencyAmount)} ${t.currency}`.trim()
+                          : t.tradeType === "BarterTrade"
+                            ? "item swap"
+                            : "unknown"}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+            {ledger.warnings.length > 0 && (
+              <ul className="warn-list" data-testid="ledger-warnings">
+                {ledger.warnings.map((w) => (
+                  <li key={w}>⚠ {w}</li>
                 ))}
-              </tbody>
-            </table>
-          )}
-          {ledger.warnings.length > 0 && (
-            <ul className="warn-list" data-testid="ledger-warnings">
-              {ledger.warnings.map((w) => (
-                <li key={w}>⚠ {w}</li>
-              ))}
-            </ul>
-          )}
+              </ul>
+            )}
+          </Card>
         </section>
       )}
 
       {/* Cross-links. */}
       {loaded && (
         <section className="k-card-grid k-card-grid--condensed dir-cards">
-          <Link className="k-card dir-card" to="/crafting" data-testid="link-crafting">
+          <Card as={Link} className="k-card dir-card" to="/crafting" data-testid="link-crafting">
             <h2>Crafting atlas →</h2>
             <p>Where the traded goods come from: what's made, where, and from what.</p>
-          </Link>
-          <Link className="k-card dir-card" to="/jobs" data-testid="link-jobs">
+          </Card>
+          <Card as={Link} className="k-card dir-card" to="/jobs" data-testid="link-jobs">
             <h2>Jobs →</h2>
             <p>Who can make the traded goods: professions, specialties, and skill history.</p>
-          </Link>
+          </Card>
         </section>
       )}
     </Layout>

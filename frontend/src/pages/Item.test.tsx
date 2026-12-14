@@ -292,7 +292,7 @@ describe("Item", () => {
     const basis = screen.getByTestId("item-reference-basis")
     expect(basis).toHaveTextContent("in a typical past cycle, from 1,130 sales over 13 cycles")
     expect(basis).toHaveTextContent("relative to past cycles' credits, not today's")
-    expect(screen.getByTestId("item-suggestion")).toHaveTextContent("(from past cycles)")
+    expect(screen.getByTestId("item-suggestion")).toHaveTextContent("From past cycles")
   })
 
   it("keeps the past-cycle reference beside a suggestion one sale set (COI-4517)", async () => {

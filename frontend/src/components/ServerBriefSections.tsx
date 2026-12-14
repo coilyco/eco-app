@@ -1,3 +1,4 @@
+import Card from "./Card"
 import type { ReactNode } from "react"
 import { groupChains, type ServerBrief } from "../lib/serverBrief"
 
@@ -11,7 +12,9 @@ function SectionHeading({ id, title, sub }: { id: string; title: string; sub?: R
       <h2 id={id} className="k-h2 home-h2">
         {title}
       </h2>
-      {sub && <p className="home-sub">{sub}</p>}
+      <Card>
+        {sub && <p className="home-sub">{sub}</p>}
+      </Card>
     </div>
   )
 }
@@ -26,7 +29,7 @@ export function ConfigsSection({ brief }: { brief: ServerBrief }) {
       />
       <div className="home-grid" data-testid="home-configs">
         {brief.configs.map((group) => (
-          <div key={group.group} className="k-panel k-stack k-stack--3">
+          <Card key={group.group} className="k-panel k-stack k-stack--3">
             <h3 className="k-h3">{group.group}</h3>
             <dl className="k-deflist home-deflist">
               {group.items.map((item) => (
@@ -36,7 +39,7 @@ export function ConfigsSection({ brief }: { brief: ServerBrief }) {
                 </div>
               ))}
             </dl>
-          </div>
+          </Card>
         ))}
       </div>
     </section>
@@ -63,7 +66,7 @@ export function SkillTreesSection({ brief }: { brief: ServerBrief }) {
         title="Skill trees"
         sub="Advanced skills need the skill before them. Read each line left to right."
       />
-      <div className="k-note" data-testid="home-pick-one">
+      <Card className="k-note" data-testid="home-pick-one">
         <p className="k-note__label">Pick one</p>
         <p>
           You can learn only one of these four, so choose with your town.
@@ -75,10 +78,10 @@ export function SkillTreesSection({ brief }: { brief: ServerBrief }) {
             </span>
           ))}
         </p>
-      </div>
+      </Card>
       <div className="home-grid home-grid--trees" data-testid="home-skill-trees">
         {groups.map((g) => (
-          <div key={g.root} className="home-tree">
+          <Card key={g.root} className="home-tree">
             <p className="home-tree__root">{g.root}</p>
             <ul className="home-tree__branches">
               {g.branches.map((branch) => (
@@ -95,7 +98,7 @@ export function SkillTreesSection({ brief }: { brief: ServerBrief }) {
                 </li>
               ))}
             </ul>
-          </div>
+          </Card>
         ))}
       </div>
     </section>
@@ -108,10 +111,10 @@ export function NotesSection({ brief }: { brief: ServerBrief }) {
       <SectionHeading id="home-notes" title="Good to know" />
       <ul className="k-card-grid" data-testid="home-notes">
         {brief.gameplayNotes.map((note) => (
-          <li key={note.title} className="k-card">
+          <Card as="li" key={note.title} className="k-card">
             <h3 className="k-card__name">{note.title}</h3>
             <p className="k-card__claim">{note.body}</p>
-          </li>
+          </Card>
         ))}
       </ul>
     </section>

@@ -1,3 +1,4 @@
+import Card from "./Card"
 import { useEffect, useState, type FormEvent, type ReactNode } from "react"
 import { useSearchParams } from "react-router-dom"
 import Layout from "./Layout"
@@ -102,7 +103,7 @@ export default function PagePassword({
   return (
     <Layout>
       {intro}
-      <section className="gate" data-testid="page-gate">
+      <Card as="section" className="gate" data-testid="page-gate">
         <h1 className="gate-title">{discord ? "Staff sign-in" : "Password required"}</h1>
         <p className="gate-note">
           {discord
@@ -146,7 +147,7 @@ export default function PagePassword({
             {error}
           </p>
         )}
-      </section>
+      </Card>
     </Layout>
   )
 }

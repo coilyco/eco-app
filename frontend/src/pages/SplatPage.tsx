@@ -1,3 +1,4 @@
+import Card from "../components/Card"
 import { useEffect, useRef, useState } from "react"
 import { Link } from "react-router-dom"
 import Layout from "../components/Layout"
@@ -91,83 +92,89 @@ export default function SplatPage({ config }: { config: SplatConfig }) {
     <Layout>
       <section className="k-stack k-stack--4">
         <h1 className="k-display">{title}</h1>
-        <p className="castle-sub">{caption}</p>
+        <Card>
+          <p className="castle-sub">{caption}</p>
+        </Card>
       </section>
 
       <section className="k-stack k-stack--4 castle" aria-labelledby={`${slug}-view`}>
         <h2 className="k-h2" id={`${slug}-view`}>
           Look around
         </h2>
-        <div className="castle-stage" data-phase={phase}>
-          {/* The still stands in while the splat loads and when it cannot, so the stage is never empty. */}
-          <img className="castle-still" src={hero} width={1920} height={1080} alt={heroAlt} />
-          <canvas
-            ref={canvasRef}
-            className={phase === "failed" || phase === "unsupported" ? "castle-canvas castle-canvas--off" : "castle-canvas"}
-            // The canvas draws pixels no assistive tech can read, so it is one
-            // labelled image with its controls described beside it.
-            role="img"
-            aria-label={`3D view of ${subject}, a Gaussian splat. The facts below describe the capture.`}
-            aria-describedby={`${slug}-help`}
-            tabIndex={live ? 0 : -1}
-            aria-hidden={!live}
-          />
-          {phase === "loading" ? <Loading label={`Loading ${subject}, ${size}…`} testid={`${slug}-loading`} /> : null}
-          {phase === "unsupported" ? (
-            <p className="castle-note" role="status" data-testid={`${slug}-unsupported`}>
-              This browser cannot draw 3D with WebGL 2, so the 3D {plain} cannot show here. A recent desktop browser can.
-            </p>
-          ) : null}
-          {phase === "failed" ? (
-            <div className="castle-note k-stack k-stack--3" role="alert" data-testid={`${slug}-failed`}>
-              <p>The {plain} did not load. The file may be unavailable right now.</p>
-              <div className="k-btn-row">
-                <button
-                  type="button"
-                  className="k-btn k-btn--quiet"
-                  onClick={() => {
-                    setPhase("loading")
-                    setAttempt((n) => n + 1)
-                  }}
-                >
-                  Try again
-                </button>
+        <Card>
+          <div className="castle-stage" data-phase={phase}>
+            {/* The still stands in while the splat loads and when it cannot, so the stage is never empty. */}
+            <img className="castle-still" src={hero} width={1920} height={1080} alt={heroAlt} />
+            <canvas
+              ref={canvasRef}
+              className={phase === "failed" || phase === "unsupported" ? "castle-canvas castle-canvas--off" : "castle-canvas"}
+              // The canvas draws pixels no assistive tech can read, so it is one
+              // labelled image with its controls described beside it.
+              role="img"
+              aria-label={`3D view of ${subject}, a Gaussian splat. The facts below describe the capture.`}
+              aria-describedby={`${slug}-help`}
+              tabIndex={live ? 0 : -1}
+              aria-hidden={!live}
+            />
+            {phase === "loading" ? <Loading label={`Loading ${subject}, ${size}…`} testid={`${slug}-loading`} /> : null}
+            {phase === "unsupported" ? (
+              <p className="castle-note" role="status" data-testid={`${slug}-unsupported`}>
+                This browser cannot draw 3D with WebGL 2, so the 3D {plain} cannot show here. A recent desktop browser can.
+              </p>
+            ) : null}
+            {phase === "failed" ? (
+              <div className="castle-note k-stack k-stack--3" role="alert" data-testid={`${slug}-failed`}>
+                <p>The {plain} did not load. The file may be unavailable right now.</p>
+                <div className="k-btn-row">
+                  <button
+                    type="button"
+                    className="k-btn k-btn--quiet"
+                    onClick={() => {
+                      setPhase("loading")
+                      setAttempt((n) => n + 1)
+                    }}
+                  >
+                    Try again
+                  </button>
+                </div>
               </div>
+            ) : null}
+          </div>
+          {live ? (
+            <div className="k-btn-row" role="group" aria-label="View controls">
+              <button type="button" className="k-btn k-btn--quiet" onClick={() => setPlaying((p) => !p)}>
+                {playing ? "Pause orbit" : "Play orbit"}
+              </button>
+              <button type="button" className="k-btn k-btn--quiet" onClick={() => viewerRef.current?.reset()}>
+                Reset view
+              </button>
             </div>
           ) : null}
-        </div>
-        {live ? (
-          <div className="k-btn-row" role="group" aria-label="View controls">
-            <button type="button" className="k-btn k-btn--quiet" onClick={() => setPlaying((p) => !p)}>
-              {playing ? "Pause orbit" : "Play orbit"}
-            </button>
-            <button type="button" className="k-btn k-btn--quiet" onClick={() => viewerRef.current?.reset()}>
-              Reset view
-            </button>
-          </div>
-        ) : null}
-        <p className="k-hint" id={`${slug}-help`}>
-          Drag to orbit, scroll or pinch to zoom. With the view focused, the arrow keys turn it and plus and minus
-          zoom.
-        </p>
+          <Card as="p" className="k-hint" id={`${slug}-help`}>
+            Drag to orbit, scroll or pinch to zoom. With the view focused, the arrow keys turn it and plus and minus
+            zoom.
+          </Card>
+        </Card>
       </section>
 
       <section className="k-stack k-stack--3" aria-labelledby={`${slug}-facts`}>
         <h2 className="k-h2" id={`${slug}-facts`}>
           About the capture
         </h2>
-        <dl className="k-deflist">
-          {facts.map(([term, detail]) => (
-            <div key={term}>
-              <dt>{term}</dt>
-              <dd>{detail}</dd>
-            </div>
-          ))}
-        </dl>
+        <Card>
+          <dl className="k-deflist">
+            {facts.map(([term, detail]) => (
+              <div key={term}>
+                <dt>{term}</dt>
+                <dd>{detail}</dd>
+              </div>
+            ))}
+          </dl>
+        </Card>
       </section>
-      <p className="k-hint">
+      <Card as="p" className="k-hint">
         <Link to="/cycle-14">All cycle 14 scenes</Link>
-      </p>
+      </Card>
     </Layout>
   )
 }

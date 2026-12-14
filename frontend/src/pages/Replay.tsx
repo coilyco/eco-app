@@ -1,3 +1,4 @@
+import Card from "../components/Card"
 import { useMemo } from "react"
 import { useSearchParams } from "react-router-dom"
 import FreshnessNote from "../components/FreshnessNote"
@@ -47,56 +48,58 @@ export default function Replay() {
   return (
     <Layout planes={[replayPlane]}>
       {mockData && (
-        <div className="mock-banner" data-testid="mock-banner">
+        <Card className="mock-banner" data-testid="mock-banner">
           ⚠️ FAKE DATA. Every event on this page is made up. To show the real Chronicle, the site
           admin sets <code>ECO_REPLAY_FILE</code> or <code>ECO_REPLAY_UPSTREAM_URL</code> on the
           service. ⚠️
-        </div>
+        </Card>
       )}
 
       <section className="hero hero-compact">
-        <p className="hero-kicker">Kaihronicler</p>
         <h1 className="hero-title">
           The server's <span className="accent">chronicle</span>, event by event
         </h1>
-        <p className="hero-tagline">
-          Every recorded player action (logins, chat, blocks placed), newest first. A read-only
-          mirror of the in-game Chronicler.
-        </p>
-        {events && (
-          <p className="hero-pill" data-testid="replay-pill">
-            <span className="pulse-dot" aria-hidden="true" />
-            {formatCount(total)} events recorded
+        <Card>
+          <p className="hero-kicker">Kaihronicler</p>
+          <p className="hero-tagline">
+            Every recorded player action (logins, chat, blocks placed), newest first. A read-only
+            mirror of the in-game Chronicler.
           </p>
-        )}
-        {!events && error && (
-          <p className="hero-pill hero-pill-muted" data-testid="replay-error">
-            chronicle unavailable right now
-          </p>
-        )}
-        <FreshnessNote
-          plane="replay"
-          loadedAt={replayPlane.loadedAt}
-          refreshing={replayPlane.refreshing}
-          refreshError={replayPlane.refreshError}
-          onRefresh={replayPlane.refresh}
-        />
+          {events && (
+            <p className="hero-pill" data-testid="replay-pill">
+              <span className="pulse-dot" aria-hidden="true" />
+              {formatCount(total)} events recorded
+            </p>
+          )}
+          {!events && error && (
+            <p className="hero-pill hero-pill-muted" data-testid="replay-error">
+              chronicle unavailable right now
+            </p>
+          )}
+          <FreshnessNote
+            plane="replay"
+            loadedAt={replayPlane.loadedAt}
+            refreshing={replayPlane.refreshing}
+            refreshError={replayPlane.refreshError}
+            onRefresh={replayPlane.refresh}
+          />
+        </Card>
       </section>
 
       {!events && !error && <Loading label="Reading the chronicle…" testid="replay-loading" />}
 
       {events && total === 0 && (
         <section>
-          <p className="empty-note" data-testid="replay-empty">
+          <Card as="p" className="empty-note" data-testid="replay-empty">
             No events recorded yet. Once the replay mod is running and players are active, the
             chronicle fills in here.
-          </p>
+          </Card>
         </section>
       )}
 
       {events && total > 0 && (
         <>
-          <section className="filter-row">
+          <Card as="section" className="filter-row">
             <input
               className="filter-input"
               type="search"
@@ -110,51 +113,52 @@ export default function Replay() {
                 Clear
               </button>
             )}
-          </section>
+          </Card>
 
           <section>
             <h2 className="section-title">
-              Timeline{" "}
-              <span className="section-sub">
-                (showing the newest {visible.length}
+              Timeline
+            </h2>
+            <Card>
+              <p className="section-sub">
+                Showing the newest {visible.length}
                 {(events?.length ?? 0) > visible.length
                   ? ` of ${formatCount(events?.length ?? 0)}`
                   : ""}
-                )
-              </span>
-            </h2>
-            {visible.length === 0 ? (
-              <p className="empty-note" data-testid="replay-no-match">
-                No events match.
               </p>
-            ) : (
-              <table tabIndex={0} className="ledger-table" data-testid="replay-table">
-                <thead>
-                  <tr>
-                    <th>Time (UTC)</th>
-                    <th>Citizen</th>
-                    <th>Action</th>
-                    <th>Details</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {visible.map((e) => (
-                    <tr key={e.id} data-testid="replay-row">
-                      <td>{formatEventTime(e.unixTime)}</td>
-                      <td>{e.citizen || "—"}</td>
-                      <td>
-                        <button className="linklike" onClick={() => setQuery(e.type)}>
-                          {e.type}
-                        </button>
-                      </td>
-                      <td>
-                        <pre className="replay-body">{e.body}</pre>
-                      </td>
+              {visible.length === 0 ? (
+                <Card as="p" className="empty-note" data-testid="replay-no-match">
+                  No events match.
+                </Card>
+              ) : (
+                <table tabIndex={0} className="ledger-table" data-testid="replay-table">
+                  <thead>
+                    <tr>
+                      <th>Time (UTC)</th>
+                      <th>Citizen</th>
+                      <th>Action</th>
+                      <th>Details</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
+                  </thead>
+                  <tbody>
+                    {visible.map((e) => (
+                      <tr key={e.id} data-testid="replay-row">
+                        <td>{formatEventTime(e.unixTime)}</td>
+                        <td>{e.citizen || "—"}</td>
+                        <td>
+                          <button className="linklike" onClick={() => setQuery(e.type)}>
+                            {e.type}
+                          </button>
+                        </td>
+                        <td>
+                          <pre className="replay-body">{e.body}</pre>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </Card>
           </section>
         </>
       )}

@@ -1,3 +1,4 @@
+import Card from "../components/Card"
 import { Link, useSearchParams } from "react-router-dom"
 import ItemLink from "../components/ItemLink"
 import FreshnessNote from "../components/FreshnessNote"
@@ -32,7 +33,7 @@ function RankTable({ rows, filter, emptyNote, onPick }: RankTableProps) {
   const max = Math.max(...matches.map(([, count]) => count), 1)
 
   if (matches.length === 0) {
-    return <p className="empty-note">{emptyNote}</p>
+    return <Card as="p" className="empty-note">{emptyNote}</Card>
   }
   return (
     <ul className="rank-rows">
@@ -76,33 +77,35 @@ export default function Crafting() {
       {/* One heading + the live pill as the single intro line (eco-app#97). */}
       <section className="hero hero-compact">
         <h1 className="hero-title">Crafting atlas</h1>
-        {atlas && (
-          <p className="hero-pill" data-testid="atlas-pill">
-            <span className="pulse-dot" aria-hidden="true" />
-            {formatCount(atlas.totalEvents)} production events ·{" "}
-            {Object.entries(atlas.perActionCounts)
-              .filter(([, count]) => count > 0)
-              .map(([name, count]) => `${formatCount(count)} ${ACTION_LABELS[name] ?? name}`)
-              .join(" · ")}
-          </p>
-        )}
-        {!atlas && error && (
-          <p className="hero-pill hero-pill-muted" data-testid="atlas-error">
-            crafting atlas unavailable right now
-          </p>
-        )}
-        <FreshnessNote
-          plane="crafting"
-          loadedAt={craftingPlane.loadedAt}
-          refreshing={craftingPlane.refreshing}
-          refreshError={craftingPlane.refreshError}
-          onRefresh={craftingPlane.refresh}
-        />
+        <Card>
+          {atlas && (
+            <p className="hero-pill" data-testid="atlas-pill">
+              <span className="pulse-dot" aria-hidden="true" />
+              {formatCount(atlas.totalEvents)} production events ·{" "}
+              {Object.entries(atlas.perActionCounts)
+                .filter(([, count]) => count > 0)
+                .map(([name, count]) => `${formatCount(count)} ${ACTION_LABELS[name] ?? name}`)
+                .join(" · ")}
+            </p>
+          )}
+          {!atlas && error && (
+            <p className="hero-pill hero-pill-muted" data-testid="atlas-error">
+              crafting atlas unavailable right now
+            </p>
+          )}
+          <FreshnessNote
+            plane="crafting"
+            loadedAt={craftingPlane.loadedAt}
+            refreshing={craftingPlane.refreshing}
+            refreshError={craftingPlane.refreshError}
+            onRefresh={craftingPlane.refresh}
+          />
+        </Card>
       </section>
 
       {atlas && (
         <>
-          <section className="filter-row">
+          <Card as="section" className="filter-row">
             <input
               className="filter-input"
               type="search"
@@ -116,50 +119,54 @@ export default function Crafting() {
                 Clear
               </button>
             )}
-          </section>
+          </Card>
 
           <div className="atlas-columns">
             <section>
-              {/* Confirmed iterations: per-event rows count 1 each, hourly
-                  rollups count only their proven representative (eco-app#131). */}
               <h2 className="section-title">Top crafted {q ? `matching "${q}"` : ""}</h2>
-              <RankTable
-                rows={atlas.byCrafted}
-                filter={q}
-                emptyNote="No crafted items match."
-                onPick={setQuery}
-              />
+              <Card>
+                <RankTable
+                  rows={atlas.byCrafted}
+                  filter={q}
+                  emptyNote="No crafted items match."
+                  onPick={setQuery}
+                />
+              </Card>
             </section>
             <section>
               <h2 className="section-title">Top gathered {q ? `matching "${q}"` : ""}</h2>
-              <RankTable
-                rows={atlas.byGathered}
-                filter={q}
-                emptyNote="No gathered resources match."
-                onPick={setQuery}
-              />
+              <Card>
+                <RankTable
+                  rows={atlas.byGathered}
+                  filter={q}
+                  emptyNote="No gathered resources match."
+                  onPick={setQuery}
+                />
+              </Card>
             </section>
           </div>
 
           <section>
             <h2 className="section-title">Top stations {q ? `matching "${q}"` : ""}</h2>
-            <RankTable
-              rows={atlas.byStation}
-              filter={q}
-              emptyNote="No stations match."
-              onPick={setQuery}
-            />
+            <Card>
+              <RankTable
+                rows={atlas.byStation}
+                filter={q}
+                emptyNote="No stations match."
+                onPick={setQuery}
+              />
+            </Card>
           </section>
 
           <section className="k-card-grid k-card-grid--condensed dir-cards">
-            <Link className="k-card dir-card" to="/trade" data-testid="link-trade">
+            <Card as={Link} className="k-card dir-card" to="/trade" data-testid="link-trade">
               <h2>Trade →</h2>
               <p>Where all this crafting ends up: the market, and every single trade with its price over time.</p>
-            </Link>
-            <Link className="k-card dir-card" to="/items" data-testid="link-items">
+            </Card>
+            <Card as={Link} className="k-card dir-card" to="/items" data-testid="link-items">
               <h2>Item directory →</h2>
               <p>Every item bought, sold, or crafted. Click one to see its full history.</p>
-            </Link>
+            </Card>
           </section>
         </>
       )}

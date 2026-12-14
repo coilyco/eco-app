@@ -1,3 +1,4 @@
+import Card from "../components/Card"
 import Layout from "../components/Layout"
 import { SERVER_BRIEF, type BenchedMod, type ModItem } from "../lib/serverBrief"
 
@@ -26,7 +27,7 @@ function SourceLine({ mod }: { mod: ModItem }) {
 function ModCard({ mod, reason }: { mod: ModItem; reason?: string }) {
   const meta = [mod.author && `by ${mod.author}`, mod.version && `v${mod.version}`].filter(Boolean)
   return (
-    <li className="k-card mods-card" data-testid={`mod-${slug(mod.name)}`}>
+    <Card as="li" className="k-card mods-card" data-testid={`mod-${slug(mod.name)}`}>
       <div className="k-stack k-stack--1">
         <h3 className="k-card__name">{mod.name}</h3>
         {meta.length > 0 && <p className="mods-meta">{meta.join(" // ")}</p>}
@@ -48,7 +49,7 @@ function ModCard({ mod, reason }: { mod: ModItem; reason?: string }) {
         </ul>
       )}
       <SourceLine mod={mod} />
-    </li>
+    </Card>
   )
 }
 
@@ -71,7 +72,9 @@ function ModSection({
         <h2 id={`${id}-title`} className="k-h2 mods-h2">
           {title} <span className="mods-count">{mods.length}</span>
         </h2>
-        {intro && <p className="mods-sub">{intro}</p>}
+        <Card>
+          {intro && <p className="mods-sub">{intro}</p>}
+        </Card>
       </div>
       <ul className="k-card-grid">
         {mods.map((mod) => (
@@ -96,14 +99,16 @@ export default function Mods() {
   return (
     <Layout>
       <section className="k-stack k-stack--4">
-        <p className="k-eyebrow">Mods // reviewed {brief.reviewedOn}</p>
         <h1 className="k-display mods-title">Every mod on the server</h1>
-        <p className="mods-sub">
-          {gameplay} gameplay mods
-          {plumbing.length > 0 && `, ${plumbing.length} pieces of server plumbing`}
-          {plugins.length > 0 && `, and ${plugins.length} eco-app plugins`}. Each links to its
-          source where one is published and says why where it is not.
-        </p>
+        <Card>
+          <p className="k-eyebrow">Mods // reviewed {brief.reviewedOn}</p>
+          <p className="mods-sub">
+            {gameplay} gameplay mods
+            {plumbing.length > 0 && `, ${plumbing.length} pieces of server plumbing`}
+            {plugins.length > 0 && `, and ${plugins.length} eco-app plugins`}. Each links to its
+            source where one is published and says why where it is not.
+          </p>
+        </Card>
       </section>
 
       {brief.mods.map((group) => (

@@ -1,3 +1,4 @@
+import Card from "../components/Card"
 import { Link, useSearchParams } from "react-router-dom"
 import CopyFactLink from "../components/CopyFactLink"
 import ChartFrame from "../components/ChartFrame"
@@ -11,7 +12,7 @@ import { Unreachable } from "../lib/reach"
 
 function PopulationCurve({ samples }: { samples: SpeciesPopulationSample[] }) {
   if (samples.length < 2) {
-    return <p className="empty-note">Not enough population samples to draw a curve.</p>
+    return <Card as="p" className="empty-note">Not enough population samples to draw a curve.</Card>
   }
   const width = 720
   const height = 220
@@ -34,20 +35,20 @@ function PopulationCurve({ samples }: { samples: SpeciesPopulationSample[] }) {
       start={`day ${minDay.toFixed(1)}`}
       end={`day ${maxDay.toFixed(1)}`}
     >
-    <svg
-      className="price-chart"
-      viewBox={`0 0 ${width} ${height}`}
-      role="img"
-      aria-label="Population curve across the current Eco cycle"
-      data-testid="species-population-curve"
-    >
-      <polyline points={points} fill="none" stroke="var(--leaf)" strokeWidth="3" />
-      {samples.map((sample) => (
-        <circle key={`${sample.day}-${sample.value}`} cx={x(sample.day)} cy={y(sample.value)} r="3">
-          <title>Day {sample.day.toFixed(1)}: {formatCount(sample.value)}</title>
-        </circle>
-      ))}
-    </svg>
+      <svg
+        className="price-chart"
+        viewBox={`0 0 ${width} ${height}`}
+        role="img"
+        aria-label="Population curve across the current Eco cycle"
+        data-testid="species-population-curve"
+      >
+        <polyline points={points} fill="none" stroke="var(--leaf)" strokeWidth="3" />
+        {samples.map((sample) => (
+          <circle key={`${sample.day}-${sample.value}`} cx={x(sample.day)} cy={y(sample.value)} r="3">
+            <title>Day {sample.day.toFixed(1)}: {formatCount(sample.value)}</title>
+          </circle>
+        ))}
+      </svg>
     </ChartFrame>
   )
 }
@@ -82,30 +83,34 @@ export default function Species() {
   return (
     <Layout planes={[speciesPlane]}>
       <section className="hero hero-compact">
-        <p className="hero-kicker"><Link className="linklike" to="/map">← World</Link></p>
         <h1 className="hero-title">{profile?.name ?? "Species profile"}</h1>
-        {profile?.populationLatest !== null && profile?.populationLatest !== undefined && (
-          <p className="hero-pill">
-            <span className="pulse-dot" aria-hidden="true" />
-            {formatCount(profile.populationLatest)} alive now · {profile.populationDelta !== null && profile.populationDelta >= 0 ? "+" : ""}
-            {profile.populationDelta === null ? "change unknown" : formatCount(profile.populationDelta)} this cycle
-          </p>
-        )}
-        <FreshnessNote plane="species" loadedAt={speciesPlane.loadedAt} />
-        {profile && <CopyFactLink path="/species" params={{ name }} about="how many are alive" />}
+        <Card>
+          <p className="hero-kicker"><Link className="linklike" to="/map">← World</Link></p>
+          {profile?.populationLatest !== null && profile?.populationLatest !== undefined && (
+            <p className="hero-pill">
+              <span className="pulse-dot" aria-hidden="true" />
+              {formatCount(profile.populationLatest)} alive now · {profile.populationDelta !== null && profile.populationDelta >= 0 ? "+" : ""}
+              {profile.populationDelta === null ? "change unknown" : formatCount(profile.populationDelta)} this cycle
+            </p>
+          )}
+          <FreshnessNote plane="species" loadedAt={speciesPlane.loadedAt} />
+          {profile && <CopyFactLink path="/species" params={{ name }} about="how many are alive" />}
+        </Card>
       </section>
 
       {!loaded && <Loading label="Reading the population curve…" />}
       {loaded && !profile && (
-        <p className="empty-note" data-testid="species-unavailable">
+        <Card as="p" className="empty-note" data-testid="species-unavailable">
           {name ? "Species profile unavailable right now." : "Choose a species from the World biodiversity table."}
-        </p>
+        </Card>
       )}
       {profile && (
         <section>
           <h2 className="section-title">Population curve</h2>
-          <PopulationCurve samples={profile.population} />
-          {profile.error && <p className="empty-note">{profile.error}</p>}
+          <Card>
+            <PopulationCurve samples={profile.population} />
+            {profile.error && <Card as="p" className="empty-note">{profile.error}</Card>}
+          </Card>
         </section>
       )}
     </Layout>

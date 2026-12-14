@@ -1,3 +1,4 @@
+import Card from "../components/Card"
 import { Link } from "react-router-dom"
 import Layout from "../components/Layout"
 
@@ -75,17 +76,19 @@ export default function Uses() {
         <h1 className="hero-title">
           What is eco-app <span className="accent">useful for</span>?
         </h1>
-        <p className="hero-tagline">
-          Each page answers one question about the server's economy. Pick the one you need.
-        </p>
+        <Card>
+          <p className="hero-tagline">
+            Each page answers one question about the server's economy. Pick the one you need.
+          </p>
+        </Card>
       </section>
 
       <section className="k-card-grid k-card-grid--condensed dir-cards" aria-label="use cases">
         {LIVE.map((c) => (
-          <Link className="k-card dir-card" to={c.to} key={c.to} data-testid={c.testid}>
+          <Card as={Link} className="k-card dir-card" to={c.to} key={c.to} data-testid={c.testid}>
             <h2>{c.title} →</h2>
             <p>{c.blurb}</p>
-          </Link>
+          </Card>
         ))}
       </section>
     </Layout>

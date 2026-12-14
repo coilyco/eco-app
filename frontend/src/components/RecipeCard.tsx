@@ -1,3 +1,4 @@
+import Card from "./Card"
 import { Link } from "react-router-dom"
 import ItemLink from "./ItemLink"
 import RecipeRoiBlock from "./RecipeRoi"
@@ -55,7 +56,7 @@ export default function RecipeCard({
 }) {
   const titleId = `${recipeAnchor(recipe.name)}-title`
   return (
-    <article
+    <Card as="article"
       className="recipe-card"
       id={recipeAnchor(recipe.name)}
       tabIndex={-1}
@@ -113,7 +114,7 @@ export default function RecipeCard({
         <div>
           <h4 className="section-title-sm">Ingredients</h4>
           {recipe.ingredients.length === 0 ? (
-            <p className="empty-note">No ingredients needed.</p>
+            <Card as="p" className="empty-note">No ingredients needed.</Card>
           ) : (
             <ul className="recipe-list" data-testid="recipe-ingredients">
               {recipe.ingredients.map((c) => (
@@ -133,6 +134,6 @@ export default function RecipeCard({
         </div>
       </div>
       {roi && <RecipeRoiBlock roi={roi} />}
-    </article>
+    </Card>
   )
 }

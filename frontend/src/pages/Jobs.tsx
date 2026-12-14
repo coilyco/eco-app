@@ -1,3 +1,4 @@
+import Card from "../components/Card"
 import { useMemo, useState } from "react"
 import type { ReactNode } from "react"
 import { Link } from "react-router-dom"
@@ -84,44 +85,44 @@ interface SkillTree {
 
 function SkillTreeCard({ tree }: { tree: SkillTree }) {
   return (
-    <section className="skill-tree card" data-testid="skill-tree">
+    <Card as="section" className="skill-tree card" data-testid="skill-tree">
       <h3 className="card-title skill-tree-root">{tree.label}</h3>
       <ul className="skill-tree-branches">
         {tree.specialties.map((skill) => {
           const talents = skill.talents ?? []
           return (
-          <li key={skill.name}>
-            <details className="skill-tree-specialty">
-              <summary>
-                <span>{skill.displayName}</span>
-                <span className="section-sub">
-                  up to level {skill.maxLevel}
-                  {talents.length > 0 && ` // ${formatCount(talents.length)} talents`}
-                </span>
-              </summary>
-              {talents.length === 0 ? (
-                <p className="empty-note">No talents listed for this specialty.</p>
-              ) : (
-                <ul className="skill-tree-talents">
-                  {talents.map((talent) => (
-                    <li key={talent.name}>
-                      <span className="pill pill-active">level {talent.level}</span>
-                      <span>
-                        <strong>{talent.displayName}</strong>
-                        {talent.description && (
-                          <span className="skill-tree-description">{talent.description}</span>
-                        )}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </details>
-          </li>
+            <li key={skill.name}>
+              <details className="skill-tree-specialty">
+                <summary>
+                  <span>{skill.displayName}</span>
+                  <span className="section-sub">
+                    up to level {skill.maxLevel}
+                    {talents.length > 0 && ` // ${formatCount(talents.length)} talents`}
+                  </span>
+                </summary>
+                {talents.length === 0 ? (
+                  <Card as="p" className="empty-note">No talents listed for this specialty.</Card>
+                ) : (
+                  <ul className="skill-tree-talents">
+                    {talents.map((talent) => (
+                      <li key={talent.name}>
+                        <span className="pill pill-active">level {talent.level}</span>
+                        <span>
+                          <strong>{talent.displayName}</strong>
+                          {talent.description && (
+                            <span className="skill-tree-description">{talent.description}</span>
+                          )}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </details>
+            </li>
           )
         })}
       </ul>
-    </section>
+    </Card>
   )
 }
 
@@ -144,42 +145,44 @@ function CoverageGaps({ gaps }: { gaps: SpecialtyStat[] }) {
   return (
     <section data-testid="jobs-gaps" aria-labelledby="jobs-gaps-title">
       <h2 className="section-title" id="jobs-gaps-title">
-        Coverage gaps{" "}
-        <span className="section-sub">
-          (specialties someone has taken that fewer than two Active or Long Term players cover)
-        </span>
+        Coverage gaps
       </h2>
-      {gaps.length === 0 ? (
-        <p className="empty-note" data-testid="jobs-gaps-empty">
-          No gaps right now. Every specialty someone has taken has two or more Active or Long Term players.
+      <Card>
+        <p className="section-sub">
+          Specialties someone has taken that fewer than two Active or Long Term players cover
         </p>
-      ) : (
-        <ul className="cards">
-          {gaps.map((s) => {
-            const keeper = s.holders.find((holder) => coveredByRole(holder.roles))
-            return (
-              <li className="card card-tight" key={s.specialty} data-testid="jobs-gap">
-                <h3 className="card-title">{s.specialty}</h3>
-                <p className="kicker">{s.profession}</p>
-                <p>
-                  {s.covered === 0 ? (
-                    <>
-                      Nobody Active or Long Term. {formatCount(s.total)}{" "}
-                      {s.total === 1 ? "player has" : "players have"} it.
-                    </>
-                  ) : keeper ? (
-                    <>
-                      Only <EcoRichText text={keeper.player} /> is Active or Long Term.
-                    </>
-                  ) : (
-                    "Only one player is Active or Long Term."
-                  )}
-                </p>
-              </li>
-            )
-          })}
-        </ul>
-      )}
+        {gaps.length === 0 ? (
+          <Card as="p" className="empty-note" data-testid="jobs-gaps-empty">
+            No gaps right now. Every specialty someone has taken has two or more Active or Long Term players.
+          </Card>
+        ) : (
+          <ul className="cards">
+            {gaps.map((s) => {
+              const keeper = s.holders.find((holder) => coveredByRole(holder.roles))
+              return (
+                <Card as="li" className="card card-tight" key={s.specialty} data-testid="jobs-gap">
+                  <h3 className="card-title">{s.specialty}</h3>
+                  <p className="kicker">{s.profession}</p>
+                  <p>
+                    {s.covered === 0 ? (
+                      <>
+                        Nobody Active or Long Term. {formatCount(s.total)}{" "}
+                        {s.total === 1 ? "player has" : "players have"} it.
+                      </>
+                    ) : keeper ? (
+                      <>
+                        Only <EcoRichText text={keeper.player} /> is Active or Long Term.
+                      </>
+                    ) : (
+                      "Only one player is Active or Long Term."
+                    )}
+                  </p>
+                </Card>
+              )
+            })}
+          </ul>
+        )}
+      </Card>
     </section>
   )
 }
@@ -205,7 +208,7 @@ function ProfessionCard({
     coveredByRole(rolesByPlayer.get(player) ?? []),
   )
   return (
-    <li className={`card card-tight${stat.total === 0 ? " dim" : ""}`}>
+    <Card as="li" className={`card card-tight${stat.total === 0 ? " dim" : ""}`}>
       <button className="prof-btn" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
         <span>{stat.profession}</span>
         <span className="count">
@@ -226,13 +229,13 @@ function ProfessionCard({
               ))}
             </ul>
           ) : stat.players.length > 0 ? (
-            <p className="empty-note">Only players in the Active or Long Term group are shown.</p>
+            <Card as="p" className="empty-note">Only players in the Active or Long Term group are shown.</Card>
           ) : (
-            <p className="empty-note">No players have a specialty in this profession yet.</p>
+            <Card as="p" className="empty-note">No players have a specialty in this profession yet.</Card>
           )}
         </div>
       )}
-    </li>
+    </Card>
   )
 }
 
@@ -242,49 +245,54 @@ function SpecialtyTable({ specialties }: { specialties: SpecialtyStat[] }) {
   return (
     <section data-testid="jobs-specialties" aria-labelledby="jobs-specialties-title">
       <h2 className="section-title" id="jobs-specialties-title">
-        Specialties <span className="section-sub">(who has each)</span>
+        Specialties
       </h2>
-      <table tabIndex={0} className="ledger-table specialty-table">
-        <thead>
-          <tr>
-            <th>Specialty</th>
-            <th>Profession</th>
-            <th>Active or Long Term players</th>
-            <th className="num">Covered</th>
-          </tr>
-        </thead>
-        <tbody>
-          {specialties.map((s) => {
-            const holders = s.holders.filter((holder) => coveredByRole(holder.roles))
-            return (
-              <tr key={s.specialty} data-testid="jobs-specialty">
-                <th scope="row">{s.specialty}</th>
-                <td>{s.profession}</td>
-                <td>
-                  {holders.length === 0 ? (
-                    <span className="section-sub">{s.holders.length > 0 ? "none of those who took it" : "nobody yet"}</span>
-                  ) : (
-                    <ul className="holder-list">
-                      {holders.map((h) => (
-                        <li key={h.player}>
-                          <EcoRichText text={h.player} />{" "}
-                          <span className="section-sub">
-                            level {h.level}
-                            {h.roles.includes("Active") ? "" : ", Long Term only"}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </td>
-                <td className="num">
-                  {s.covered} of {s.total}
-                </td>
-              </tr>
-            )
-          })}
-        </tbody>
-      </table>
+      <Card>
+        <p className="section-sub">
+          Who has each
+        </p>
+        <table tabIndex={0} className="ledger-table specialty-table">
+          <thead>
+            <tr>
+              <th>Specialty</th>
+              <th>Profession</th>
+              <th>Active or Long Term players</th>
+              <th className="num">Covered</th>
+            </tr>
+          </thead>
+          <tbody>
+            {specialties.map((s) => {
+              const holders = s.holders.filter((holder) => coveredByRole(holder.roles))
+              return (
+                <tr key={s.specialty} data-testid="jobs-specialty">
+                  <th scope="row">{s.specialty}</th>
+                  <td>{s.profession}</td>
+                  <td>
+                    {holders.length === 0 ? (
+                      <span className="section-sub">{s.holders.length > 0 ? "none of those who took it" : "nobody yet"}</span>
+                    ) : (
+                      <ul className="holder-list">
+                        {holders.map((h) => (
+                          <li key={h.player}>
+                            <EcoRichText text={h.player} />{" "}
+                            <span className="section-sub">
+                              level {h.level}
+                              {h.roles.includes("Active") ? "" : ", Long Term only"}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </td>
+                  <td className="num">
+                    {s.covered} of {s.total}
+                  </td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </Card>
     </section>
   )
 }
@@ -302,7 +310,7 @@ function RankList({
   const valueFor = (row: ValueRow) => row.score
   const max = Math.max(...top.map(valueFor), 1)
   if (top.length === 0) {
-    return <p className="empty-note">{emptyNote}</p>
+    return <Card as="p" className="empty-note">{emptyNote}</Card>
   }
   return (
     <ul className="rank-rows">
@@ -436,10 +444,10 @@ export default function Jobs() {
           .slice(0, VALUE_ROWS)
         return rows.length > 0
           ? {
-              key: skill.name,
-              label: skill.displayName || prettifyEcoName(skill.name),
-              rows,
-            }
+            key: skill.name,
+            label: skill.displayName || prettifyEcoName(skill.name),
+            rows,
+          }
           : null
       })
       .filter((board): board is ProfessionValueBoard => board !== null)
@@ -475,17 +483,17 @@ export default function Jobs() {
   return (
     <Layout planes={[jobsMain]}>
       {data?.mockData && (
-        <div className="mock-banner" data-testid="mock-banner">
+        <Card className="mock-banner" data-testid="mock-banner">
           ⚠️ FAKE DATA. Every player, skill, and count on this page is made up. To show real
           data, the site admin sets <code>UPSTREAM_URL</code> on the service. ⚠️
-        </div>
+        </Card>
       )}
 
       <section className="hero hero-compact">
         <h1 className="hero-title">Jobs</h1>
       </section>
 
-      <section className="intro">
+      <Card as="section" className="intro">
         <FreshnessNote
           plane="jobs"
           loadedAt={jobsPlane.loadedAt}
@@ -493,53 +501,57 @@ export default function Jobs() {
           refreshError={jobsPlane.refreshError}
           onRefresh={jobsPlane.refresh}
         />
-      </section>
+      </Card>
 
       {loading && (
-        <p className="loading" data-testid="loading">
+        <Card as="p" className="loading" data-testid="loading">
           tallying the workshops…
-        </p>
+        </Card>
       )}
 
       {error && !data && (
-        <p className="loading" data-testid="jobs-error">
+        <Card as="p" className="loading" data-testid="jobs-error">
           jobs data unavailable right now (the world spins on without us for a moment)
-        </p>
+        </Card>
       )}
 
       {data && (
         <>
           <section data-testid="jobs-value">
             <h2 className="section-title">
-              Most profitable crafts{" "}
-              <span className="section-sub">(profit × how many people want it)</span>
+              Most profitable crafts
             </h2>
-            {!valueLoaded ? (
-              <p className="empty-note" data-testid="jobs-value-loading">
-                adding up craft profits…
+            <Card>
+              <p className="section-sub">
+                Profit × how many people want it
               </p>
-            ) : valueBoards === null ? (
-              <p className="empty-note" data-testid="jobs-value-empty">
-                No ranking right now. It needs recipes, middle prices, the list of wanted items, and past trades, and one of them did not load.
-              </p>
-            ) : valueBoards.length === 0 ? (
-              <p className="empty-note" data-testid="jobs-value-empty">
-                Nothing here yet. A craft shows up when its item is wanted, hard to buy, and already sells well.
-              </p>
-            ) : (
-              <div className="value-boards" data-testid="jobs-value-boards">
-                {valueBoards.map((board) => (
-                  <section className="value-board" key={board.key} data-testid="value-board">
-                    <h3 className="subsection-title">{board.label}</h3>
-                    <RankList
-                      rows={board.rows}
-                      emptyNote={`No ${board.label} crafts yet for items that are wanted, hard to buy, and already sell well.`}
-                      formatValue={formatMoney}
-                    />
-                  </section>
-                ))}
-              </div>
-            )}
+              {!valueLoaded ? (
+                <Card as="p" className="empty-note" data-testid="jobs-value-loading">
+                  adding up craft profits…
+                </Card>
+              ) : valueBoards === null ? (
+                <Card as="p" className="empty-note" data-testid="jobs-value-empty">
+                  No ranking right now. It needs recipes, middle prices, the list of wanted items, and past trades, and one of them did not load.
+                </Card>
+              ) : valueBoards.length === 0 ? (
+                <Card as="p" className="empty-note" data-testid="jobs-value-empty">
+                  Nothing here yet. A craft shows up when its item is wanted, hard to buy, and already sells well.
+                </Card>
+              ) : (
+                <div className="value-boards" data-testid="jobs-value-boards">
+                  {valueBoards.map((board) => (
+                    <Card as="section" className="value-board" key={board.key} data-testid="value-board">
+                      <h3 className="subsection-title">{board.label}</h3>
+                      <RankList
+                        rows={board.rows}
+                        emptyNote={`No ${board.label} crafts yet for items that are wanted, hard to buy, and already sell well.`}
+                        formatValue={formatMoney}
+                      />
+                    </Card>
+                  ))}
+                </div>
+              )}
+            </Card>
           </section>
 
           <CoverageGaps gaps={gaps} />
@@ -558,16 +570,18 @@ export default function Jobs() {
           {skillTrees.length > 0 && (
             <section data-testid="jobs-skill-trees">
               <h2 className="section-title">
-                Skill trees{" "}
-                <span className="section-sub">
-                  (each profession, its specialties, and the talents they unlock by level)
-                </span>
+                Skill trees
               </h2>
-              <div className="skill-tree-grid">
-                {skillTrees.map((tree) => (
-                  <SkillTreeCard key={tree.key} tree={tree} />
-                ))}
-              </div>
+              <Card>
+                <p className="section-sub">
+                  Each profession, its specialties, and the talents they unlock by level
+                </p>
+                <div className="skill-tree-grid">
+                  {skillTrees.map((tree) => (
+                    <SkillTreeCard key={tree.key} tree={tree} />
+                  ))}
+                </div>
+              </Card>
             </section>
           )}
         </>

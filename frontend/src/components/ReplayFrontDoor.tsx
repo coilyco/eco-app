@@ -1,3 +1,4 @@
+import Card from "./Card"
 import { useEffect, useState } from "react"
 import { formatCount } from "../lib/format"
 
@@ -21,7 +22,7 @@ export default function ReplayFrontDoor() {
       .then((r) => (r.ok ? (r.json() as Promise<FrontDoor>) : null))
       .then(setData)
       // The sign-in below works without these numbers.
-      .catch(() => {})
+      .catch(() => { })
     return () => controller.abort()
   }, [])
 
@@ -40,23 +41,25 @@ export default function ReplayFrontDoor() {
 
   return (
     <section className="hero hero-compact" data-testid="replay-front">
-      <p className="hero-kicker">Kaihronicler</p>
       <h1 className="hero-title">
         The server's <span className="accent">chronicle</span>
       </h1>
-      <p className="hero-tagline">
-        Every recorded player action on the server. Reading it takes a staff sign-in.
-      </p>
-      {stats.length > 0 && (
-        <div className="k-facts info-facts" data-testid="replay-front-stats">
-          {stats.map(([label, value]) => (
-            <div className="k-fact" key={label}>
-              <span className="k-fact__label">{label}</span>
-              <span className="k-fact__value">{value}</span>
-            </div>
-          ))}
-        </div>
-      )}
+      <Card>
+        <p className="hero-kicker">Kaihronicler</p>
+        <p className="hero-tagline">
+          Every recorded player action on the server. Reading it takes a staff sign-in.
+        </p>
+        {stats.length > 0 && (
+          <Card className="k-facts info-facts" data-testid="replay-front-stats">
+            {stats.map(([label, value]) => (
+              <div className="k-fact" key={label}>
+                <span className="k-fact__label">{label}</span>
+                <span className="k-fact__value">{value}</span>
+              </div>
+            ))}
+          </Card>
+        )}
+      </Card>
     </section>
   )
 }

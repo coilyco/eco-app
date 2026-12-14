@@ -1,12 +1,13 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { MemoryRouter } from "react-router-dom"
+import Card from "./Card"
 import PagePassword from "./PagePassword"
 
 function renderGate(path = "/replay", intro?: string) {
   return render(
     <MemoryRouter initialEntries={[path]}>
-      <PagePassword intro={intro ? <div data-testid="intro">{intro}</div> : undefined}>
+      <PagePassword intro={intro ? <Card data-testid="intro">{intro}</Card> : undefined}>
         <div data-testid="protected">secret surface</div>
       </PagePassword>
     </MemoryRouter>,

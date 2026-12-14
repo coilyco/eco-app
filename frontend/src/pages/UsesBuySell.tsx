@@ -1,3 +1,4 @@
+import Card from "../components/Card"
 import { useMemo, useState } from "react"
 import { Link, Navigate, useSearchParams } from "react-router-dom"
 import { useItemParam } from "../lib/useItemParam"
@@ -46,7 +47,7 @@ function OfferTable({
   norm?: PriceNorm | null
 }) {
   if (rows.length === 0) {
-    return <p className="empty-note">No offers on this side right now.</p>
+    return <Card as="p" className="empty-note">No offers on this side right now.</Card>
   }
   return (
     <table tabIndex={0} className="ledger-table" data-testid={testid}>
@@ -150,11 +151,6 @@ export default function UsesBuySell() {
   return (
     <Layout fetchedAtISO={logistics?.fetchedAtISO} planes={[logisticsPlane]}>
       <section className="hero hero-compact">
-        <p className="hero-kicker">
-          <Link to="/uses" className="linklike" data-testid="back-to-uses">
-            ← Use cases
-          </Link>
-        </p>
         <h1 className="hero-title">
           {pretty ? (
             <>
@@ -169,28 +165,35 @@ export default function UsesBuySell() {
             </>
           )}
         </h1>
-        {loaded && !logistics && (
-          <p className="hero-pill hero-pill-muted" data-testid="buy-sell-error">
-            store prices aren't available right now (check back once the game server sends store shelves)
+        <Card>
+          <p className="hero-kicker">
+            <Link to="/uses" className="linklike" data-testid="back-to-uses">
+              ← Use cases
+            </Link>
           </p>
-        )}
-        <FreshnessNote
-          plane="logistics"
-          loadedAt={logisticsPlane.loadedAt}
-          refreshing={logisticsPlane.refreshing}
-          refreshError={logisticsPlane.refreshError}
-          onRefresh={logisticsPlane.refresh}
-        />
+          {loaded && !logistics && (
+            <p className="hero-pill hero-pill-muted" data-testid="buy-sell-error">
+              store prices aren't available right now (check back once the game server sends store shelves)
+            </p>
+          )}
+          <FreshnessNote
+            plane="logistics"
+            loadedAt={logisticsPlane.loadedAt}
+            refreshing={logisticsPlane.refreshing}
+            refreshError={logisticsPlane.refreshError}
+            onRefresh={logisticsPlane.refresh}
+          />
+        </Card>
       </section>
 
       {!loaded && (
-        <p className="empty-note" data-testid="buy-sell-loading">
+        <Card as="p" className="empty-note" data-testid="buy-sell-loading">
           Loading store prices…
-        </p>
+        </Card>
       )}
 
       {logistics && (
-        <section>
+        <Card as="section">
           <div className="filter-row">
             <input
               className="filter-input"
@@ -210,7 +213,7 @@ export default function UsesBuySell() {
             <ul className="rank-rows" data-testid="buy-sell-picker">
               {visibleOptions.length === 0 ? (
                 <li>
-                  <p className="empty-note">No items with store prices yet.</p>
+                  <Card as="p" className="empty-note">No items with store prices yet.</Card>
                 </li>
               ) : (
                 visibleOptions.map((o) => (
@@ -235,63 +238,59 @@ export default function UsesBuySell() {
               )}
             </ul>
           )}
-        </section>
+        </Card>
       )}
 
       {item && logistics && (
         <>
           {!sellRow && !buyRow && (
             <section>
-              <p className="empty-note" data-testid="buy-sell-none">
+              <Card as="p" className="empty-note" data-testid="buy-sell-none">
                 No store prices for{" "}
                 <ItemLink className="linklike" item={item}>
                   {pretty}
                 </ItemLink>
                 , either in stores now or from past sales.
-              </p>
+              </Card>
             </section>
           )}
           {(sellRow || buyRow) && (
             <section className="atlas-columns" data-testid="buy-sell-boards">
               <div>
                 <h2 className="section-title">
-                  Buy it cheapest{" "}
-                  {sellRow?.cheapest != null && (
-                    <span className="section-sub">
-                      (
-                      <ItemPrice
-                        price={sellRow.cheapest}
-                        norm={sellRow.norm}
-                        currency={currency}
-                        showCurrency
-                        prefix="from "
-                        layout="clause"
-                      />
-                      )
-                    </span>
-                  )}
+                  Buy it cheapest
                 </h2>
-                <OfferTable rows={cheapestSells} currency={currency} testid="sell-offers" norm={sellRow?.norm} />
+                <Card>
+                  {sellRow?.cheapest != null && (
+                    <p className="section-sub"><ItemPrice
+                      price={sellRow.cheapest}
+                      norm={sellRow.norm}
+                      currency={currency}
+                      showCurrency
+                      prefix="from "
+                      layout="clause"
+                    /></p>
+                  )}
+                  <OfferTable rows={cheapestSells} currency={currency} testid="sell-offers" norm={sellRow?.norm} />
+                </Card>
               </div>
               <div>
                 <h2 className="section-title">
-                  Sell it highest{" "}
-                  {buyRow?.best != null && (
-                    <span className="section-sub">
-                      (
-                      <ItemPrice
-                        price={buyRow.best}
-                        norm={buyRow.norm}
-                        currency={currency}
-                        showCurrency
-                        prefix="up to "
-                        layout="clause"
-                      />
-                      )
-                    </span>
-                  )}
+                  Sell it highest
                 </h2>
-                <OfferTable rows={bestBuys} currency={currency} testid="buy-offers" norm={buyRow?.norm} />
+                <Card>
+                  {buyRow?.best != null && (
+                    <p className="section-sub"><ItemPrice
+                      price={buyRow.best}
+                      norm={buyRow.norm}
+                      currency={currency}
+                      showCurrency
+                      prefix="up to "
+                      layout="clause"
+                    /></p>
+                  )}
+                  <OfferTable rows={bestBuys} currency={currency} testid="buy-offers" norm={buyRow?.norm} />
+                </Card>
               </div>
             </section>
           )}

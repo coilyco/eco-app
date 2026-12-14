@@ -1,3 +1,4 @@
+import Card from "../components/Card"
 import { Link, Navigate, useSearchParams } from "react-router-dom"
 import Layout from "../components/Layout"
 import { loadCatalog, lookUp, type Lookup } from "../lib/itemLookup"
@@ -41,31 +42,33 @@ export default function Find() {
   return (
     <Layout planes={[plane]}>
       <section className="hero hero-compact">
-        <p className="hero-kicker">Price search</p>
         <h1 className="hero-title">
           {!q ? "What are you pricing?" : !found ? <>Looking up “{q}”…</> : <>Matches for “{found.words}”</>}
         </h1>
+        <Card>
+          <p className="hero-kicker">Price search</p>
+        </Card>
       </section>
 
       {!q && (
         <section>
-          <p className="empty-note" data-testid="find-blank">
+          <Card as="p" className="empty-note" data-testid="find-blank">
             Type an item or a tag in the box above, such as birch log, wood log, or au3.
-          </p>
+          </Card>
         </section>
       )}
 
       {found && (
-        <section aria-live="polite">
+        <Card as="section" aria-live="polite">
           {found.note && (
-            <p className="empty-note" data-testid="find-note">
+            <Card as="p" className="empty-note" data-testid="find-note">
               {found.note}
-            </p>
+            </Card>
           )}
           {down && (
-            <p className="empty-note" data-testid="find-degraded">
+            <Card as="p" className="empty-note" data-testid="find-degraded">
               Part of the search can't load right now, so this list may be short. Try again in a minute.
-            </p>
+            </Card>
           )}
           {found.choices.length > 0 ? (
             <ul className="rank-rows" data-testid="find-choices">
@@ -75,16 +78,16 @@ export default function Find() {
             </ul>
           ) : (
             !down && (
-              <p className="empty-note" data-testid="find-none">
+              <Card as="p" className="empty-note" data-testid="find-none">
                 No item or tag is called “{found.words}”. Try fewer words, or browse the{" "}
                 <Link className="linklike" to="/items">
                   item directory
                 </Link>
                 .
-              </p>
+              </Card>
             )
           )}
-        </section>
+        </Card>
       )}
     </Layout>
   )

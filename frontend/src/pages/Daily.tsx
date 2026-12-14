@@ -1,3 +1,4 @@
+import Card from "../components/Card"
 import type { ReactNode } from "react"
 import { Link, useSearchParams } from "react-router-dom"
 import CopyFactLink from "../components/CopyFactLink"
@@ -22,7 +23,7 @@ const times = (n: number, one: string) => `${formatCount(n)} ${one}${n === 1 ? "
 function DayNav({ day, today }: { day: number; today: number }) {
   const days = Array.from({ length: today }, (_, i) => today - i)
   return (
-    <nav className="tag-links" aria-label="days of this cycle">
+    <Card as="nav" className="tag-links" aria-label="days of this cycle">
       <ul>
         {days.map((d) => (
           <li key={d}>
@@ -37,7 +38,7 @@ function DayNav({ day, today }: { day: number; today: number }) {
           </li>
         ))}
       </ul>
-    </nav>
+    </Card>
   )
 }
 
@@ -115,8 +116,8 @@ function Headline({ report }: { report: DailyReport }) {
   // Merged rows keep no item, player or shop, so those zeros would be false.
   const gone = report.source === "aged-out"
   return (
-    <section aria-label="day totals">
-      <div className="k-facts info-facts daily-facts" data-testid="daily-facts">
+    <Card as="section" aria-label="day totals">
+      <Card className="k-facts info-facts daily-facts" data-testid="daily-facts">
         {facts.map(([label, value]) => (
           <div className="k-fact" key={label}>
             <span className="k-fact__label">{label}</span>
@@ -127,14 +128,14 @@ function Headline({ report }: { report: DailyReport }) {
             </span>
           </div>
         ))}
-      </div>
+      </Card>
       {trades && trades.volume.length > 0 && (
         <p className="gap-summary" data-testid="daily-money">
           Money that changed hands:{" "}
           {trades.volume.map((v) => `${formatMoney(v.amount)} ${v.currency}`).join(" // ")}
         </p>
       )}
-    </section>
+    </Card>
   )
 }
 
@@ -143,49 +144,57 @@ function Traded({ report }: { report: DailyReport }) {
   if (!trades || report.source === "aged-out") return null
   if (trades.count === 0) {
     return (
-      <p className="empty-note" data-testid="daily-no-trades">
+      <Card as="p" className="empty-note" data-testid="daily-no-trades">
         Nothing has traded on day {report.day} yet.
-      </p>
+      </Card>
     )
   }
   return (
     <>
       <section>
         <h2 className="section-title">Most traded</h2>
-        <Rows testId="daily-top">
-          {topItems.map((row) => (
-            <Row key={row.item} item={row} tag={times(row.trades, "trade")}>
-              {times(row.units, "unit")}
-            </Row>
-          ))}
-        </Rows>
+        <Card>
+          <Rows testId="daily-top">
+            {topItems.map((row) => (
+              <Row key={row.item} item={row} tag={times(row.trades, "trade")}>
+                {times(row.units, "unit")}
+              </Row>
+            ))}
+          </Rows>
+        </Card>
       </section>
       <section>
         <h2 className="section-title">
-          Prices against typical{" "}
-          {moves.currency && <span className="section-sub">({moves.currency} only)</span>}
+          Prices against typical
         </h2>
-        {moves.typicalIsOtherCycle && (
-          <p className="gap-summary" data-testid="daily-rough">
-            Typical prices are from past cycles, in their money. Read each gap as rough.
-          </p>
-        )}
-        {moves.rows.length === 0 ? (
-          <p className="empty-note" data-testid="daily-no-moves">
-            No item has traded twice with a typical price to compare against.
-          </p>
-        ) : (
-          <Rows testId="daily-moves">
-            {moves.rows.map((move) => (
-              <Move key={move.item} move={move} currency={moves.currency} />
-            ))}
-          </Rows>
-        )}
+        <Card>
+          {moves.currency && (
+            <p className="section-sub">{moves.currency} only</p>
+          )}
+          {moves.typicalIsOtherCycle && (
+            <p className="gap-summary" data-testid="daily-rough">
+              Typical prices are from past cycles, in their money. Read each gap as rough.
+            </p>
+          )}
+          {moves.rows.length === 0 ? (
+            <Card as="p" className="empty-note" data-testid="daily-no-moves">
+              No item has traded twice with a typical price to compare against.
+            </Card>
+          ) : (
+            <Rows testId="daily-moves">
+              {moves.rows.map((move) => (
+                <Move key={move.item} move={move} currency={moves.currency} />
+              ))}
+            </Rows>
+          )}
+        </Card>
       </section>
       <section>
         <h2 className="section-title">First time this cycle</h2>
-        <Names who={report.newShops} label="shops" />
-        <Names who={report.newSellers} label="sellers" />
+        <Card>
+          <Names who={report.newShops} label="shops" />
+          <Names who={report.newSellers} label="sellers" />
+        </Card>
       </section>
     </>
   )
@@ -197,38 +206,40 @@ function Made({ crafted }: { crafted: DailyReport["crafted"] }) {
   return (
     <section>
       <h2 className="section-title">Most crafted</h2>
-      {crafted.items.length === 0 ? (
-        <p className="empty-note" data-testid="daily-no-crafts">
-          Nothing crafted is on record for this day.
-        </p>
-      ) : (
-        <Rows testId="daily-crafted">
-          {crafted.items.map((row) => (
-            <Row key={row.item} item={row} tag={`${formatCount(row.count)} made`} />
-          ))}
-        </Rows>
-      )}
-      {crafted.unattributed > 0 && (
-        <p className="gap-summary">
-          The server merged {times(crafted.unattributed, "more craft")} without saying which item, so
-          counts above are at least this high.
-        </p>
-      )}
-      {firstMade.known && firstMade.items.length > 0 && (
-        <p className="gap-summary" data-testid="daily-first-made">
-          Made for the first time this cycle: <strong>{formatCount(firstMade.count)}</strong> //{" "}
-          {firstMade.items.map((row, i) => (
-            <span key={row.item}>
-              {i > 0 && ", "}
-              <ItemLink className="linklike" item={row.item}>
-                {row.pretty}
-              </ItemLink>
-            </span>
-          ))}
-          {(firstMade.count ?? 0) > firstMade.items.length &&
-            ` and ${formatCount((firstMade.count ?? 0) - firstMade.items.length)} more`}
-        </p>
-      )}
+      <Card>
+        {crafted.items.length === 0 ? (
+          <Card as="p" className="empty-note" data-testid="daily-no-crafts">
+            Nothing crafted is on record for this day.
+          </Card>
+        ) : (
+          <Rows testId="daily-crafted">
+            {crafted.items.map((row) => (
+              <Row key={row.item} item={row} tag={`${formatCount(row.count)} made`} />
+            ))}
+          </Rows>
+        )}
+        {crafted.unattributed > 0 && (
+          <p className="gap-summary">
+            The server merged {times(crafted.unattributed, "more craft")} without saying which item, so
+            counts above are at least this high.
+          </p>
+        )}
+        {firstMade.known && firstMade.items.length > 0 && (
+          <p className="gap-summary" data-testid="daily-first-made">
+            Made for the first time this cycle: <strong>{formatCount(firstMade.count)}</strong> //{" "}
+            {firstMade.items.map((row, i) => (
+              <span key={row.item}>
+                {i > 0 && ", "}
+                <ItemLink className="linklike" item={row.item}>
+                  {row.pretty}
+                </ItemLink>
+              </span>
+            ))}
+            {(firstMade.count ?? 0) > firstMade.items.length &&
+              ` and ${formatCount((firstMade.count ?? 0) - firstMade.items.length)} more`}
+          </p>
+        )}
+      </Card>
     </section>
   )
 }
@@ -238,30 +249,32 @@ function Wanted({ report }: { report: DailyReport }) {
   return (
     <section>
       <h2 className="section-title">Wanted, nobody selling</h2>
-      {report.wanted === null ? (
-        <p className="empty-note" data-testid="daily-wanted-unread">
-          {past
-            ? "Buy orders are only read live, so this list shows on today's page."
-            : "Buy orders could not be read just now."}
+      <Card>
+        {report.wanted === null ? (
+          <Card as="p" className="empty-note" data-testid="daily-wanted-unread">
+            {past
+              ? "Buy orders are only read live, so this list shows on today's page."
+              : "Buy orders could not be read just now."}
+          </Card>
+        ) : report.wanted.length === 0 ? (
+          <Card as="p" className="empty-note" data-testid="daily-wanted-empty">
+            Every open buy order has a seller.
+          </Card>
+        ) : (
+          <Rows testId="daily-wanted">
+            {report.wanted.map((row) => (
+              <Row key={row.item} item={row} tag={`${formatCount(row.quantity)} wanted`}>
+                {times(row.buyers, "buyer")}
+              </Row>
+            ))}
+          </Rows>
+        )}
+        <p className="gap-summary">
+          <Link className="linklike" to="/jobs">
+            Which jobs could make these
+          </Link>
         </p>
-      ) : report.wanted.length === 0 ? (
-        <p className="empty-note" data-testid="daily-wanted-empty">
-          Every open buy order has a seller.
-        </p>
-      ) : (
-        <Rows testId="daily-wanted">
-          {report.wanted.map((row) => (
-            <Row key={row.item} item={row} tag={`${formatCount(row.quantity)} wanted`}>
-              {times(row.buyers, "buyer")}
-            </Row>
-          ))}
-        </Rows>
-      )}
-      <p className="gap-summary">
-        <Link className="linklike" to="/jobs">
-          Which jobs could make these
-        </Link>
-      </p>
+      </Card>
     </section>
   )
 }
@@ -275,38 +288,40 @@ function Day({ day }: { day: number | null }) {
   return (
     <Layout fetchedAtISO={report?.fetchedAtISO} planes={[plane]}>
       <section className="hero hero-compact">
-        {report?.cycle && <p className="hero-kicker">Cycle {report.cycle}</p>}
         <h1 className="hero-title">
           {shown ? `Day ${shown}` : "Today"} <span className="accent">trade and craft</span>
         </h1>
-        {report && (
-          <p className="hero-tagline">
-            {report.closed
-              ? `The finished numbers for server day ${report.day} of the cycle.`
-              : `Server day ${report.day} of the cycle, still under way.`}
-          </p>
-        )}
-        {answer?.kind !== "no-such-day" && (
-          <FreshnessNote
-            plane="daily"
-            loadedAt={plane.loadedAt}
-            refreshing={plane.refreshing}
-            refreshError={plane.refreshError}
-            onRefresh={plane.refresh}
-          />
-        )}
+        <Card>
+          {report?.cycle && <p className="hero-kicker">Cycle {report.cycle}</p>}
+          {report && (
+            <p className="hero-tagline">
+              {report.closed
+                ? `The finished numbers for server day ${report.day} of the cycle.`
+                : `Server day ${report.day} of the cycle, still under way.`}
+            </p>
+          )}
+          {answer?.kind !== "no-such-day" && (
+            <FreshnessNote
+              plane="daily"
+              loadedAt={plane.loadedAt}
+              refreshing={plane.refreshing}
+              refreshError={plane.refreshError}
+              onRefresh={plane.refresh}
+            />
+          )}
+        </Card>
       </section>
 
-      {plane.loading && !report && <p className="empty-note">Reading the day's trades and crafting…</p>}
+      {plane.loading && !report && <Card as="p" className="empty-note">Reading the day's trades and crafting…</Card>}
       {plane.error && !answer && (
-        <p className="empty-note" data-testid="daily-unavailable">
+        <Card as="p" className="empty-note" data-testid="daily-unavailable">
           This day's numbers could not be read from the game server. Try Refresh in a minute.
-        </p>
+        </Card>
       )}
       {answer?.kind === "no-such-day" && (
-        <p className="empty-note" data-testid="daily-no-such-day">
+        <Card as="p" className="empty-note" data-testid="daily-no-such-day">
           Day {day} isn't part of this cycle yet. <Link to="/daily">See today</Link>.
-        </p>
+        </Card>
       )}
 
       {report && (
@@ -320,19 +335,21 @@ function Day({ day }: { day: number | null }) {
             </ul>
           )}
           {report.source === "aged-out" && (
-            <p className="empty-note" data-testid="daily-aged-out">
+            <Card as="p" className="empty-note" data-testid="daily-aged-out">
               The game server has merged this day's trades into hourly totals. Items, players and
               shops are gone, and only the totals are left.
-            </p>
+            </Card>
           )}
           {report.source === "partial" && (
-            <p className="empty-note" data-testid="daily-partial">
+            <Card as="p" className="empty-note" data-testid="daily-partial">
               The game server has merged some of this day's trades, so the lists below cover only
               the rest.
-            </p>
+            </Card>
           )}
           <Headline report={report} />
-          <CopyFactLink path="/daily" params={{ day: String(report.day) }} about="this day's numbers" />
+          <Card>
+            <CopyFactLink path="/daily" params={{ day: String(report.day) }} about="this day's numbers" />
+          </Card>
           <Traded report={report} />
           <Made crafted={report.crafted} />
           <Wanted report={report} />
@@ -353,9 +370,9 @@ export default function Daily() {
             Daily <span className="accent">trade and craft</span>
           </h1>
         </section>
-        <p className="empty-note" data-testid="daily-bad-day">
+        <Card as="p" className="empty-note" data-testid="daily-bad-day">
           A day is a number, such as 1. <Link to="/daily">See today</Link>.
-        </p>
+        </Card>
       </Layout>
     )
   }

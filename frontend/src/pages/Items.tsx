@@ -1,3 +1,4 @@
+import Card from "../components/Card"
 import { useMemo } from "react"
 import { Link, useSearchParams } from "react-router-dom"
 import ItemLink from "../components/ItemLink"
@@ -72,47 +73,49 @@ export default function Items() {
   return (
     <Layout fetchedAtISO={index?.fetchedAtISO} planes={[itemsPlane]}>
       <section className="hero hero-compact">
-        <p className="hero-kicker">Item directory</p>
         <h1 className="hero-title">
           Every <span className="accent">item</span> the world has touched
         </h1>
-        {!index && error && (
-          <p className="hero-pill hero-pill-muted" data-testid="items-error">
-            item directory unavailable right now
-          </p>
-        )}
-        <FreshnessNote plane="items" loadedAt={itemsPlane.loadedAt} />
+        <Card>
+          <p className="hero-kicker">Item directory</p>
+          {!index && error && (
+            <p className="hero-pill hero-pill-muted" data-testid="items-error">
+              item directory unavailable right now
+            </p>
+          )}
+          <FreshnessNote plane="items" loadedAt={itemsPlane.loadedAt} />
+        </Card>
       </section>
 
       {index && index.totalItems === 0 && (
         <section>
-          <p className="empty-note" data-testid="items-empty">
+          <Card as="p" className="empty-note" data-testid="items-empty">
             No items recorded on this server yet. Early in a cycle this is normal, so check back
             after a few days of trading and crafting.
-          </p>
+          </Card>
         </section>
       )}
 
       {index && index.totalItems > 0 && (
         <>
           {q && (
-            <section className="filter-row">
+            <Card as="section" className="filter-row">
               <button className="button" onClick={() => update({ q: "" })}>
                 Clear the “{q}” filter
               </button>
-            </section>
+            </Card>
           )}
 
           {unsold && (
             <section>
-              <p className="empty-note" data-testid="items-unsold">
+              <Card as="p" className="empty-note" data-testid="items-unsold">
                 Nothing has sold yet this cycle, so this lists what has been made. The search box
                 above finds any item, made or not.
-              </p>
+              </Card>
             </section>
           )}
 
-          <section className="controls-row" data-testid="items-controls">
+          <Card as="section" className="controls-row" data-testid="items-controls">
             <div className="sort-buttons" role="group" aria-label="Sort items">
               <span className="sort-label">Sort by:</span>
               {SORTS.map((s) => (
@@ -127,70 +130,71 @@ export default function Items() {
                 </button>
               ))}
             </div>
-          </section>
+          </Card>
 
           <section>
             <h2 className="section-title">
-              Items {q ? `matching "${q}"` : ""}{" "}
-              <span className="section-sub">
-                (showing {visible.length}
-                {listable > visible.length ? ` of ${formatCount(listable)}` : ""}
-                )
-              </span>
+              Items {q ? `matching "${q}"` : ""}
             </h2>
-            {visible.length === 0 ? (
-              <p className="empty-note" data-testid="items-no-match">
-                No items match.
+            <Card>
+              <p className="section-sub">
+                Showing {visible.length}
+                {listable > visible.length ? ` of ${formatCount(listable)}` : ""}
               </p>
-            ) : (
-              <table tabIndex={0} className="ledger-table" data-testid="items-table">
-                <thead>
-                  <tr>
-                    <th>Item</th>
-                    <th className="num">Trades</th>
-                    <th className="num">Money spent</th>
-                    <th className="num">Crafted</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {visible.map((r) => (
-                    <tr key={r.item} data-testid="item-row">
-                      <td>
-                        <ItemLink className="linklike" item={r.item}>
-                          {prettifyEcoName(r.item)}
-                        </ItemLink>
-                      </td>
-                      <td className="num">{formatCount(r.tradeCount)}</td>
-                      <td className="num">
-                        {r.tradeVolume ? formatCount(r.tradeVolume) : "—"}
-                      </td>
-                      <td className="num">{r.craftCount ? formatCount(r.craftCount) : "—"}</td>
+              {visible.length === 0 ? (
+                <Card as="p" className="empty-note" data-testid="items-no-match">
+                  No items match.
+                </Card>
+              ) : (
+                <table tabIndex={0} className="ledger-table" data-testid="items-table">
+                  <thead>
+                    <tr>
+                      <th>Item</th>
+                      <th className="num">Trades</th>
+                      <th className="num">Money spent</th>
+                      <th className="num">Crafted</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
+                  </thead>
+                  <tbody>
+                    {visible.map((r) => (
+                      <tr key={r.item} data-testid="item-row">
+                        <td>
+                          <ItemLink className="linklike" item={r.item}>
+                            {prettifyEcoName(r.item)}
+                          </ItemLink>
+                        </td>
+                        <td className="num">{formatCount(r.tradeCount)}</td>
+                        <td className="num">
+                          {r.tradeVolume ? formatCount(r.tradeVolume) : "—"}
+                        </td>
+                        <td className="num">{r.craftCount ? formatCount(r.craftCount) : "—"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </Card>
           </section>
 
           {index.warnings.length > 0 && (
-            <section>
+            <Card as="section">
               <ul className="warn-list" data-testid="items-warnings">
                 {index.warnings.map((w) => (
                   <li key={w}>⚠ {w}</li>
                 ))}
               </ul>
-            </section>
+            </Card>
           )}
 
           <section className="k-card-grid k-card-grid--condensed dir-cards">
-            <Link className="k-card dir-card" to="/trade" data-testid="link-trade">
+            <Card as={Link} className="k-card dir-card" to="/trade" data-testid="link-trade">
               <h2>Trade →</h2>
               <p>The market, and every single trade with its price over time.</p>
-            </Link>
-            <Link className="k-card dir-card" to="/crafting" data-testid="link-crafting">
+            </Card>
+            <Card as={Link} className="k-card dir-card" to="/crafting" data-testid="link-crafting">
               <h2>Crafting atlas →</h2>
               <p>What the world is making: the top items and stations.</p>
-            </Link>
+            </Card>
           </section>
         </>
       )}

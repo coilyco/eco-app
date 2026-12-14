@@ -1,3 +1,4 @@
+import Card from "../components/Card"
 import { useState } from "react"
 import { Link, useSearchParams } from "react-router-dom"
 import FreshnessNote from "../components/FreshnessNote"
@@ -54,94 +55,98 @@ export default function RecipesNetNegative() {
   return (
     <Layout planes={[plane]}>
       <section className="hero hero-compact">
-        <p className="hero-kicker">
-          <Link to="/recipes" className="linklike">
-            ← Recipe directory
-          </Link>
-        </p>
         <h1 className="hero-title">Recipes that lose money</h1>
-        <p className="hero-sub">
-          Every recipe that loses money across the whole range of usual prices, {ROI_BASIS}, grouped by the mod it
-          comes from. The range runs from the worst case to the best case of each item's usual trade spread. A recipe
-          whose range includes zero is neutral and is not listed here.
-        </p>
-        <FreshnessNote plane="recipes" loadedAt={plane.loadedAt} />
+        <Card>
+          <p className="hero-kicker">
+            <Link to="/recipes" className="linklike">
+              ← Recipe directory
+            </Link>
+          </p>
+          <p className="hero-sub">
+            Every recipe that loses money across the whole range of usual prices, {ROI_BASIS}, grouped by the mod it
+            comes from. The range runs from the worst case to the best case of each item's usual trade spread. A recipe
+            whose range includes zero is neutral and is not listed here.
+          </p>
+          <FreshnessNote plane="recipes" loadedAt={plane.loadedAt} />
+        </Card>
       </section>
 
       {plane.error && !data && (
-        <p className="empty-note" data-testid="roi-error">
+        <Card as="p" className="empty-note" data-testid="roi-error">
           The recipe returns can't load right now. Try again in a minute.
-        </p>
+        </Card>
       )}
-      {!data && !plane.error && <p className="empty-note">Pricing every recipe…</p>}
+      {!data && !plane.error && <Card as="p" className="empty-note">Pricing every recipe…</Card>}
 
       {data && (
         <section aria-labelledby="roi-coverage" data-testid="roi-coverage">
           <h2 className="section-title" id="roi-coverage">
             Coverage
           </h2>
-          <p>
-            Of {formatCount(data.coverage.total)} recipes, {formatCount(data.coverage.positive)} are net positive,{" "}
-            {formatCount(data.coverage.neutral)} are neutral because their range of outcomes includes zero,{" "}
-            <strong>{formatCount(data.coverage.negative)} clearly lose money</strong>, {formatCount(data.coverage.unknown)} are unknown because a line has no past trades to price it, and{" "}
-            {formatCount(data.coverage.skill)} make skill books or scrolls, which are worth their unlock rather than a
-            market price and are left out.
-          </p>
-          {!data.modAttribution.available && (
-            <p className="section-sub">Mod attribution is off here: {data.modAttribution.note}.</p>
-          )}
-          <form
-            className="filter-row"
-            onSubmit={(e) => {
-              e.preventDefault()
-              set({ caloriePrice: cal ? String(Number(cal) / 1000) : "", minutePrice: min })
-            }}
-          >
-            <label>
-              Price per 1,000 calories{" "}
-              <input
-                className="filter-input"
-                inputMode="decimal"
-                value={cal}
-                onChange={(e) => setCal(e.target.value)}
-                size={6}
-                data-testid="roi-calorie-price"
-              />
-            </label>{" "}
-            <label>
-              Price per craft minute{" "}
-              <input
-                className="filter-input"
-                inputMode="decimal"
-                value={min}
-                onChange={(e) => setMin(e.target.value)}
-                size={6}
-                data-testid="roi-minute-price"
-              />
-            </label>{" "}
-            <button className="button" type="submit">
-              Add labor
-            </button>
-          </form>
-          <p className="section-sub">
-            Sort by{" "}
-            {(Object.keys(SORTS) as SortKey[]).map((k, i) => (
-              <span key={k}>
-                {i > 0 && ", "}
-                {k === sort ? (
-                  <strong>{SORTS[k].label}</strong>
-                ) : (
-                  <button type="button" className="linklike" onClick={() => set({ sort: k === "loss" ? "" : k })}>
-                    {SORTS[k].label}
-                  </button>
-                )}
-              </span>
-            ))}
-            . The same list as JSON:{" "}
-            <a className="linklike" href={roiPath({ verdict: "negative", caloriePrice, minutePrice })}>
-              {roiPath({ verdict: "negative" })}
-            </a>
-          </p>
+          <Card>
+            <p>
+              Of {formatCount(data.coverage.total)} recipes, {formatCount(data.coverage.positive)} are net positive,{" "}
+              {formatCount(data.coverage.neutral)} are neutral because their range of outcomes includes zero,{" "}
+              <strong>{formatCount(data.coverage.negative)} clearly lose money</strong>, {formatCount(data.coverage.unknown)} are unknown because a line has no past trades to price it, and{" "}
+              {formatCount(data.coverage.skill)} make skill books or scrolls, which are worth their unlock rather than a
+              market price and are left out.
+            </p>
+            {!data.modAttribution.available && (
+              <p className="section-sub">Mod attribution is off here: {data.modAttribution.note}.</p>
+            )}
+            <form
+              className="filter-row"
+              onSubmit={(e) => {
+                e.preventDefault()
+                set({ caloriePrice: cal ? String(Number(cal) / 1000) : "", minutePrice: min })
+              }}
+            >
+              <label>
+                Price per 1,000 calories{" "}
+                <input
+                  className="filter-input"
+                  inputMode="decimal"
+                  value={cal}
+                  onChange={(e) => setCal(e.target.value)}
+                  size={6}
+                  data-testid="roi-calorie-price"
+                />
+              </label>{" "}
+              <label>
+                Price per craft minute{" "}
+                <input
+                  className="filter-input"
+                  inputMode="decimal"
+                  value={min}
+                  onChange={(e) => setMin(e.target.value)}
+                  size={6}
+                  data-testid="roi-minute-price"
+                />
+              </label>{" "}
+              <button className="button" type="submit">
+                Add labor
+              </button>
+            </form>
+            <p className="section-sub">
+              Sort by{" "}
+              {(Object.keys(SORTS) as SortKey[]).map((k, i) => (
+                <span key={k}>
+                  {i > 0 && ", "}
+                  {k === sort ? (
+                    <strong>{SORTS[k].label}</strong>
+                  ) : (
+                    <button type="button" className="linklike" onClick={() => set({ sort: k === "loss" ? "" : k })}>
+                      {SORTS[k].label}
+                    </button>
+                  )}
+                </span>
+              ))}
+              . The same list as JSON:{" "}
+              <a className="linklike" href={roiPath({ verdict: "negative", caloriePrice, minutePrice })}>
+                {roiPath({ verdict: "negative" })}
+              </a>
+            </p>
+          </Card>
         </section>
       )}
 
@@ -150,46 +155,48 @@ export default function RecipesNetNegative() {
         return (
           <section key={m.mod} aria-labelledby={`mod-${m.mod}`} data-testid="roi-mod-group">
             <h2 className="section-title" id={`mod-${m.mod}`}>
-              {m.mod}{" "}
-              <span className="section-sub">
-                ({formatCount(m.negative)} of {formatCount(m.recipes)} recipes lose money, {formatCount(m.unknown)}{" "}
-                unknown, total {signedMoney(m.totalLoss, formatMoney)})
-              </span>
+              {m.mod}
             </h2>
-            <table tabIndex={0} className="ledger-table" data-testid="roi-negative-table">
-              <thead>
-                <tr>
-                  <th>Recipe</th>
-                  <th>Makes</th>
-                  <th className="num">Sells for</th>
-                  <th className="num">Inputs cost</th>
-                  <th className="num">Net per craft (range)</th>
-                  {data?.recipes.some((r) => r.netOfLabor != null) && <th className="num">Net of labor</th>}
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((r) => (
-                  <tr key={r.recipe} data-testid="roi-negative-row">
-                    <td>
-                      <Link className="linklike" to={href(r)}>
-                        {r.displayName}
-                      </Link>
-                    </td>
-                    <td>
-                      <ItemLink className="linklike" item={r.product}>
-                        {r.productName}
-                      </ItemLink>
-                    </td>
-                    <td className="num">{formatMoney(r.outputValue ?? 0)}</td>
-                    <td className="num">{formatMoney(r.inputCost ?? 0)}</td>
-                    <td className="num">
-                      <RoiNet roi={r} />
-                    </td>
-                    {r.netOfLabor != null && <td className="num">{signedMoney(r.netOfLabor, formatMoney)}</td>}
+            <Card>
+              <p className="section-sub">
+                {formatCount(m.negative)} of {formatCount(m.recipes)} recipes lose money, {formatCount(m.unknown)}{" "}
+                unknown, total {signedMoney(m.totalLoss, formatMoney)}
+              </p>
+              <table tabIndex={0} className="ledger-table" data-testid="roi-negative-table">
+                <thead>
+                  <tr>
+                    <th>Recipe</th>
+                    <th>Makes</th>
+                    <th className="num">Sells for</th>
+                    <th className="num">Inputs cost</th>
+                    <th className="num">Net per craft (range)</th>
+                    {data?.recipes.some((r) => r.netOfLabor != null) && <th className="num">Net of labor</th>}
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {rows.map((r) => (
+                    <tr key={r.recipe} data-testid="roi-negative-row">
+                      <td>
+                        <Link className="linklike" to={href(r)}>
+                          {r.displayName}
+                        </Link>
+                      </td>
+                      <td>
+                        <ItemLink className="linklike" item={r.product}>
+                          {r.productName}
+                        </ItemLink>
+                      </td>
+                      <td className="num">{formatMoney(r.outputValue ?? 0)}</td>
+                      <td className="num">{formatMoney(r.inputCost ?? 0)}</td>
+                      <td className="num">
+                        <RoiNet roi={r} />
+                      </td>
+                      {r.netOfLabor != null && <td className="num">{signedMoney(r.netOfLabor, formatMoney)}</td>}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </Card>
           </section>
         )
       })}

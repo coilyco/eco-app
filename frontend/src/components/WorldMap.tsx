@@ -1,3 +1,4 @@
+import Card from "./Card"
 import { useMemo, useState } from "react"
 import { useSearchParams } from "react-router-dom"
 import type { MapPayload } from "../lib/mapApi"
@@ -108,16 +109,16 @@ function TownList({ layer, picked, onPick }: { layer: Layer; picked: Homestead |
   return (
     <div className="town-list" data-testid="town-list">
       {layer.homesteads.length === 0 ? (
-        <p className="empty-note" data-testid="town-empty">
+        <Card as="p" className="empty-note" data-testid="town-empty">
           No homesteads yet. Once one is placed, it shows here the next time this page loads.
-        </p>
+        </Card>
       ) : (
         <>
           <h3 className="subsection-title">Where a town can be founded now</h3>
           {zones.length === 0 ? (
-            <p className="empty-note" data-testid="town-none">
+            <Card as="p" className="empty-note" data-testid="town-none">
               No spot has three homesteads in reach yet.
-            </p>
+            </Card>
           ) : (
             <ul className="town-zones">
               {zones.map((z) => (
@@ -229,9 +230,9 @@ export default function WorldMap({ map, hoveredBiome }: { map: MapPayload; hover
         )}
       </div>
       {on && !deeds && (
-        <p className="empty-note" data-testid="town-unavailable">
+        <Card as="p" className="empty-note" data-testid="town-unavailable">
           The town layer can't be drawn right now, because the game server didn't send its deeds. Reload to try again.
-        </p>
+        </Card>
       )}
       <div className="map-frame" data-testid="map-frame" style={{ aspectRatio: "1 / 1" }}>
         <div
