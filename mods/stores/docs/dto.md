@@ -1,11 +1,11 @@
 # `/api/v1/stores` DTO contract
 
 The shape the live store-offer exporter emits and the Python siblings upgrade to
-([eco-app#55](https://forgejo.coilysiren.me/coilyco-gaming/eco-app/issues/55), under epic
-[#37](https://forgejo.coilysiren.me/coilyco-gaming/eco-app/issues/37)). Consumers: the store and
-trader directory ([#50](https://forgejo.coilysiren.me/coilyco-gaming/eco-app/issues/50), uses
+(eco-app#55, under epic
+coilyco-gaming/eco-app#37). Consumers: the store and
+trader directory (coilyco-gaming/eco-app#50, uses
 `name`, `owner`, `currency`, `location`) and the logistics engine
-([#51](https://forgejo.coilysiren.me/coilyco-gaming/eco-app/issues/51), uses `offers[]`). Both sharpen to this shelf-accurate feed once the mod deploys.
+(coilyco-gaming/eco-app#51, uses `offers[]`). Both sharpen to this shelf-accurate feed once the mod deploys.
 ## Endpoint and shape
 `GET /api/v1/stores` with `X-API-Key: <admin token>`, the same surface as the other
 `/api/v1/*` admin routes. Returns an array of stores:

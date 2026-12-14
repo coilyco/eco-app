@@ -1,6 +1,6 @@
 # Climate & atmosphere (series) - 7 populated
 
-Point-in-time capture: Eco via Sirens, cycle 13 day 56 (2026-06-12). Action datasets have row-level CSV exporters at `/api/v1/exporter/actions?actionName=<name>`; series come from `/datasets/get` as daily samples. Format: `* name - rows (csv) / points with data - latest / peak`. Part of the pull-everything survey, [#7](https://forgejo.coilysiren.me/coilyco-gaming/eco-app/issues/7).
+Point-in-time capture: Eco via Sirens, cycle 13 day 56 (2026-06-12). Action datasets have row-level CSV exporters at `/api/v1/exporter/actions?actionName=<name>`; series come from `/datasets/get` as daily samples. Format: `* name - rows (csv) / points with data - latest / peak`. Part of the pull-everything survey, coilyco-gaming/eco-app#7.
 
 * LifetimeCO2FromPollution - 51/57 daily pts - latest 12,151.4, peak 12,151.4 PPM
 * LifetimeCO2FromAnimals - 56/57 daily pts - latest 1,375.2, peak 1,375.2 PPM

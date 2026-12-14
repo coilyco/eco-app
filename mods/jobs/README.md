@@ -2,7 +2,7 @@
 
 Two projects share one solution (`eco-jobs-tracker.sln`):
 
-* **`src/EcoJobsTracker.csproj`** - The real mod. It exposes `GET /api/v1/skills` (learned specialties) and `GET /api/v1/citizens` (numeric user id to name, for the crafting atlas's citizen join, [eco-app#5](https://forgejo.coilysiren.me/coilyco-gaming/eco-app/issues/5)) from inside the Eco server process by declaring `[ApiController]`s that Eco's ASP.NET Core host picks up via `AddApplicationPart`. The Eco dedicated server runs the compiled DLL from `Server/Mods/<Name>/`.
+* **`src/EcoJobsTracker.csproj`** - The real mod. It exposes `GET /api/v1/skills` (learned specialties) and `GET /api/v1/citizens` (numeric user id to name, for the crafting atlas's citizen join, eco-app#5) from inside the Eco server process by declaring `[ApiController]`s that Eco's ASP.NET Core host picks up via `AddApplicationPart`. The Eco dedicated server runs the compiled DLL from `Server/Mods/<Name>/`.
 * **`shell/EcoJobsTracker.Shell.csproj`** - Standalone ASP.NET mock with the same routes, DTOs, and mock data. It runs on `localhost:5100` through `just run-shell-jobs`, so the Python tracker can iterate without booting Eco.
 
 DTOs (`src/Dtos.cs`) are shared — the shell project `<Compile Include>`s the file, so any change to the shape propagates to both.
