@@ -311,6 +311,6 @@ case "$action" in
       --revision "$revision"
     ;;
   *)
-    usage_error "unknown Ward action: ${action}"
+    usage_error "unknown action: ${action}"
     ;;
 esac

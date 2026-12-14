@@ -30,7 +30,7 @@ release bytes are the bytes the image shipped. `publish-mods` in `build-publish`
 runs `scripts/publish-mod-from-image.sh`, which is idempotent: an asset already
 present with the same bytes is skipped, and one with different bytes fails.
 
-**Commands.** The `build-mod-*` ward verbs build one project each, and
+**Commands.** The `just build-mod-*` verbs build one project each, and
 `build-mods` restores and builds all four with per-project timings.
 
 ## mod.io promotion
