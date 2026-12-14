@@ -20,6 +20,7 @@ import MapPage from "./pages/Map"
 import Mods from "./pages/Mods"
 import Recipe from "./pages/Recipe"
 import Recipes from "./pages/Recipes"
+import RecipesNetNegative from "./pages/RecipesNetNegative"
 import Replay from "./pages/Replay"
 import Species from "./pages/Species"
 import Tag from "./pages/Tag"
@@ -56,6 +57,7 @@ const PAGES: Record<string, () => ReactElement> = {
   Find,
   Tag,
   Recipes,
+  RecipesNetNegative,
   Recipe,
   Civics,
   Uses,

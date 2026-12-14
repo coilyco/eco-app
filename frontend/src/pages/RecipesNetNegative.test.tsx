@@ -1,0 +1,134 @@
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react"
+import { MemoryRouter } from "react-router-dom"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import RecipesNetNegative from "./RecipesNetNegative"
+import RecipeRoiBlock, { RoiCompare } from "../components/RecipeRoi"
+import type { RecipeRoi, RecipeRoiPayload } from "../lib/recipeRoiApi"
+
+function row(recipe: string, mod: string, net: number | null, extra: Partial<RecipeRoi> = {}): RecipeRoi {
+  return {
+    recipe,
+    displayName: recipe.replace(/Recipe$/, ""),
+    product: "LumberItem",
+    productName: "Lumber",
+    mod,
+    lines: [
+      {
+        role: "product",
+        item: "LumberItem",
+        displayName: "Lumber",
+        isTag: false,
+        pricedAs: "LumberItem",
+        quantity: 1,
+        unitPrice: net == null ? null : 3,
+        subtotal: net == null ? null : 3,
+      },
+      {
+        role: "ingredient",
+        item: "Wood",
+        displayName: "Wood",
+        isTag: true,
+        pricedAs: "SoftwoodLogItem",
+        quantity: 2,
+        unitPrice: 0.5,
+        subtotal: 1,
+      },
+    ],
+    unpriced: net == null ? ["LumberItem"] : [],
+    laborCalories: 60,
+    craftMinutes: 2,
+    outputValue: net == null ? null : 3,
+    inputCost: net == null ? null : 3 - net,
+    net,
+    roiPct: net == null ? null : 10,
+    netOfLabor: null,
+    verdict: net == null ? "unknown" : net > 0 ? "positive" : "negative",
+    ...extra,
+  }
+}
+
+const PAYLOAD: RecipeRoiPayload = {
+  view: "recipeRoi",
+  basis: "at typical market prices (past cycles)",
+  caveat: "",
+  source: "test",
+  laborPrices: { caloriePrice: 0, minutePrice: 0 },
+  modAttribution: { available: true, note: null },
+  coverage: { total: 5, positive: 2, negative: 2, even: 0, unknown: 1 },
+  byMod: [
+    { mod: "vanilla", recipes: 3, positive: 2, negative: 1, even: 0, unknown: 0, totalLoss: -0.2 },
+    { mod: "Beekeeping", recipes: 2, positive: 0, negative: 1, even: 0, unknown: 1, totalLoss: -0.61 },
+  ],
+  recipes: [row("WaxLumberRecipe", "Beekeeping", -0.61), row("BoardsRecipe", "vanilla", -0.2)],
+}
+
+let seen: string[] = []
+
+beforeEach(() => {
+  seen = []
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string) => {
+      seen.push(url)
+      return new Response(JSON.stringify(PAYLOAD))
+    }),
+  )
+})
+
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
+
+describe("RecipesNetNegative", () => {
+  it("groups the losers by mod, worst mod first, and reports coverage", async () => {
+    render(
+      <MemoryRouter initialEntries={["/recipes/net-negative"]}>
+        <RecipesNetNegative />
+      </MemoryRouter>,
+    )
+    await waitFor(() => expect(screen.getAllByTestId("roi-mod-group")).toHaveLength(2))
+    expect(seen[0]).toBe("/preview/recipe-roi.json?verdict=negative")
+    const groups = screen.getAllByTestId("roi-mod-group")
+    expect(within(groups[0]).getByRole("heading").textContent).toContain("Beekeeping")
+    expect(screen.getByTestId("roi-coverage").textContent).toContain("2 net negative")
+    expect(screen.getByTestId("roi-coverage").textContent).toContain("1 are unknown")
+  })
+})
+
+describe("RecipeRoiBlock", () => {
+  it("breaks a priced recipe down line by line", () => {
+    render(
+      <MemoryRouter>
+        <RecipeRoiBlock roi={row("LumberRecipe", "vanilla", 2)} />
+      </MemoryRouter>,
+    )
+    expect(screen.getByTestId("roi-verdict").textContent).toContain("net positive")
+    expect(screen.getByTestId("roi-summary").textContent).toContain("net +2")
+    expect(screen.getAllByTestId("roi-line")).toHaveLength(2)
+    expect(screen.getByTestId("recipe-roi").textContent).toContain("Softwood Log")
+  })
+
+  it("never shows a number for an unknown", () => {
+    render(
+      <MemoryRouter>
+        <RecipeRoiBlock roi={row("WeirdRecipe", "vanilla", null)} />
+      </MemoryRouter>,
+    )
+    expect(screen.getByTestId("roi-verdict").textContent).toContain("unknown")
+    expect(screen.queryByTestId("roi-summary")).toBeNull()
+    expect(screen.getByTestId("roi-unknown").textContent).toContain("LumberItem")
+  })
+
+  it("compares alternatives best first", () => {
+    render(
+      <MemoryRouter>
+        <RoiCompare rows={[row("WaxLumberRecipe", "Beekeeping", -0.61), row("LumberRecipe", "vanilla", 0.73)]} />
+      </MemoryRouter>,
+    )
+    const rows = screen.getAllByTestId("roi-compare-row")
+    expect(rows[0].textContent).toContain("Lumber")
+    expect(rows[0].textContent).toContain("net positive")
+    expect(rows[1].textContent).toContain("Beekeeping")
+  })
+})

@@ -7,12 +7,14 @@ import ItemAnswers from "../components/ItemAnswers"
 import ItemPrice from "../components/ItemPrice"
 import Layout from "../components/Layout"
 import RecipeCard from "../components/RecipeCard"
+import { RoiCompare } from "../components/RecipeRoi"
 import { holdInView } from "../lib/holdInView"
 import { itemPageId, itemPageModel, pivotItemFor, recipeHref, sortMakes } from "../lib/itemPage"
 import { fetchItemPivot, type ItemFeedRow, type ItemPivot } from "../lib/itemsApi"
 import { loadCatalog } from "../lib/itemLookup"
 import { canonicalItemPageId, tagHref, tagsOfItem, type CatalogTag } from "../lib/itemSearch"
 import { fetchRecipeIndex, fetchRecipesForProduct, type Recipe } from "../lib/recipesApi"
+import { fetchRecipeRoi, type RecipeRoi } from "../lib/recipeRoiApi"
 import { formatCount, formatDuration, formatMoney, formatRelative, prettifyEcoName } from "../lib/format"
 import { isTypicalCycle, POOLED_CURRENCY, typicalSpan, type PriceNorm } from "../lib/priceNorm"
 import { suggestPrice } from "../lib/priceSuggestion"
@@ -176,6 +178,22 @@ export default function Item() {
   const makesIndex = makesPlane.data
   const makes = makesIndex ? sortMakes(makesIndex.recipes, id) : []
   const item = !id ? "" : makesIndex ? pivotItemFor(makes, id) : makesPlane.error ? pivotItemFor([], id) : ""
+
+  // Each recipe's ROI at typical market prices (COI-4773). Keyed by the product
+  // the recipes resolved to, so it waits for them. A failure only hides the block.
+  const roiProduct = makes[0]?.product.item ?? ""
+  const caloriePrice = Number(params.get("caloriePrice")) || 0
+  const minutePrice = Number(params.get("minutePrice")) || 0
+  const roiPlane = useFreshData(
+    "recipes",
+    (signal) =>
+      roiProduct
+        ? fetchRecipeRoi({ product: roiProduct, caloriePrice, minutePrice }, signal)
+        : Promise.resolve(null),
+    [roiProduct, caloriePrice, minutePrice],
+  )
+  const roiBy = new Map<string, RecipeRoi>((roiPlane.data?.recipes ?? []).map((r) => [r.recipe, r]))
+  const roiRows = makes.map((r) => roiBy.get(r.name)).filter((r): r is RecipeRoi => !!r)
 
   // Tags and the id's real spelling come from the catalog. It loads beside the
   // page, which never waits for it (COI-4532).
@@ -563,10 +581,17 @@ export default function Item() {
               No recipe makes {pretty} as its main product.
             </p>
           )}
+          {roiRows.length > 1 && <RoiCompare rows={roiRows} />}
           {makesIndex && makes.length > 0 && (
             <div className="recipe-cards">
               {makes.map((r, i) => (
-                <RecipeCard key={r.name} recipe={r} index={makesIndex} main={i === 0 && makes.length > 1} />
+                <RecipeCard
+                  key={r.name}
+                  recipe={r}
+                  index={makesIndex}
+                  main={i === 0 && makes.length > 1}
+                  roi={roiBy.get(r.name)}
+                />
               ))}
             </div>
           )}

@@ -1,0 +1,19 @@
+# Recipe ROI
+
+Every recipe's return at typical market prices, shown on its card on the item page, compared side by side when an item has more than one recipe, and listed at `/recipes/net-negative` when it loses money (COI-4773).
+
+## The number
+
+- **Net per craft** - outputs (product and byproducts) times their reference price, minus ingredients times theirs. One craft deep, never recursive, since `cost.py` marks unrelated leaves unpriced and one miss nulls its whole roll-up.
+- **Reference price** - the trade norms' `referencePrice` at the live stage, the same figure item pages show. A tag ingredient takes its cheapest priced member.
+- **Verdict** - positive, negative, even, or unknown. Any line with no reference price makes it unknown, and an unknown never carries a number.
+- **Labor** - calories and craft time are shown, unpriced. `caloriePrice` and `minutePrice` (per calorie, per minute) add a net-of-labor figure, set from the flagged page's form or the item page's URL.
+- Quantities are base amounts, before upgrade modules and talents.
+
+## Which mod
+
+`recipe_roi.recipe_mods` reads the Mods tree mounted at `ECO_MODS_DIR`. A `class X : RecipeFamily` under `Mods/UserCode/<Mod>/` is that mod's, `__core__` and the server's `UserCode/AutoGen` overrides are vanilla, and a mod redeclaring a vanilla recipe stays vanilla. Tag-variant recipes (Hardwood Lumber) take their family's mod, and the rest fall back to the mod whose code names them. Unmounted, every recipe is `unattributed`.
+
+## Programmatic use
+
+`/preview/recipe-roi.json` takes `product`, `recipe`, `verdict` (`negative` for the flagged list, sorted worst first), `caloriePrice` and `minutePrice`. It returns `coverage`, a per-mod `byMod` summary over the whole graph, and the rows. Code in `src/eco_mcp_app/recipe_roi.py`, pages in `frontend/src/components/RecipeRoi.tsx` and `frontend/src/pages/RecipesNetNegative.tsx`.
