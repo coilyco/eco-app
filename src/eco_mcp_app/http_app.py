@@ -68,6 +68,8 @@ from .link_preview_card import render as render_card
 from .livereload import DEBUG, livereload_route
 from .map import build_map_payload, fetch_map_bundle
 from .price_history import fetch_item_price_history
+from .recipe_roi import reference_prices, roi_payload
+from .recipes import load_recipe_index
 from .server import (
     ADMIN_API_KEY_ENV,
     _get_admin_token,
@@ -654,6 +656,31 @@ def create_app(route_registry: DualRouteRegistry | None = None) -> Starlette:
             return JSONResponse({"error": f"no tag is called {tag!r}"}, status_code=404)
         return JSONResponse(await _with_norms("/preview/tag-prices.json", payload, server_arg))
 
+    async def preview_recipe_roi_json(request: Request) -> JSONResponse:
+        """`/preview/recipe-roi.json` - each recipe's ROI at typical market prices (COI-4773).
+
+        `product` or `recipe` narrows it, `verdict=negative` is the flagged list,
+        and `caloriePrice` / `minutePrice` add a net-of-labor figure.
+        """
+        q = request.query_params
+        labor = _cost_params(q)
+        verdict = q.get("verdict", "").strip() or None
+        if verdict not in (None, "positive", "negative", "even", "unknown"):
+            return JSONResponse({"error": f"unknown verdict {verdict!r}"}, status_code=400)
+        ctx = await norms.live_context(q.get("server"))
+        table = norms.load()
+        payload = roi_payload(
+            load_recipe_index(),
+            reference_prices(table, ctx),
+            product=q.get("product", "").strip() or None,
+            recipe=q.get("recipe", "").strip() or None,
+            verdict=verdict,
+            calorie_price=labor.calorie_cost,
+            minute_price=labor.minute_cost,
+        )
+        payload["normContext"] = table.context(ctx) if table else None
+        return JSONResponse(payload)
+
     async def preview_items_json(request: Request) -> JSONResponse:
         """`/preview/items.json` — the SPA's `/items` list-page data plane.
 
@@ -816,6 +843,7 @@ def create_app(route_registry: DualRouteRegistry | None = None) -> Starlette:
         Route("/preview/item.json", preview_item_json, methods=["GET"]),
         Route("/preview/price-history.json", preview_price_history_json, methods=["GET"]),
         Route("/preview/tag-prices.json", preview_tag_prices_json, methods=["GET"]),
+        Route("/preview/recipe-roi.json", preview_recipe_roi_json, methods=["GET"]),
         Route("/preview/{tool}", preview_tool, methods=["GET"]),
         Mount("/mcp", app=handle_mcp),
         Mount("/jobs/api", app=jobs_app),

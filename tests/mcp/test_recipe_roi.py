@@ -1,0 +1,126 @@
+"""Recipe ROI at typical market prices, and the mod each recipe came from (COI-4773)."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from fastapi.testclient import TestClient
+
+from eco_mcp_app import recipe_roi
+from eco_mcp_app.http_app import create_app
+from eco_mcp_app.recipes import Recipe, RecipeComponent, RecipeIndex
+
+PRICES = {"LogItem": 1.0, "SoftwoodLogItem": 0.5, "LumberItem": 3.0, "NailItem": 0.2}
+
+
+def _price(item: str) -> float | None:
+    return PRICES.get(item)
+
+
+def _recipe(name: str, product: str, qty: float, *ingredients: tuple[str, float, bool]) -> Recipe:
+    return Recipe(
+        name=name,
+        display_name=name.removesuffix("Recipe"),
+        product=RecipeComponent(product, qty),
+        ingredients=[RecipeComponent(i, q, t) for i, q, t in ingredients],
+        family=product,
+        labor_cost=60,
+        craft_minutes=2,
+    )
+
+
+LUMBER = _recipe("LumberRecipe", "LumberItem", 1, ("Wood", 2, True))
+WAX_LUMBER = _recipe("WaxLumberRecipe", "LumberItem", 1, ("LogItem", 4, False))
+WEIRD = _recipe("WeirdRecipe", "LumberItem", 1, ("UnobtainiumItem", 1, False))
+WEIRD.family = "Weird"
+TAGS = {"Wood": ["LogItem", "SoftwoodLogItem", "UnpricedLogItem"]}
+
+
+def _index() -> RecipeIndex:
+    return RecipeIndex(
+        fetched_at_iso="t", source="test", recipes=[LUMBER, WAX_LUMBER, WEIRD], tags=TAGS
+    )
+
+
+def test_a_tag_takes_its_cheapest_priced_member_and_the_net_is_flat() -> None:
+    roi = recipe_roi.recipe_roi(LUMBER, TAGS, _price)
+    wood = next(ln for ln in roi["lines"] if ln["role"] == "ingredient")
+    assert wood["pricedAs"] == "SoftwoodLogItem"
+    assert (roi["outputValue"], roi["inputCost"], roi["net"]) == (3.0, 1.0, 2.0)
+    assert roi["roiPct"] == 200.0
+    assert roi["verdict"] == "positive"
+    assert roi["netOfLabor"] is None
+
+
+def test_a_loss_is_negative_and_labor_prices_add_a_second_figure() -> None:
+    roi = recipe_roi.recipe_roi(WAX_LUMBER, TAGS, _price, calorie_price=0.01, minute_price=0.1)
+    assert roi["net"] == -1.0
+    assert roi["verdict"] == "negative"
+    assert roi["netOfLabor"] == -1.8
+
+
+def test_an_unpriced_line_makes_it_unknown_and_never_a_number() -> None:
+    roi = recipe_roi.recipe_roi(WEIRD, TAGS, _price)
+    assert roi["verdict"] == "unknown"
+    assert roi["unpriced"] == ["UnobtainiumItem"]
+    assert roi["net"] is None and roi["outputValue"] is None and roi["roiPct"] is None
+
+
+def _mods(tmp_path: Path) -> Path:
+    core = tmp_path / "__core__" / "AutoGen"
+    core.mkdir(parents=True, exist_ok=True)
+    (core / "Lumber.cs").write_text("public partial class LumberRecipe : RecipeFamily {}")
+    bees = tmp_path / "UserCode" / "Beekeeping" / "Recipes"
+    bees.mkdir(parents=True, exist_ok=True)
+    (bees / "Wax.cs").write_text(
+        "public class WaxLumberRecipe : RecipeFamily {}\n"
+        "public class LumberRecipe : RecipeFamily {} // an override stays vanilla\n"
+        "var x = typeof(WeirdRecipe);"
+    )
+    return tmp_path
+
+
+def test_mods_come_from_declarations_then_mentions(tmp_path: Path) -> None:
+    mods = recipe_roi.recipe_mods(_index(), str(_mods(tmp_path)))
+    assert mods["byRecipe"] == {
+        "LumberRecipe": "vanilla",
+        "WaxLumberRecipe": "Beekeeping",
+        "WeirdRecipe": "Beekeeping",
+    }
+
+
+def test_no_mounted_tree_leaves_everything_unattributed() -> None:
+    payload = recipe_roi.roi_payload(_index(), _price, mods_root="/no/such/dir")
+    assert payload["modAttribution"]["available"] is False
+    assert {r["mod"] for r in payload["recipes"]} == {"unattributed"}
+
+
+def test_the_payload_counts_coverage_and_sorts_the_flagged_list(tmp_path: Path) -> None:
+    payload = recipe_roi.roi_payload(_index(), _price, mods_root=str(_mods(tmp_path)))
+    assert payload["basis"] == "at typical market prices (past cycles)"
+    assert payload["coverage"] == {
+        "total": 3,
+        "positive": 1,
+        "negative": 1,
+        "even": 0,
+        "unknown": 1,
+    }
+    bees = next(m for m in payload["byMod"] if m["mod"] == "Beekeeping")
+    assert (bees["negative"], bees["unknown"], bees["totalLoss"]) == (1, 1, -1.0)
+    flagged = recipe_roi.roi_payload(
+        _index(), _price, verdict="negative", mods_root=str(_mods(tmp_path))
+    )
+    assert [r["recipe"] for r in flagged["recipes"]] == ["WaxLumberRecipe"]
+    one = recipe_roi.roi_payload(_index(), _price, product="Lumber", mods_root="/none")
+    assert len(one["recipes"]) == 3
+
+
+def test_the_route_answers_and_refuses_a_bad_verdict() -> None:
+    client = TestClient(create_app())
+    resp = client.get("/preview/recipe-roi.json?product=LumberItem")
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["view"] == "recipeRoi"
+    assert body["recipes"] and all(r["product"] == "LumberItem" for r in body["recipes"])
+    assert set(body["coverage"]) == {"total", "positive", "negative", "even", "unknown"}
+    assert client.get("/preview/recipe-roi.json?verdict=maybe").status_code == 400
