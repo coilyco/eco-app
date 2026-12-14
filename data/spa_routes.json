@@ -106,6 +106,14 @@
       "description": "Every way to craft in Eco, filterable, and linked to each product's market history on the Eco via Sirens server."
     },
     {
+      "path": "/recipes/net-negative",
+      "component": "RecipesNetNegative",
+      "crawl": "index",
+      "image": "/og/recipes-net-negative.png",
+      "title": "Recipes that lose money | Eco via Sirens",
+      "description": "Every Eco recipe whose outputs sell for less than its inputs cost at typical market prices, grouped by the mod it comes from."
+    },
+    {
       "path": "/recipe",
       "component": "Recipe",
       "image": "/og/recipe.png",

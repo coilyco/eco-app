@@ -1,5 +1,7 @@
 import { Link } from "react-router-dom"
 import ItemLink from "./ItemLink"
+import RecipeRoiBlock from "./RecipeRoi"
+import type { RecipeRoi } from "../lib/recipeRoiApi"
 import { tagHref } from "../lib/itemSearch"
 import type { Recipe, RecipeComponent, RecipeIndex } from "../lib/recipesApi"
 import { recipeAnchor } from "../lib/itemPage"
@@ -44,10 +46,12 @@ export default function RecipeCard({
   recipe,
   index,
   main = false,
+  roi,
 }: {
   recipe: Recipe
   index: RecipeIndex
   main?: boolean
+  roi?: RecipeRoi
 }) {
   const titleId = `${recipeAnchor(recipe.name)}-title`
   return (
@@ -128,6 +132,7 @@ export default function RecipeCard({
           </ul>
         </div>
       </div>
+      {roi && <RecipeRoiBlock roi={roi} />}
     </article>
   )
 }
