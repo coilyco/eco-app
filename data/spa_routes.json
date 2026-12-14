@@ -171,14 +171,6 @@
       "description": "Pick an item, see what shops on the Eco via Sirens server charge, and use the craft cost to work out your profit."
     },
     {
-      "path": "/uses/resolve",
-      "component": "UsesResolve",
-      "crawl": "index",
-      "image": "/og/uses-resolve.png",
-      "title": "Make it, buy it, or find a crafter | Eco via Sirens",
-      "description": "For any item: what it takes to craft, what shops charge, and who on the Eco via Sirens server has the specialty to make it."
-    },
-    {
       "path": "/uses/shop-check",
       "component": "UsesShopCheck",
       "crawl": "index",
@@ -277,7 +269,8 @@
     { "from": "/world", "to": "/map" },
     { "from": "/ecoregion", "to": "/map" },
     { "from": "/climate", "to": "/map" },
-    { "from": "/users", "to": "/" }
+    { "from": "/users", "to": "/" },
+    { "from": "/uses/resolve", "to": "/uses/price" }
   ],
   "disallow": [
     "/api/",

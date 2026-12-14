@@ -15,7 +15,6 @@
     ["UsesBuySell", "/uses/buy-sell?item=SandstoneItem"],
     ["UsesArbitrage", "/uses/arbitrage"],
     ["UsesDemand", "/uses/demand"],
-    ["UsesShopCheck", "/uses/shop-check?store=redacted"],
-    ["UsesResolve", "/uses/resolve?item=LumberItem"]
+    ["UsesShopCheck", "/uses/shop-check?store=redacted"]
   ]
 }

@@ -360,13 +360,6 @@ export default function Item() {
             {pivot.tradeVolume ? ` · ${formatCount(pivot.tradeVolume)} spent on it` : ""}
           </p>
         )}
-        {item && (
-          <p className="hero-kicker" data-testid="item-resolver-link">
-            <Link className="linklike" to={`/uses/resolve?item=${encodeURIComponent(item)}`}>
-              Make, buy, or find a crafter →
-            </Link>
-          </p>
-        )}
         <FreshnessNote plane="items" loadedAt={itemPlane.loadedAt} />
       </section>
 

@@ -43,12 +43,6 @@ const LIVE: UseCard[] = [
     blurb: "Items to buy low at one shop and sell high at another, biggest total profit first.",
   },
   {
-    to: "/uses/resolve",
-    testid: "use-resolve",
-    title: "Should I make X, buy it, or find a crafter?",
-    blurb: "See the recipes, what shops charge, and who has the specialty to craft it.",
-  },
-  {
     to: "/uses/price",
     testid: "use-price",
     title: "How should I price X?",

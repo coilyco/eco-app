@@ -6,7 +6,7 @@ Paste a link into Discord and the preview says what the page would say: a price,
 
 Add `show=` to the URL. Pages carry a "Copy link to this" control that does it and says so. Fragments never reach the server, so `#price` cannot work.
 
-* `/item?id=<id>` - `show=price` (the default), `sale`, `buy`, `make`, `used`, `made`. Also on `/uses/buy-sell?item=`, `/uses/price?item=` and `/uses/resolve?item=`.
+* `/item?id=<id>` - `show=price` (the default), `sale`, `buy`, `make`, `used`, `made`. Also on `/uses/buy-sell?item=` and `/uses/price?item=`.
 * `/tag?id=<tag>` - `show=price` (the default) or `sale`.
 
 The fact named leads `og:title` and is the large figure on the image. The others follow. An unknown value changes nothing and is dropped from `og:url`.
