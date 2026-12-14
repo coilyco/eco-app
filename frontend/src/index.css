@@ -1941,6 +1941,17 @@ a.k-card:visited {
   gap: var(--k-s-5);
 }
 
+/* The ROI block (COI-4773) holds a table, and a grid item sizes to its
+   content's min-content width unless told it may shrink, so on a phone the
+   card would push the page sideways instead of the table scrolling. */
+.recipe-card {
+  min-width: 0;
+}
+
+.recipe-roi {
+  margin-top: var(--k-s-4);
+}
+
 .recipe-card {
   padding: var(--k-s-4) var(--k-s-4);
   border: 1px solid var(--card-border);

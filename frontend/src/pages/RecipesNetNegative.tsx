@@ -88,7 +88,7 @@ export default function RecipesNetNegative() {
             <p className="section-sub">Mod attribution is off here: {data.modAttribution.note}.</p>
           )}
           <form
-            className="roi-labor-form"
+            className="filter-row"
             onSubmit={(e) => {
               e.preventDefault()
               set({ caloriePrice: cal ? String(Number(cal) / 1000) : "", minutePrice: min })
@@ -97,6 +97,7 @@ export default function RecipesNetNegative() {
             <label>
               Price per 1,000 calories{" "}
               <input
+                className="filter-input"
                 inputMode="decimal"
                 value={cal}
                 onChange={(e) => setCal(e.target.value)}
@@ -107,6 +108,7 @@ export default function RecipesNetNegative() {
             <label>
               Price per craft minute{" "}
               <input
+                className="filter-input"
                 inputMode="decimal"
                 value={min}
                 onChange={(e) => setMin(e.target.value)}
@@ -114,7 +116,9 @@ export default function RecipesNetNegative() {
                 data-testid="roi-minute-price"
               />
             </label>{" "}
-            <button type="submit">Add labor</button>
+            <button className="button" type="submit">
+              Add labor
+            </button>
           </form>
           <p className="section-sub">
             Sort by{" "}
