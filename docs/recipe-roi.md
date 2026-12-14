@@ -6,7 +6,8 @@ Every recipe's return at typical market prices, shown on its card on the item pa
 
 - **Net per craft** - outputs (product and byproducts) times their reference price, minus ingredients times theirs. One craft deep, never recursive, since `cost.py` marks unrelated leaves unpriced and one miss nulls its whole roll-up.
 - **Reference price** - the trade norms' `referencePrice` at the live stage, the same figure item pages show. A tag ingredient takes its cheapest priced member.
-- **Verdict** - positive, negative, even, or unknown. Any line with no reference price makes it unknown, and an unknown never carries a number.
+- **Range** - each line also has a low and high total from the item's interquartile trade range, as fractions of its median, trade-weighted over past cycles in each cycle's primary currency. An item with fewer than 10 such trades takes ±25% instead. The recipe's range runs from the worst case (outputs low, inputs high) to the best case.
+- **Verdict** - positive or negative only when the whole range is on that side of zero. A range that includes zero is neutral, and the flagged list shows only clearly negative recipes. Any line with no reference price makes it unknown, and an unknown never carries a number (Kai's follow-up on COI-4773).
 - **Labor** - calories and craft time are shown, unpriced. `caloriePrice` and `minutePrice` (per calorie, per minute) add a net-of-labor figure, set from the flagged page's form or the item page's URL.
 - Quantities are base amounts, before upgrade modules and talents.
 
