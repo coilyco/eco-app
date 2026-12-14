@@ -23,7 +23,31 @@ BASIS = "at typical market prices (past cycles)"
 VANILLA = "vanilla"
 UNATTRIBUTED = "unattributed"
 
-PriceFn = Callable[[str], float | None]
+# A reference price and the band its trades usually fall in, low to high, plus
+# whether that band is the item's own trade spread ("iqr") or the thin-data
+# fallback ("fallback"). A bare float from a PriceFn means the fallback band.
+Quote = tuple[float, float, float, str]
+PriceFn = Callable[[str], "Quote | float | None"]
+
+# Fewer trades than this across past cycles is too thin for a spread (COI-4773).
+THIN_N = 10
+FALLBACK_BAND = 0.25
+
+# A skill book or scroll is worth its skill unlock, not a trade price, so its
+# recipe takes no ROI verdict (Kai, COI-4773). Research papers stay priced.
+_SKILL_ITEM = re.compile(r"Skill(Book|Scroll)")
+
+
+def skill_items(tags: dict[str, list[str]]) -> frozenset[str]:
+    """Every item in a skill book or skill scroll tag ("Skill Books", "Skill Scrolls")."""
+    hits = (t for t in tags if _SKILL_ITEM.search(t.replace(" ", "")))
+    return frozenset(i for t in hits for i in tags[t])
+
+
+def is_skill_unlock(recipe: Recipe, skill: frozenset[str]) -> bool:
+    outs = [recipe.product, *recipe.byproducts]
+    return any(_SKILL_ITEM.search(c.item) or c.item in skill for c in outs)
+
 
 _CLASS = re.compile(r"class\s+(\w+)\s*:\s*RecipeFamily\b")
 _MENTION = re.compile(r"\b(\w+Recipe)\b")
@@ -31,14 +55,50 @@ _MENTION = re.compile(r"\b(\w+Recipe)\b")
 _VANILLA_DIRS = frozenset({"__core__", "AutoGen"})
 
 
-def reference_prices(norms: Norms | None, ctx: LiveContext) -> PriceFn:
-    """A memoized item -> reference price lookup over the trade norms."""
-    memo: dict[str, float | None] = {}
+def _fallback(price: float) -> Quote:
+    return (price, price * (1 - FALLBACK_BAND), price * (1 + FALLBACK_BAND), "fallback")
 
-    def price(item: str) -> float | None:
+
+def _as_quote(value: Quote | float | None) -> Quote | None:
+    if value is None:
+        return None
+    return value if isinstance(value, tuple) else _fallback(float(value))
+
+
+def trade_spread(norms: Norms, item: str) -> tuple[float, float, int] | None:
+    """An item's interquartile range as fractions of its median, trade-weighted
+    over past cycles in each cycle's primary currency, and the trades behind it."""
+    name = norms.key(item)
+    if name is None:
+        return None
+    lo = hi = 0.0
+    n = 0
+    for cycle, slot in norms.items[name]["cycles"].items():
+        cur = norms.cycles.get(int(cycle), {}).get("primaryCurrency") or ""
+        entry = slot["byCurrency"].get(cur)
+        if not entry or not entry.get("median"):
+            continue
+        lo += entry["n"] * entry["p25"] / entry["median"]
+        hi += entry["n"] * entry["p75"] / entry["median"]
+        n += entry["n"]
+    return (lo / n, hi / n, n) if n else None
+
+
+def reference_prices(norms: Norms | None, ctx: LiveContext) -> PriceFn:
+    """A memoized item -> quote lookup over the trade norms."""
+    memo: dict[str, Quote | None] = {}
+
+    def price(item: str) -> Quote | None:
         if item not in memo:
             ref = norms.lookup(item, None, None, ctx).get("referencePrice") if norms else None
-            memo[item] = float(ref) if ref and ref > 0 else None
+            if not norms or not ref or ref <= 0:
+                memo[item] = None
+            else:
+                spread = trade_spread(norms, item)
+                if spread is None or spread[2] < THIN_N:
+                    memo[item] = _fallback(float(ref))
+                else:
+                    memo[item] = (float(ref), ref * spread[0], ref * spread[1], "iqr")
         return memo[item]
 
     return price
@@ -49,21 +109,26 @@ def _line(
 ) -> dict[str, Any]:
     """One priced line. A tag takes its cheapest priced member."""
     picked: str | None = c.item
-    unit: float | None
+    quote: Quote | None
     if c.is_tag:
-        options = [(p, m) for m in tags.get(c.item, []) if (p := price(m)) is not None]
-        unit, picked = min(options) if options else (None, None)
+        members = tags.get(c.item, [])
+        options = [(got, m) for m in members if (got := _as_quote(price(m))) is not None]
+        quote, picked = min(options) if options else (None, None)
     else:
-        unit = price(c.item)
+        quote = _as_quote(price(c.item))
+    q = c.quantity
     return {
         "role": role,
         "item": c.item,
         "displayName": c.to_dict()["displayName"],
         "isTag": c.is_tag,
         "pricedAs": picked,
-        "quantity": c.quantity,
-        "unitPrice": None if unit is None else round(unit, 4),
-        "subtotal": None if unit is None else round(unit * c.quantity, 4),
+        "quantity": q,
+        "unitPrice": None if quote is None else round(quote[0], 4),
+        "subtotal": None if quote is None else round(quote[0] * q, 4),
+        "low": None if quote is None else round(quote[1] * q, 4),
+        "high": None if quote is None else round(quote[2] * q, 4),
+        "spread": None if quote is None else quote[3],
     }
 
 
@@ -73,8 +138,14 @@ def recipe_roi(
     price: PriceFn,
     calorie_price: float = 0.0,
     minute_price: float = 0.0,
+    skill: frozenset[str] = frozenset(),
 ) -> dict[str, Any]:
-    """The ROI block for one recipe."""
+    """The ROI block for one recipe.
+
+    The range is worst case to best case: outputs at the low end of their usual
+    band against inputs at the high end, and the reverse. A range that includes
+    zero is neutral, so only a recipe that loses money across it is negative.
+    """
     lines = [
         _line("product", recipe.product, tags, price),
         *(_line("byproduct", c, tags, price) for c in recipe.byproducts),
@@ -93,21 +164,33 @@ def recipe_roi(
         "outputValue": None,
         "inputCost": None,
         "net": None,
+        "netLow": None,
+        "netHigh": None,
         "roiPct": None,
         "netOfLabor": None,
         "verdict": "unknown",
     }
+    if is_skill_unlock(recipe, skill):
+        out["verdict"] = "skill"
+        out["note"] = "not market-priced: skill unlock"
+        return out
     if unpriced:
         return out
-    output = sum(ln["subtotal"] for ln in lines if ln["role"] != "ingredient")
-    inputs = sum(ln["subtotal"] for ln in lines if ln["role"] == "ingredient")
+    outs = [ln for ln in lines if ln["role"] != "ingredient"]
+    ins = [ln for ln in lines if ln["role"] == "ingredient"]
+    output = sum(ln["subtotal"] for ln in outs)
+    inputs = sum(ln["subtotal"] for ln in ins)
     net = output - inputs
+    low = sum(ln["low"] for ln in outs) - sum(ln["high"] for ln in ins)
+    high = sum(ln["high"] for ln in outs) - sum(ln["low"] for ln in ins)
     out.update(
         outputValue=round(output, 2),
         inputCost=round(inputs, 2),
         net=round(net, 2),
+        netLow=round(low, 2),
+        netHigh=round(high, 2),
         roiPct=round(100 * net / inputs, 1) if inputs > 0 else None,
-        verdict="positive" if net > 0 else "negative" if net < 0 else "even",
+        verdict="positive" if low > 0 else "negative" if high < 0 else "neutral",
     )
     if calorie_price or minute_price:
         labor = recipe.labor_cost * calorie_price + recipe.craft_minutes * minute_price
@@ -193,13 +276,21 @@ def roi_payload(
 ) -> dict[str, Any]:
     """ROI rows for the whole graph, one product, or one recipe, with coverage."""
     mods = recipe_mods(index, mods_root)
+    skill = skill_items(index.tags)
     rows: list[dict[str, Any]] = []
     for r in index.recipes:
-        row = recipe_roi(r, index.tags, price, calorie_price, minute_price)
+        row = recipe_roi(r, index.tags, price, calorie_price, minute_price, skill)
         row["mod"] = mods["byRecipe"].get(r.name, UNATTRIBUTED)
         rows.append(row)
 
-    coverage = {"total": len(rows), "positive": 0, "negative": 0, "even": 0, "unknown": 0}
+    coverage = {
+        "total": len(rows),
+        "positive": 0,
+        "neutral": 0,
+        "negative": 0,
+        "unknown": 0,
+        "skill": 0,
+    }
     for row in rows:
         coverage[row["verdict"]] += 1
     by_mod: dict[str, dict[str, Any]] = {}
@@ -210,9 +301,10 @@ def roi_payload(
                 "mod": row["mod"],
                 "recipes": 0,
                 "positive": 0,
+                "neutral": 0,
                 "negative": 0,
-                "even": 0,
                 "unknown": 0,
+                "skill": 0,
                 "totalLoss": 0.0,
             },
         )

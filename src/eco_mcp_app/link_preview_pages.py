@@ -291,7 +291,8 @@ async def net_negative_preview(fetch: Fetch) -> Preview | None:
         [f"{SITE_NAME}: {plural(cov['negative'], 'recipe')} lose money"],
         [
             f"Of {count(cov['total'])} recipes at typical market prices, {count(cov['positive'])} "
-            f"pay, {count(cov['negative'])} lose and {count(cov['unknown'])} are unpriced.",
+            f"pay, {count(cov['neutral'])} are within normal price swings, "
+            f"{count(cov['negative'])} clearly lose and {count(cov['unknown'])} are unpriced.",
             "Most losses: " + (_listed([f"{n} ({c})" for n, c in rows], 200) or "none"),
         ],
         subject="Recipes that lose money",

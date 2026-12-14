@@ -30,7 +30,8 @@ def _recipe(name: str, product: str, qty: float, *ingredients: tuple[str, float,
 
 
 LUMBER = _recipe("LumberRecipe", "LumberItem", 1, ("Wood", 2, True))
-WAX_LUMBER = _recipe("WaxLumberRecipe", "LumberItem", 1, ("LogItem", 4, False))
+WAX_LUMBER = _recipe("WaxLumberRecipe", "LumberItem", 1, ("LogItem", 8, False))
+EVEN = _recipe("EvenRecipe", "LumberItem", 1, ("LogItem", 3, False))
 WEIRD = _recipe("WeirdRecipe", "LumberItem", 1, ("UnobtainiumItem", 1, False))
 WEIRD.family = "Weird"
 TAGS = {"Wood": ["LogItem", "SoftwoodLogItem", "UnpricedLogItem"]}
@@ -47,6 +48,7 @@ def test_a_tag_takes_its_cheapest_priced_member_and_the_net_is_flat() -> None:
     wood = next(ln for ln in roi["lines"] if ln["role"] == "ingredient")
     assert wood["pricedAs"] == "SoftwoodLogItem"
     assert (roi["outputValue"], roi["inputCost"], roi["net"]) == (3.0, 1.0, 2.0)
+    assert (roi["netLow"], roi["netHigh"]) == (1.0, 3.0)
     assert roi["roiPct"] == 200.0
     assert roi["verdict"] == "positive"
     assert roi["netOfLabor"] is None
@@ -54,9 +56,28 @@ def test_a_tag_takes_its_cheapest_priced_member_and_the_net_is_flat() -> None:
 
 def test_a_loss_is_negative_and_labor_prices_add_a_second_figure() -> None:
     roi = recipe_roi.recipe_roi(WAX_LUMBER, TAGS, _price, calorie_price=0.01, minute_price=0.1)
-    assert roi["net"] == -1.0
+    assert roi["net"] == -5.0
+    assert (roi["netLow"], roi["netHigh"]) == (-7.75, -2.25)
     assert roi["verdict"] == "negative"
-    assert roi["netOfLabor"] == -1.8
+    assert roi["netOfLabor"] == -5.8
+
+
+def test_a_range_that_spans_zero_is_neutral() -> None:
+    # Thin data: each line takes the +-25% fallback band.
+    roi = recipe_roi.recipe_roi(EVEN, TAGS, _price)
+    assert (roi["net"], roi["netLow"], roi["netHigh"]) == (0.0, -1.5, 1.5)
+    assert roi["verdict"] == "neutral"
+    assert {ln["spread"] for ln in roi["lines"]} == {"fallback"}
+
+
+def test_a_quote_carries_its_own_trade_spread() -> None:
+    def quoted(item: str) -> recipe_roi.Quote | None:
+        return {"LumberItem": (3.0, 2.9, 3.1, "iqr"), "LogItem": (1.0, 0.9, 1.1, "iqr")}.get(item)
+
+    roi = recipe_roi.recipe_roi(EVEN, TAGS, quoted)
+    assert (roi["netLow"], roi["netHigh"]) == (-0.4, 0.4)
+    tight = recipe_roi.recipe_roi(LUMBER, {"Wood": ["LogItem"]}, quoted)
+    assert tight["verdict"] == "positive"
 
 
 def test_an_unpriced_line_makes_it_unknown_and_never_a_number() -> None:
@@ -64,6 +85,7 @@ def test_an_unpriced_line_makes_it_unknown_and_never_a_number() -> None:
     assert roi["verdict"] == "unknown"
     assert roi["unpriced"] == ["UnobtainiumItem"]
     assert roi["net"] is None and roi["outputValue"] is None and roi["roiPct"] is None
+    assert roi["netLow"] is None and roi["netHigh"] is None
 
 
 def _mods(tmp_path: Path) -> Path:
@@ -101,12 +123,13 @@ def test_the_payload_counts_coverage_and_sorts_the_flagged_list(tmp_path: Path) 
     assert payload["coverage"] == {
         "total": 3,
         "positive": 1,
+        "neutral": 0,
         "negative": 1,
-        "even": 0,
         "unknown": 1,
+        "skill": 0,
     }
     bees = next(m for m in payload["byMod"] if m["mod"] == "Beekeeping")
-    assert (bees["negative"], bees["unknown"], bees["totalLoss"]) == (1, 1, -1.0)
+    assert (bees["negative"], bees["unknown"], bees["totalLoss"]) == (1, 1, -5.0)
     flagged = recipe_roi.roi_payload(
         _index(), _price, verdict="negative", mods_root=str(_mods(tmp_path))
     )
@@ -122,5 +145,24 @@ def test_the_route_answers_and_refuses_a_bad_verdict() -> None:
     body = resp.json()
     assert body["view"] == "recipeRoi"
     assert body["recipes"] and all(r["product"] == "LumberItem" for r in body["recipes"])
-    assert set(body["coverage"]) == {"total", "positive", "negative", "even", "unknown"}
+    assert set(body["coverage"]) == {"total", "positive", "neutral", "negative", "unknown", "skill"}
     assert client.get("/preview/recipe-roi.json?verdict=maybe").status_code == 400
+
+
+def test_a_skill_book_or_scroll_takes_no_verdict_and_never_counts_as_a_loss() -> None:
+    book = _recipe("CarpentrySkillBookRecipe", "CarpentrySkillBook", 1, ("LogItem", 50, False))
+    scroll = _recipe("ScrollRecipe", "OddlyNamedItem", 1, ("LogItem", 50, False))
+    paper = _recipe("PaperRecipe", "ResearchPaperItem", 1, ("LogItem", 50, False))
+    tags = {**TAGS, "Skill Scrolls": ["OddlyNamedItem"]}
+    skill = recipe_roi.skill_items(tags)
+    for r in (book, scroll):
+        roi = recipe_roi.recipe_roi(r, tags, _price, skill=skill)
+        assert roi["verdict"] == "skill"
+        assert roi["note"] == "not market-priced: skill unlock"
+        assert roi["net"] is None
+    # A research paper is still priced: no price here, so it is unknown, not skill.
+    assert recipe_roi.recipe_roi(paper, tags, _price, skill=skill)["verdict"] == "unknown"
+    index = RecipeIndex(fetched_at_iso="t", source="test", recipes=[book, WAX_LUMBER], tags=tags)
+    payload = recipe_roi.roi_payload(index, _price, mods_root="/none", verdict="negative")
+    assert [r["recipe"] for r in payload["recipes"]] == ["WaxLumberRecipe"]
+    assert payload["coverage"]["skill"] == 1

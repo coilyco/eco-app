@@ -24,6 +24,12 @@ export function RoiNet({ roi }: { roi: RecipeRoi }) {
   return (
     <>
       {signedMoney(roi.net, formatMoney)}
+      {roi.netLow != null && roi.netHigh != null && (
+        <span className="section-sub" data-testid="roi-range">
+          {" "}
+          ({signedMoney(roi.netLow, formatMoney)} to {signedMoney(roi.netHigh, formatMoney)})
+        </span>
+      )}
       {roi.roiPct != null && <span className="section-sub"> ({signedMoney(roi.roiPct, (n) => n.toFixed(1))}%)</span>}
     </>
   )
@@ -71,7 +77,12 @@ export default function RecipeRoiBlock({ roi }: { roi: RecipeRoi }) {
       <h4 className="section-title-sm">
         Return {ROI_BASIS} <VerdictTag roi={roi} />
       </h4>
-      {roi.verdict === "unknown" ? (
+      {roi.verdict === "skill" ? (
+        <Card as="p" className="empty-note" data-testid="roi-skill">
+          A skill book or scroll is worth the skill it unlocks, not a trade price, so it gets no market verdict and is
+          left out of the money-losing list.
+        </Card>
+      ) : roi.verdict === "unknown" ? (
         <Card as="p" className="empty-note" data-testid="roi-unknown">
           Unknown: no past trades price {roi.unpriced.length === 1 ? "this line" : "these lines"}, so there is no
           number. Missing: {roi.unpriced.join(", ")}.
@@ -82,7 +93,8 @@ export default function RecipeRoiBlock({ roi }: { roi: RecipeRoi }) {
           <strong>
             <RoiNet roi={roi} />
           </strong>{" "}
-          credits per craft.
+          credits per craft. The range in brackets runs from the worst case to the best case of each item's usual
+          trade spread{roi.verdict === "neutral" ? ", and it includes zero, so this recipe is neutral" : ""}.
         </p>
       )}
       <table tabIndex={0} className="ledger-table" data-testid="roi-lines">
@@ -119,7 +131,7 @@ export function RoiCompare({ rows }: { rows: RecipeRoi[] }) {
   return (
     <div data-testid="roi-compare">
       <Card as="p" className="section-sub roi-compare-basis">
-        Net credits per craft, {ROI_BASIS}
+        Each way to make it, net credits per craft and its range, {ROI_BASIS}
       </Card>
       <ul className="roi-options">
         {sorted.map((r) => (

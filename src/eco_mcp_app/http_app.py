@@ -665,7 +665,7 @@ def create_app(route_registry: DualRouteRegistry | None = None) -> Starlette:
         q = request.query_params
         labor = _cost_params(q)
         verdict = q.get("verdict", "").strip() or None
-        if verdict not in (None, "positive", "negative", "even", "unknown"):
+        if verdict not in (None, "positive", "neutral", "negative", "unknown", "skill"):
             return JSONResponse({"error": f"unknown verdict {verdict!r}"}, status_code=400)
         ctx = await norms.live_context(q.get("server"))
         table = norms.load()

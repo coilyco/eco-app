@@ -22,6 +22,9 @@ function row(recipe: string, mod: string, net: number | null, extra: Partial<Rec
         quantity: 1,
         unitPrice: net == null ? null : 3,
         subtotal: net == null ? null : 3,
+        low: net == null ? null : 2.25,
+        high: net == null ? null : 3.75,
+        spread: net == null ? null : "fallback",
       },
       {
         role: "ingredient",
@@ -32,6 +35,9 @@ function row(recipe: string, mod: string, net: number | null, extra: Partial<Rec
         quantity: 2,
         unitPrice: 0.5,
         subtotal: 1,
+        low: 0.75,
+        high: 1.25,
+        spread: "fallback",
       },
     ],
     unpriced: net == null ? ["LumberItem"] : [],
@@ -40,6 +46,8 @@ function row(recipe: string, mod: string, net: number | null, extra: Partial<Rec
     outputValue: net == null ? null : 3,
     inputCost: net == null ? null : 3 - net,
     net,
+    netLow: net == null ? null : net - 0.5,
+    netHigh: net == null ? null : net + 0.5,
     roiPct: net == null ? null : 10,
     netOfLabor: null,
     verdict: net == null ? "unknown" : net > 0 ? "positive" : "negative",
@@ -54,10 +62,10 @@ const PAYLOAD: RecipeRoiPayload = {
   source: "test",
   laborPrices: { caloriePrice: 0, minutePrice: 0 },
   modAttribution: { available: true, note: null },
-  coverage: { total: 5, positive: 2, negative: 2, even: 0, unknown: 1 },
+  coverage: { total: 6, positive: 2, neutral: 0, negative: 2, unknown: 1, skill: 1 },
   byMod: [
-    { mod: "vanilla", recipes: 3, positive: 2, negative: 1, even: 0, unknown: 0, totalLoss: -0.2 },
-    { mod: "Beekeeping", recipes: 2, positive: 0, negative: 1, even: 0, unknown: 1, totalLoss: -0.61 },
+    { mod: "vanilla", recipes: 3, positive: 2, neutral: 0, negative: 1, unknown: 0, skill: 0, totalLoss: -0.2 },
+    { mod: "Beekeeping", recipes: 2, positive: 0, neutral: 0, negative: 1, unknown: 1, skill: 1, totalLoss: -0.61 },
   ],
   recipes: [row("WaxLumberRecipe", "Beekeeping", -0.61), row("BoardsRecipe", "vanilla", -0.2)],
 }
@@ -91,8 +99,9 @@ describe("RecipesNetNegative", () => {
     expect(seen[0]).toBe("/preview/recipe-roi.json?verdict=negative")
     const groups = screen.getAllByTestId("roi-mod-group")
     expect(within(groups[0]).getByRole("heading").textContent).toContain("Beekeeping")
-    expect(screen.getByTestId("roi-coverage").textContent).toContain("2 net negative")
+    expect(screen.getByTestId("roi-coverage").textContent).toContain("2 clearly lose money")
     expect(screen.getByTestId("roi-coverage").textContent).toContain("1 are unknown")
+    expect(screen.getByTestId("roi-coverage").textContent).toContain("1 make skill books or scrolls")
   })
 })
 
@@ -105,8 +114,20 @@ describe("RecipeRoiBlock", () => {
     )
     expect(screen.getByTestId("roi-verdict").textContent).toContain("net positive")
     expect(screen.getByTestId("roi-summary").textContent).toContain("net +2")
+    expect(screen.getByTestId("roi-range").textContent).toContain("+1.5 to +2.5")
     expect(screen.getAllByTestId("roi-line")).toHaveLength(2)
     expect(screen.getByTestId("recipe-roi").textContent).toContain("Softwood Log")
+  })
+
+  it("labels a skill book as a skill unlock instead of a verdict", () => {
+    render(
+      <MemoryRouter>
+        <RecipeRoiBlock roi={row("CarpentrySkillBookRecipe", "vanilla", null, { verdict: "skill" })} />
+      </MemoryRouter>,
+    )
+    expect(screen.getByTestId("roi-verdict").textContent).toContain("not market-priced: skill unlock")
+    expect(screen.getByTestId("roi-skill")).toBeTruthy()
+    expect(screen.queryByTestId("roi-unknown")).toBeNull()
   })
 
   it("never shows a number for an unknown", () => {
