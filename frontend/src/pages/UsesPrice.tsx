@@ -1,3 +1,4 @@
+import Card from "../components/Card"
 import { useEffect, useMemo, useState } from "react"
 import { Link, Navigate, useSearchParams } from "react-router-dom"
 import { useItemParam } from "../lib/useItemParam"
@@ -189,16 +190,16 @@ export default function UsesPrice() {
   const confidence = params.get("confidence") === "incomplete" ? "incomplete" : "complete"
   const opportunityContext =
     opportunitySource === "jobs" &&
-    demandReason !== null &&
-    demandReason in DEMAND_REASON &&
-    Number.isFinite(demandQtyRaw) &&
-    demandQtyRaw > 0
+      demandReason !== null &&
+      demandReason in DEMAND_REASON &&
+      Number.isFinite(demandQtyRaw) &&
+      demandQtyRaw > 0
       ? {
-          demandReason,
-          demandQty: demandQtyRaw,
-          margin: params.has("margin") && Number.isFinite(marginRaw) ? marginRaw : null,
-          confidence,
-        }
+        demandReason,
+        demandQty: demandQtyRaw,
+        margin: params.has("margin") && Number.isFinite(marginRaw) ? marginRaw : null,
+        confidence,
+      }
       : null
   // Refresh contract lives in freshness.ts, not here (eco-app#201). This is
   // the page-level market spine — the only plane here that was locked to
@@ -389,11 +390,6 @@ export default function UsesPrice() {
   return (
     <Layout fetchedAtISO={market?.fetchedAtISO ?? logistics?.fetchedAtISO} planes={[spinePlane]}>
       <section className="hero hero-compact">
-        <p className="hero-kicker">
-          <Link to="/uses" className="linklike" data-testid="back-to-uses">
-            ← Use cases
-          </Link>
-        </p>
         <h1 className="hero-title">
           How should I price{" "}
           {pretty ? (
@@ -404,57 +400,66 @@ export default function UsesPrice() {
             <span className="accent">X</span>
           )}?
         </h1>
-        {item && marketRow && (
-          <p className="hero-pill" data-testid="price-pill">
-            <span className="pulse-dot" aria-hidden="true" />
-            <MarketSummary row={marketRow} />
+        <Card>
+          <p className="hero-kicker">
+            <Link to="/uses" className="linklike" data-testid="back-to-uses">
+              ← Use cases
+            </Link>
           </p>
-        )}
-        {loaded && !market && !logistics && (
-          <p className="hero-pill hero-pill-muted" data-testid="price-error">
-            market data unavailable right now
+          {item && marketRow && (
+            <p className="hero-pill" data-testid="price-pill">
+              <span className="pulse-dot" aria-hidden="true" />
+              <MarketSummary row={marketRow} />
+            </p>
+          )}
+          {loaded && !market && !logistics && (
+            <p className="hero-pill hero-pill-muted" data-testid="price-error">
+              market data unavailable right now
+            </p>
+          )}
+          <p className="hero-tagline">
+            Pick an item, see what shops charge, and use the craft cost to find your profit.
           </p>
-        )}
-        <p className="hero-tagline">
-          Pick an item, see what shops charge, and use the craft cost to find your profit.
-        </p>
-        <FreshnessNote
-          plane="shopCheck"
-          loadedAt={spinePlane.loadedAt}
-          refreshing={spinePlane.refreshing}
-          refreshError={spinePlane.refreshError}
-          onRefresh={spinePlane.refresh}
-        />
+          <FreshnessNote
+            plane="shopCheck"
+            loadedAt={spinePlane.loadedAt}
+            refreshing={spinePlane.refreshing}
+            refreshError={spinePlane.refreshError}
+            onRefresh={spinePlane.refresh}
+          />
+        </Card>
       </section>
 
       {item && opportunityContext && (
         <section className="opportunity-context" data-testid="opportunity-context">
           <h2 className="section-title">Why the jobs page sent you here</h2>
-          <p className="hero-pill">
-            <span className="pulse-dot" aria-hidden="true" />
-            {formatCount(opportunityContext.demandQty)} wanted by buyers ·{" "}
-            {DEMAND_REASON[opportunityContext.demandReason]} ·{" "}
-            {opportunityContext.margin !== null
-              ? `estimated profit ${formatMoney(opportunityContext.margin)} each`
-              : "estimated profit unknown"}
-          </p>
-          <p className="empty-note" data-testid="opportunity-confidence">
-            {opportunityContext.confidence === "complete"
-              ? "Every ingredient had a price, so the profit estimate is complete."
-              : "Rough guess: some ingredients have no price, so buyers want it but the profit is unknown."}{" "}
-            This is a tip to talk over with other players, not an order to craft it.
-          </p>
+          <Card>
+            <p className="hero-pill">
+              <span className="pulse-dot" aria-hidden="true" />
+              {formatCount(opportunityContext.demandQty)} wanted by buyers ·{" "}
+              {DEMAND_REASON[opportunityContext.demandReason]} ·{" "}
+              {opportunityContext.margin !== null
+                ? `estimated profit ${formatMoney(opportunityContext.margin)} each`
+                : "estimated profit unknown"}
+            </p>
+            <Card as="p" className="empty-note" data-testid="opportunity-confidence">
+              {opportunityContext.confidence === "complete"
+                ? "Every ingredient had a price, so the profit estimate is complete."
+                : "Rough guess: some ingredients have no price, so buyers want it but the profit is unknown."}{" "}
+              This is a tip to talk over with other players, not an order to craft it.
+            </Card>
+          </Card>
         </section>
       )}
 
       {!loaded && (
-        <p className="empty-note" data-testid="price-loading">
+        <Card as="p" className="empty-note" data-testid="price-loading">
           Loading prices and shop listings…
-        </p>
+        </Card>
       )}
 
       {loaded && options.length > 0 && !item && (
-        <section>
+        <Card as="section">
           <div className="filter-row">
             <button className="button" onClick={() => pickItem("")} disabled>
               Select an item below
@@ -492,14 +497,14 @@ export default function UsesPrice() {
               </li>
             ))}
           </ul>
-        </section>
+        </Card>
       )}
 
       {loaded && options.length === 0 && !item && (
         <section>
-          <p className="empty-note" data-testid="price-no-options">
+          <Card as="p" className="empty-note" data-testid="price-no-options">
             No items have prices yet. Once sales data loads, you can pick one here.
-          </p>
+          </Card>
         </section>
       )}
 
@@ -507,319 +512,335 @@ export default function UsesPrice() {
         <>
           {!selectedCurrency ? (
             <section>
-              <p className="empty-note" data-testid="price-history-no-currency">
+              <Card as="p" className="empty-note" data-testid="price-history-no-currency">
                 We don't know which currency this item sells for yet, so its price history can't be
                 shown.
-              </p>
+              </Card>
             </section>
           ) : !priceHistoryReady ? (
             <section>
-              <p className="empty-note" data-testid="price-history-loading">
+              <Card as="p" className="empty-note" data-testid="price-history-loading">
                 Loading this cycle's prices and specialty unlocks…
-              </p>
+              </Card>
             </section>
           ) : currentPriceHistory ? (
             <PriceHistoryPanel history={currentPriceHistory} />
           ) : (
             <section>
-              <p className="empty-note" data-testid="price-history-unavailable">
+              <Card as="p" className="empty-note" data-testid="price-history-unavailable">
                 This cycle's price history is not available right now. The prices and costs below
                 still work.
-              </p>
+              </Card>
             </section>
           )}
 
           <section className="atlas-columns">
             <div data-testid="price-market-band">
               <h2 className="section-title">
-                Typical price range{" "}
-                <span className="section-sub">(the middle price, give or take its usual daily swing)</span>
+                Typical price range
               </h2>
-              {!marketRow ? (
-                <p className="empty-note" data-testid="price-market-empty">
-                  Past sales for this item are not available right now.
+              <Card>
+                <p className="section-sub">
+                  The middle price, give or take its usual daily swing
                 </p>
-              ) : (
-                <>
-                  <p className="hero-pill" data-testid="price-band-pill">
-                    <span className="pulse-dot" aria-hidden="true" />
-                    <MarketSummary row={marketRow} />
-                    {bandWidth !== null ? `, give or take ${formatMoney(bandWidth)} ${moneyUnit}` : ""}
-                  </p>
-                  <table tabIndex={0} className="ledger-table" data-testid="price-band-table">
-                    <thead>
-                      <tr>
-                        <th>Day</th>
-                        <th className="num">Middle price</th>
-                        <th className="num">Low</th>
-                        <th className="num">High</th>
-                        <th className="num">Units</th>
-                        <th className="num">Trades</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {marketRow.buckets.slice(-8).map((b) => (
-                        <tr key={b.day} data-testid="price-band-row">
-                          <td>Day {b.day}</td>
-                          <td className="num">
-                            <ItemPrice price={b.median} norm={marketRow?.norm} currency={marketRow?.currency} />
-                          </td>
-                          <td className="num">
-                            <ItemPrice price={b.min} norm={marketRow?.norm} currency={marketRow?.currency} />
-                          </td>
-                          <td className="num">
-                            <ItemPrice price={b.max} norm={marketRow?.norm} currency={marketRow?.currency} />
-                          </td>
-                          <td className="num">{formatCount(b.volume)}</td>
-                          <td className="num">{formatCount(b.trades)}</td>
+                {!marketRow ? (
+                  <Card as="p" className="empty-note" data-testid="price-market-empty">
+                    Past sales for this item are not available right now.
+                  </Card>
+                ) : (
+                  <>
+                    <p className="hero-pill" data-testid="price-band-pill">
+                      <span className="pulse-dot" aria-hidden="true" />
+                      <MarketSummary row={marketRow} />
+                      {bandWidth !== null ? `, give or take ${formatMoney(bandWidth)} ${moneyUnit}` : ""}
+                    </p>
+                    <table tabIndex={0} className="ledger-table" data-testid="price-band-table">
+                      <thead>
+                        <tr>
+                          <th>Day</th>
+                          <th className="num">Middle price</th>
+                          <th className="num">Low</th>
+                          <th className="num">High</th>
+                          <th className="num">Units</th>
+                          <th className="num">Trades</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </>
-              )}
+                      </thead>
+                      <tbody>
+                        {marketRow.buckets.slice(-8).map((b) => (
+                          <tr key={b.day} data-testid="price-band-row">
+                            <td>Day {b.day}</td>
+                            <td className="num">
+                              <ItemPrice price={b.median} norm={marketRow?.norm} currency={marketRow?.currency} />
+                            </td>
+                            <td className="num">
+                              <ItemPrice price={b.min} norm={marketRow?.norm} currency={marketRow?.currency} />
+                            </td>
+                            <td className="num">
+                              <ItemPrice price={b.max} norm={marketRow?.norm} currency={marketRow?.currency} />
+                            </td>
+                            <td className="num">{formatCount(b.volume)}</td>
+                            <td className="num">{formatCount(b.trades)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </>
+                )}
+              </Card>
             </div>
             <div>
               <h2 className="section-title">
-                What shops charge now{" "}
-                <span className="section-sub">(cheapest to buy from, best to sell to, and price trend)</span>
+                What shops charge now
               </h2>
-              {!cheapest && !resale ? (
-                <p className="empty-note" data-testid="price-comparison-empty">
-                  Shop prices are not available right now.
+              <Card>
+                <p className="section-sub">
+                  Cheapest to buy from, best to sell to, and price trend
                 </p>
-              ) : (
-                <>
-                  {marketRow && (
-                    <p className="hero-pill" data-testid="price-trend-pill">
-                      <TrendTag trend={marketRow.trend} delta={marketRow.trendDeltaPct} />
+                {!cheapest && !resale ? (
+                  <Card as="p" className="empty-note" data-testid="price-comparison-empty">
+                    Shop prices are not available right now.
+                  </Card>
+                ) : (
+                  <>
+                    {marketRow && (
+                      <p className="hero-pill" data-testid="price-trend-pill">
+                        <TrendTag trend={marketRow.trend} delta={marketRow.trendDeltaPct} />
+                      </p>
+                    )}
+                    <table tabIndex={0} className="ledger-table" data-testid="price-comparison-table">
+                      <thead>
+                        <tr>
+                          <th>Shop is</th>
+                          <th>Store</th>
+                          <th>Owner</th>
+                          <th className="num">Price</th>
+                          <th className="num">Qty</th>
+                          <th>Source</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {offerRows(cheapest, "sell").slice(0, 5).map((o, i) => (
+                          <tr key={`sell-${o.storeKey}-${i}`} data-testid="price-sell-row">
+                            <td>Selling</td>
+                            <td><EcoRichText text={o.store} /></td>
+                            <td>{o.owner ? <EcoRichText text={o.owner} /> : "—"}</td>
+                            <td className="num">
+                              <ItemPrice price={o.price} norm={o.norm ?? cheapest?.norm} currency={o.currency || currency} showCurrency />
+                            </td>
+                            <td className="num">{formatCount(o.quantity)}</td>
+                            <td>
+                              <SourceTag source={o.source} />
+                            </td>
+                          </tr>
+                        ))}
+                        {offerRows(resale, "buy").slice(0, 5).map((o, i) => (
+                          <tr key={`buy-${o.storeKey}-${i}`} data-testid="price-buy-row">
+                            <td>Buying</td>
+                            <td><EcoRichText text={o.store} /></td>
+                            <td>{o.owner ? <EcoRichText text={o.owner} /> : "—"}</td>
+                            <td className="num">
+                              <ItemPrice price={o.price} norm={o.norm ?? resale?.norm} currency={o.currency || currency} showCurrency />
+                            </td>
+                            <td className="num">{formatCount(o.quantity)}</td>
+                            <td>
+                              <SourceTag source={o.source} />
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                    <p className="section-sub" data-testid="price-comparison-summary">
+                      {marketRow
+                        ? <><MarketSummary row={marketRow} />.</>
+                        : `${formatCount(currentCount)} shop listings for this item.`}
                     </p>
-                  )}
-                  <table tabIndex={0} className="ledger-table" data-testid="price-comparison-table">
-                    <thead>
-                      <tr>
-                        <th>Shop is</th>
-                        <th>Store</th>
-                        <th>Owner</th>
-                        <th className="num">Price</th>
-                        <th className="num">Qty</th>
-                        <th>Source</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {offerRows(cheapest, "sell").slice(0, 5).map((o, i) => (
-                        <tr key={`sell-${o.storeKey}-${i}`} data-testid="price-sell-row">
-                          <td>Selling</td>
-                          <td><EcoRichText text={o.store} /></td>
-                          <td>{o.owner ? <EcoRichText text={o.owner} /> : "—"}</td>
-                          <td className="num">
-                            <ItemPrice price={o.price} norm={o.norm ?? cheapest?.norm} currency={o.currency || currency} showCurrency />
-                          </td>
-                          <td className="num">{formatCount(o.quantity)}</td>
-                          <td>
-                            <SourceTag source={o.source} />
-                          </td>
-                        </tr>
-                      ))}
-                      {offerRows(resale, "buy").slice(0, 5).map((o, i) => (
-                        <tr key={`buy-${o.storeKey}-${i}`} data-testid="price-buy-row">
-                          <td>Buying</td>
-                          <td><EcoRichText text={o.store} /></td>
-                          <td>{o.owner ? <EcoRichText text={o.owner} /> : "—"}</td>
-                          <td className="num">
-                            <ItemPrice price={o.price} norm={o.norm ?? resale?.norm} currency={o.currency || currency} showCurrency />
-                          </td>
-                          <td className="num">{formatCount(o.quantity)}</td>
-                          <td>
-                            <SourceTag source={o.source} />
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                  <p className="section-sub" data-testid="price-comparison-summary">
-                    {marketRow
-                      ? <><MarketSummary row={marketRow} />.</>
-                      : `${formatCount(currentCount)} shop listings for this item.`}
-                  </p>
-                </>
-              )}
+                  </>
+                )}
+              </Card>
             </div>
           </section>
 
           <section className="atlas-columns">
             <div>
               <h2 className="section-title">
-                Cost breakdown{" "}
-                <span className="section-sub">(every ingredient down the chain, plus labor)</span>
+                Cost breakdown
               </h2>
-              {!detailReady ? (
-                <p className="empty-note" data-testid="price-cost-loading">
-                  Loading craft costs…
+              <Card>
+                <p className="section-sub">
+                  Every ingredient down the chain, plus labor
                 </p>
-              ) : !currentRecipes ? (
-                <p className="empty-note" data-testid="price-cost-pending">
-                  Craft costs are not available yet. They will show here once recipe data loads.
-                </p>
-              ) : !bestRecipe ? (
-                <p className="empty-note" data-testid="price-no-recipe">
-                  We have no recipe for this item yet.
-                </p>
-              ) : (
-                <>
-                  <p className="hero-pill" data-testid="price-cost-pill">
-                    <span className="pulse-dot" aria-hidden="true" />
-                    <ItemLink className="linklike" item={bestRecipe.product.item}>
-                      {bestRecipe.displayName}
-                    </ItemLink>{" "}
-                    ·{" "}
-                    {bestRecipe.cost?.perUnitCost !== null && bestRecipe.cost?.perUnitCost !== undefined
-                      ? <ItemPrice price={bestRecipe.cost.perUnitCost} norm={bestRecipe.cost.norm} currency={moneyUnit} showCurrency suffix="/unit" />
-                      : "no price"}
-                    {bestRecipe.cost?.complete ? "" : " · some prices missing"}
-                  </p>
-                  <table tabIndex={0} className="ledger-table" data-testid="price-cost-table">
-                    <thead>
-                      <tr>
-                        <th>Ingredient</th>
-                        <th className="num">Qty</th>
-                        <th className="num">Price each</th>
-                        <th className="num">Total</th>
-                        <th>Price from</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {bestRecipe.cost?.ingredients.map((line) => (
-                        <tr key={`${line.item}-${line.displayName}`} data-testid="price-cost-row">
-                          <td>
-                            {line.isTag ? (
-                              <Link className="linklike" to={tagHref(line.item)}>
-                                {line.displayName}
-                              </Link>
-                            ) : (
-                              <ItemLink className="linklike" item={line.item}>
-                                {line.displayName}
-                              </ItemLink>
-                            )}
-                            {line.isTag ? <span className="section-sub"> (any of this kind)</span> : null}
-                          </td>
-                          <td className="num">{formatCount(line.quantity)}</td>
-                          <td className="num">
-                            <ItemPrice price={line.unitCost} norm={line.norm} currency={moneyUnit} showCurrency />
-                          </td>
-                          <td className="num">
-                            {line.subtotal !== null ? `${formatMoney(line.subtotal)} ${moneyUnit}` : "—"}
-                          </td>
-                          <td>{line.source}</td>
+                {!detailReady ? (
+                  <Card as="p" className="empty-note" data-testid="price-cost-loading">
+                    Loading craft costs…
+                  </Card>
+                ) : !currentRecipes ? (
+                  <Card as="p" className="empty-note" data-testid="price-cost-pending">
+                    Craft costs are not available yet. They will show here once recipe data loads.
+                  </Card>
+                ) : !bestRecipe ? (
+                  <Card as="p" className="empty-note" data-testid="price-no-recipe">
+                    We have no recipe for this item yet.
+                  </Card>
+                ) : (
+                  <>
+                    <p className="hero-pill" data-testid="price-cost-pill">
+                      <span className="pulse-dot" aria-hidden="true" />
+                      <ItemLink className="linklike" item={bestRecipe.product.item}>
+                        {bestRecipe.displayName}
+                      </ItemLink>{" "}
+                      ·{" "}
+                      {bestRecipe.cost?.perUnitCost !== null && bestRecipe.cost?.perUnitCost !== undefined
+                        ? <ItemPrice price={bestRecipe.cost.perUnitCost} norm={bestRecipe.cost.norm} currency={moneyUnit} showCurrency suffix="/unit" />
+                        : "no price"}
+                      {bestRecipe.cost?.complete ? "" : " · some prices missing"}
+                    </p>
+                    <table tabIndex={0} className="ledger-table" data-testid="price-cost-table">
+                      <thead>
+                        <tr>
+                          <th>Ingredient</th>
+                          <th className="num">Qty</th>
+                          <th className="num">Price each</th>
+                          <th className="num">Total</th>
+                          <th>Price from</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                  <ul className="rank-rows" data-testid="price-cost-summary">
-                    <li>
-                      <div className="rank-row">
-                        <span className="rank-name">Ingredient cost</span>
-                        <span className="rank-count">
-                          {bestRecipe.cost?.ingredientCost != null
-                            ? `${formatMoney(bestRecipe.cost.ingredientCost)} ${moneyUnit}`
-                            : "—"}
-                        </span>
-                      </div>
-                    </li>
-                    <li>
-                      <div className="rank-row">
-                        <span className="rank-name">Labor</span>
-                        <span className="rank-count">
-                          {bestRecipe.cost ? `${formatCount(bestRecipe.cost.laborCalories)} cal` : "—"}
-                        </span>
-                      </div>
-                    </li>
-                    <li>
-                      <div className="rank-row">
-                        <span className="rank-name">Time</span>
-                        <span className="rank-count">
-                          {bestRecipe.cost ? `${formatDecimal(bestRecipe.cost.craftMinutes)} min` : "—"}
-                        </span>
-                      </div>
-                    </li>
-                    {bestRecipe.cost && !bestRecipe.cost.complete && (
+                      </thead>
+                      <tbody>
+                        {bestRecipe.cost?.ingredients.map((line) => (
+                          <tr key={`${line.item}-${line.displayName}`} data-testid="price-cost-row">
+                            <td>
+                              {line.isTag ? (
+                                <Link className="linklike" to={tagHref(line.item)}>
+                                  {line.displayName}
+                                </Link>
+                              ) : (
+                                <ItemLink className="linklike" item={line.item}>
+                                  {line.displayName}
+                                </ItemLink>
+                              )}
+                              {line.isTag ? <span className="section-sub"> (any of this kind)</span> : null}
+                            </td>
+                            <td className="num">{formatCount(line.quantity)}</td>
+                            <td className="num">
+                              <ItemPrice price={line.unitCost} norm={line.norm} currency={moneyUnit} showCurrency />
+                            </td>
+                            <td className="num">
+                              {line.subtotal !== null ? `${formatMoney(line.subtotal)} ${moneyUnit}` : "—"}
+                            </td>
+                            <td>{line.source}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                    <ul className="rank-rows" data-testid="price-cost-summary">
                       <li>
                         <div className="rank-row">
-                          <span className="rank-name">Ingredients with no price</span>
-                          <span className="rank-count">{bestRecipe.cost.unpricedInputs.join(", ")}</span>
+                          <span className="rank-name">Ingredient cost</span>
+                          <span className="rank-count">
+                            {bestRecipe.cost?.ingredientCost != null
+                              ? `${formatMoney(bestRecipe.cost.ingredientCost)} ${moneyUnit}`
+                              : "—"}
+                          </span>
                         </div>
                       </li>
-                    )}
-                  </ul>
-                </>
-              )}
+                      <li>
+                        <div className="rank-row">
+                          <span className="rank-name">Labor</span>
+                          <span className="rank-count">
+                            {bestRecipe.cost ? `${formatCount(bestRecipe.cost.laborCalories)} cal` : "—"}
+                          </span>
+                        </div>
+                      </li>
+                      <li>
+                        <div className="rank-row">
+                          <span className="rank-name">Time</span>
+                          <span className="rank-count">
+                            {bestRecipe.cost ? `${formatDecimal(bestRecipe.cost.craftMinutes)} min` : "—"}
+                          </span>
+                        </div>
+                      </li>
+                      {bestRecipe.cost && !bestRecipe.cost.complete && (
+                        <li>
+                          <div className="rank-row">
+                            <span className="rank-name">Ingredients with no price</span>
+                            <span className="rank-count">{bestRecipe.cost.unpricedInputs.join(", ")}</span>
+                          </div>
+                        </li>
+                      )}
+                    </ul>
+                  </>
+                )}
+              </Card>
             </div>
             <div>
               <h2 className="section-title">
-                Suggested price and profit{" "}
-                <span className="section-sub">(craft cost plus a markup when we know it, otherwise the middle price)</span>
+                Suggested price and profit
               </h2>
-              {suggestedAsk === null || !marketRow ? (
-                <p className="empty-note" data-testid="price-suggestion-empty">
-                  No middle price yet, so there is no fair price to suggest.
+              <Card>
+                <p className="section-sub">
+                  Craft cost plus a markup when we know it, otherwise the middle price
                 </p>
-              ) : (
-                <>
-                  <ul className="rank-rows" data-testid="price-suggestion-list">
-                    <li>
-                      <div className="rank-row">
-                        <span className="rank-name">Price to ask</span>
-                        <span className="rank-count">
-                          <ItemPrice
-                            price={suggestedAsk}
-                            norm={marketRow?.norm ?? bestRecipe?.cost?.norm}
-                            currency={moneyUnit}
-                            showCurrency
-                          />
-                        </span>
-                      </div>
-                    </li>
-                    <li>
-                      <div className="rank-row">
-                        <span className="rank-name">Compared to craft cost</span>
-                        <span className="rank-count">
-                          {priceVsCraft !== null
-                            ? signedPrice(priceVsCraft, moneyUnit)
-                            : <ItemPrice price={marketRow.medianPrice} norm={marketRow.norm} currency={moneyUnit} showCurrency prefix="middle price " layout="inline" />}
-                        </span>
-                      </div>
-                    </li>
-                    <li>
-                      <div className="rank-row">
-                        <span className="rank-name">Compared to the middle price</span>
-                        <span className="rank-count">
-                          {priceVsMedian !== null ? signedPrice(priceVsMedian, moneyUnit) : "—"}
-                        </span>
-                      </div>
-                    </li>
-                    <li>
-                      <div className="rank-row">
-                        <span className="rank-name">In the typical range?</span>
-                        <span className="rank-count">{bandFitLabel}</span>
-                      </div>
-                    </li>
-                  </ul>
-                  <p className="section-sub" data-testid="price-suggestion-note">
-                    {craftedPrice !== null
-                      ? `Craft cost plus ${Math.round((TARGET_MARKUP - 1) * 100)}%.`
-                      : "No craft cost yet, so this is the middle price."}
-                    {band ? (
-                      <>
-                        {" "}The typical range is{" "}
-                        <ItemPrice price={band.low} norm={marketRow?.norm} currency={moneyUnit} layout="inline" /> to{" "}
-                        <ItemPrice price={band.high} norm={marketRow?.norm} currency={moneyUnit} showCurrency layout="inline" />.
-                      </>
-                    ) : (
-                      ""
-                    )}
-                  </p>
-                </>
-              )}
+                {suggestedAsk === null || !marketRow ? (
+                  <Card as="p" className="empty-note" data-testid="price-suggestion-empty">
+                    No middle price yet, so there is no fair price to suggest.
+                  </Card>
+                ) : (
+                  <>
+                    <ul className="rank-rows" data-testid="price-suggestion-list">
+                      <li>
+                        <div className="rank-row">
+                          <span className="rank-name">Price to ask</span>
+                          <span className="rank-count">
+                            <ItemPrice
+                              price={suggestedAsk}
+                              norm={marketRow?.norm ?? bestRecipe?.cost?.norm}
+                              currency={moneyUnit}
+                              showCurrency
+                            />
+                          </span>
+                        </div>
+                      </li>
+                      <li>
+                        <div className="rank-row">
+                          <span className="rank-name">Compared to craft cost</span>
+                          <span className="rank-count">
+                            {priceVsCraft !== null
+                              ? signedPrice(priceVsCraft, moneyUnit)
+                              : <ItemPrice price={marketRow.medianPrice} norm={marketRow.norm} currency={moneyUnit} showCurrency prefix="middle price " layout="inline" />}
+                          </span>
+                        </div>
+                      </li>
+                      <li>
+                        <div className="rank-row">
+                          <span className="rank-name">Compared to the middle price</span>
+                          <span className="rank-count">
+                            {priceVsMedian !== null ? signedPrice(priceVsMedian, moneyUnit) : "—"}
+                          </span>
+                        </div>
+                      </li>
+                      <li>
+                        <div className="rank-row">
+                          <span className="rank-name">In the typical range?</span>
+                          <span className="rank-count">{bandFitLabel}</span>
+                        </div>
+                      </li>
+                    </ul>
+                    <p className="section-sub" data-testid="price-suggestion-note">
+                      {craftedPrice !== null
+                        ? `Craft cost plus ${Math.round((TARGET_MARKUP - 1) * 100)}%.`
+                        : "No craft cost yet, so this is the middle price."}
+                      {band ? (
+                        <>
+                          {" "}The typical range is{" "}
+                          <ItemPrice price={band.low} norm={marketRow?.norm} currency={moneyUnit} layout="inline" /> to{" "}
+                          <ItemPrice price={band.high} norm={marketRow?.norm} currency={moneyUnit} showCurrency layout="inline" />.
+                        </>
+                      ) : (
+                        ""
+                      )}
+                    </p>
+                  </>
+                )}
+              </Card>
             </div>
           </section>
         </>

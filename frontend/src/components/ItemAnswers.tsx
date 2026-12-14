@@ -1,3 +1,4 @@
+import Card from "./Card"
 import type { ReactNode } from "react"
 import EcoRichText from "./EcoRichText"
 import ItemPrice from "./ItemPrice"
@@ -103,7 +104,7 @@ export default function ItemAnswers({
   const others = makes.length - 1
 
   return (
-    <ul className="item-answers" aria-label="Quick answers" data-testid="item-answers">
+    <Card as="ul" className="item-answers" aria-label="Quick answers" data-testid="item-answers">
       {!failed && !pivot && (
         <Answer label="Price" testId="item-answer-price">
           <span className="section-sub">Loading…</span>
@@ -153,6 +154,6 @@ export default function ItemAnswers({
           <span className="section-sub">{recipesFailed ? "Recipes can't load right now." : "Loading…"}</span>
         )}
       </Answer>
-    </ul>
+    </Card>
   )
 }

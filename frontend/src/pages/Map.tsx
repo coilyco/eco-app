@@ -1,3 +1,4 @@
+import Card from "../components/Card"
 import { useMemo, useState } from "react"
 import { Link } from "react-router-dom"
 import FreshnessNote from "../components/FreshnessNote"
@@ -111,7 +112,7 @@ function DriftColumn({
     <div className="eco-drift-col">
       <h3 className={`eco-drift-head eco-drift-${tone}`}>{title}</h3>
       {rows.length === 0 ? (
-        <p className="empty-note">No species {tone === "add" ? "trending up" : "trending down"}.</p>
+        <Card as="p" className="empty-note">No species {tone === "add" ? "trending up" : "trending down"}.</Card>
       ) : (
         <ul className="rank-rows">
           {rows.map((d) => (
@@ -172,16 +173,16 @@ function observationWindow(seconds: number | null, samples: number): string {
 function SpeciesRiskSection({ risk }: { risk: SpeciesRisk }) {
   if (risk.sourceState === "unavailable") {
     return (
-      <p className="empty-note" data-testid="species-risk-unavailable">
+      <Card as="p" className="empty-note" data-testid="species-risk-unavailable">
         Species at risk can't be shown. It needs species counts from the server's admin data, which isn't connected, so this page doesn't guess.
-      </p>
+      </Card>
     )
   }
   if (risk.species.length === 0) {
     return (
-      <p className="empty-note" data-testid="species-risk-insufficient">
+      <Card as="p" className="empty-note" data-testid="species-risk-insufficient">
         There aren't enough species counts yet to tell which species are at risk.
-      </p>
+      </Card>
     )
   }
 
@@ -325,13 +326,15 @@ function ClimateCoordination({ snap }: { snap: ClimateSnapshot }) {
   return (
     <section data-testid="climate-coordination">
       <h2 className="section-title">Climate: what to do</h2>
-      <p className="intro"><span><strong>Risk right now:</strong> {risk}</span></p>
-      <p className="intro"><span><strong>What to do:</strong> {guidance} This page only shows information. It can't change anything in the game.</span></p>
-      <p className="gap-who">
-        <Link className="linklike" to="/crafting">Crafting activity</Link>{" · "}
-        <Link className="linklike" to="/trade">Trade and supply</Link>{" · "}
-        <Link className="linklike" to="/jobs">Available specialties</Link>
-      </p>
+      <Card>
+        <p className="intro"><span><strong>Risk right now:</strong> {risk}</span></p>
+        <p className="intro"><span><strong>What to do:</strong> {guidance} This page only shows information. It can't change anything in the game.</span></p>
+        <p className="gap-who">
+          <Link className="linklike" to="/crafting">Crafting activity</Link>{" · "}
+          <Link className="linklike" to="/trade">Trade and supply</Link>{" · "}
+          <Link className="linklike" to="/jobs">Available specialties</Link>
+        </p>
+      </Card>
     </section>
   )
 }
@@ -374,31 +377,31 @@ function ClimateSection({ snap, pageLoadedAt }: { snap: ClimateSnapshot; pageLoa
   const sources: ClimateStat[] =
     b?.has_data && b.pollution && b.animals && b.plants && b.net_per_day != null
       ? [
-          {
-            label: "From pollution",
-            value: `${signedPpm(b.pollution.lifetime)} ppm`,
-            detail: `${signed(b.pollution.per_day)} ppm a day`,
-            tone: "add",
-          },
-          {
-            label: "From animals",
-            value: `${signedPpm(b.animals.lifetime)} ppm`,
-            detail: `${signed(b.animals.per_day)} ppm a day`,
-            tone: "add",
-          },
-          {
-            label: "From plants",
-            value: `${signedPpm(b.plants.lifetime)} ppm`,
-            detail: `${signed(b.plants.per_day)} ppm a day`,
-            tone: "remove",
-          },
-          {
-            label: "Overall change",
-            value: `${signed(b.net_per_day)} ppm a day`,
-            detail: b.net_per_day < 0 ? "CO₂ falling" : b.net_per_day > 0 ? "CO₂ rising" : "steady",
-            tone: b.net_per_day <= 0 ? "remove" : "add",
-          },
-        ]
+        {
+          label: "From pollution",
+          value: `${signedPpm(b.pollution.lifetime)} ppm`,
+          detail: `${signed(b.pollution.per_day)} ppm a day`,
+          tone: "add",
+        },
+        {
+          label: "From animals",
+          value: `${signedPpm(b.animals.lifetime)} ppm`,
+          detail: `${signed(b.animals.per_day)} ppm a day`,
+          tone: "add",
+        },
+        {
+          label: "From plants",
+          value: `${signedPpm(b.plants.lifetime)} ppm`,
+          detail: `${signed(b.plants.per_day)} ppm a day`,
+          tone: "remove",
+        },
+        {
+          label: "Overall change",
+          value: `${signed(b.net_per_day)} ppm a day`,
+          detail: b.net_per_day < 0 ? "CO₂ falling" : b.net_per_day > 0 ? "CO₂ rising" : "steady",
+          tone: b.net_per_day <= 0 ? "remove" : "add",
+        },
+      ]
       : []
 
   const warnTone = snap.status !== "stable" && snap.status !== "unknown"
@@ -406,62 +409,64 @@ function ClimateSection({ snap, pageLoadedAt }: { snap: ClimateSnapshot; pageLoa
   return (
     <section data-testid="climate">
       <h2 className="section-title">Atmosphere &amp; climate</h2>
-      <p className={`hero-pill${warnTone ? " hero-pill-warn" : ""}`} data-testid="climate-pill">
-        <span className="pulse-dot" aria-hidden="true" />
-        {snap.narrative}
-      </p>
-      <p className="gap-who" data-testid="climate-freshness" title={snap.fetched_at_iso}>
-        Climate data fetched {formatFetchedAt(snap.fetched_at_iso)}. The server may reuse it for up to 60 seconds.
-        This page loaded at {pageLoadedAt.toLocaleTimeString("en-US", { timeZone: "UTC", hour: "2-digit", minute: "2-digit" })} UTC.
-      </p>
-      <p
-        className={
-          snap.pollution.observation.freshness_state === "stale"
-            ? "hero-pill hero-pill-warn"
-            : "gap-who"
-        }
-        data-testid="pollution-source-freshness"
-      >
-        {pollutionFreshness(snap)}
-      </p>
-      <div className="stats">
-        {atmosphere.map((s) => (
-          <div className="stat" key={s.label}>
-            <p className="stat-value">{s.value}</p>
-            <p className="stat-label">{s.label}</p>
-            {s.detail && <p className="stat-detail">{s.detail}</p>}
-          </div>
-        ))}
-      </div>
-      {sources.length > 0 && (
-        <>
-          <p className="intro">
-            <span>
-              Where the air's CO₂ comes from and where it goes. The big number is the total so far,
-              the small one is how much it adds or takes away each day. Pollution and animals add
-              CO₂, plants take it away. ppm means parts per million.
-            </span>
-          </p>
-          <div className="stats">
-            {sources.map((s) => (
-              <div className={`stat stat-${s.tone}`} key={s.label}>
-                <p className="stat-value">{s.value}</p>
-                <p className="stat-label">{s.label}</p>
-                {s.detail && <p className="stat-detail">{s.detail}</p>}
-              </div>
-            ))}
-          </div>
-        </>
-      )}
-      {snap.explainer.length > 0 && (
-        <ul className="explainer" data-testid="climate-explainer">
-          {snap.explainer.map((line, i) => (
-            <li key={i}>{line}</li>
+      <Card>
+        <p className={`hero-pill${warnTone ? " hero-pill-warn" : ""}`} data-testid="climate-pill">
+          <span className="pulse-dot" aria-hidden="true" />
+          {snap.narrative}
+        </p>
+        <p className="gap-who" data-testid="climate-freshness" title={snap.fetched_at_iso}>
+          Climate data fetched {formatFetchedAt(snap.fetched_at_iso)}. The server may reuse it for up to 60 seconds.
+          This page loaded at {pageLoadedAt.toLocaleTimeString("en-US", { timeZone: "UTC", hour: "2-digit", minute: "2-digit" })} UTC.
+        </p>
+        <p
+          className={
+            snap.pollution.observation.freshness_state === "stale"
+              ? "hero-pill hero-pill-warn"
+              : "gap-who"
+          }
+          data-testid="pollution-source-freshness"
+        >
+          {pollutionFreshness(snap)}
+        </p>
+        <div className="stats">
+          {atmosphere.map((s) => (
+            <Card className="stat" key={s.label}>
+              <p className="stat-value">{s.value}</p>
+              <p className="stat-label">{s.label}</p>
+              {s.detail && <p className="stat-detail">{s.detail}</p>}
+            </Card>
           ))}
-        </ul>
-      )}
-      {snap.polluters && <PollutersTable block={snap.polluters} />}
-      <ClimateCoordination snap={snap} />
+        </div>
+        {sources.length > 0 && (
+          <>
+            <p className="intro">
+              <span>
+                Where the air's CO₂ comes from and where it goes. The big number is the total so far,
+                the small one is how much it adds or takes away each day. Pollution and animals add
+                CO₂, plants take it away. ppm means parts per million.
+              </span>
+            </p>
+            <div className="stats">
+              {sources.map((s) => (
+                <Card className={`stat stat-${s.tone}`} key={s.label}>
+                  <p className="stat-value">{s.value}</p>
+                  <p className="stat-label">{s.label}</p>
+                  {s.detail && <p className="stat-detail">{s.detail}</p>}
+                </Card>
+              ))}
+            </div>
+          </>
+        )}
+        {snap.explainer.length > 0 && (
+          <Card as="ul" className="explainer" data-testid="climate-explainer">
+            {snap.explainer.map((line, i) => (
+              <li key={i}>{line}</li>
+            ))}
+          </Card>
+        )}
+        {snap.polluters && <PollutersTable block={snap.polluters} />}
+        <ClimateCoordination snap={snap} />
+      </Card>
     </section>
   )
 }
@@ -496,35 +501,37 @@ export default function MapPage() {
       {/* One heading + the live pill as the single intro line (eco-app#97). */}
       <section className="hero hero-compact">
         <h1 className="hero-title">World</h1>
-        {snap && (
-          <p className="hero-pill" data-testid="map-pill">
-            <span className="pulse-dot" aria-hidden="true" />
-            {topMatch
-              ? `Most like ${topMatch.name} · ${Math.round(snap.classifiedPercent)}% of the map identified`
-              : `${Math.round(snap.classifiedPercent)}% of the map is identified`}
-          </p>
-        )}
-        {!snap && !loading && (
-          <p className="hero-pill hero-pill-muted" data-testid="map-error">
-            world info unavailable right now
-          </p>
-        )}
-            <FreshnessNote
-          plane="climate"
-          loadedAt={climatePlane.loadedAt}
-          refreshing={climatePlane.refreshing}
-          refreshError={climatePlane.refreshError}
-          onRefresh={climatePlane.refresh}
-          observedAtISO={climate?.fetched_at_iso ?? null}
-        />
-        <FreshnessNote
-          plane="region"
-          loadedAt={region.loadedAt}
-          refreshing={region.refreshing}
-          refreshError={region.refreshError}
-          onRefresh={region.refresh}
-        />
-        </section>
+        <Card>
+          {snap && (
+            <p className="hero-pill" data-testid="map-pill">
+              <span className="pulse-dot" aria-hidden="true" />
+              {topMatch
+                ? `Most like ${topMatch.name} · ${Math.round(snap.classifiedPercent)}% of the map identified`
+                : `${Math.round(snap.classifiedPercent)}% of the map is identified`}
+            </p>
+          )}
+          {!snap && !loading && (
+            <p className="hero-pill hero-pill-muted" data-testid="map-error">
+              world info unavailable right now
+            </p>
+          )}
+          <FreshnessNote
+            plane="climate"
+            loadedAt={climatePlane.loadedAt}
+            refreshing={climatePlane.refreshing}
+            refreshError={climatePlane.refreshError}
+            onRefresh={climatePlane.refresh}
+            observedAtISO={climate?.fetched_at_iso ?? null}
+          />
+          <FreshnessNote
+            plane="region"
+            loadedAt={region.loadedAt}
+            refreshing={region.refreshing}
+            refreshError={region.refreshError}
+            onRefresh={region.refresh}
+          />
+        </Card>
+      </section>
 
       {loading && <Loading label="Reading the world map, biomes, climate, and biodiversity…" />}
 
@@ -533,65 +540,69 @@ export default function MapPage() {
           {map ? (
             <section>
               <h2 className="section-title">World map</h2>
-              <p className="intro">
-                <span>Point at a biome name below, or tab to it, to light it up on the map.</span>
-              </p>
-              <WorldMap map={map} hoveredBiome={hoveredBiome} />
+              <Card>
+                <p className="intro">
+                  <span>Point at a biome name below, or tab to it, to light it up on the map.</span>
+                </p>
+                <WorldMap map={map} hoveredBiome={hoveredBiome} />
+              </Card>
             </section>
           ) : (
             <section>
               <h2 className="section-title">World map</h2>
-              <p className="empty-note" data-testid="map-unavailable">
+              <Card as="p" className="empty-note" data-testid="map-unavailable">
                 The world map picture isn't available right now.
-              </p>
+              </Card>
             </section>
           )}
 
           {snap && (
             <section>
               <h2 className="section-title">Biomes and water</h2>
-              <p className="intro">
-                <span>
-                  How much of the map each biome and water covers. Only mountains and in-between
-                  land ({Math.round(snap.unclassifiedPercent)}%) are left unidentified.
-                </span>
-              </p>
-              <div className="eco-donut-row">
-                <Donut snap={snap} />
-                <ul className="eco-legend" data-testid="eco-legend">
-                  {snap.biomes
-                    .filter((b) => b.percent > 0)
-                    .map((b) => {
-                      const canHighlight = highlightable.has(b.name)
-                      return (
-                        <li
-                          key={b.name}
-                          className={canHighlight ? "eco-legend-hoverable" : undefined}
-                          data-testid={`biome-legend-${b.name}`}
-                          onMouseEnter={() => canHighlight && setHoveredBiome(b.name)}
-                          onMouseLeave={() => setHoveredBiome((h) => (h === b.name ? null : h))}
-                          onFocus={() => canHighlight && setHoveredBiome(b.name)}
-                          onBlur={() => setHoveredBiome((h) => (h === b.name ? null : h))}
-                          tabIndex={canHighlight ? 0 : undefined}
-                        >
-                          <span className="eco-swatch" style={{ background: b.color }} />
-                          <span className="eco-legend-label">{b.display}</span>
-                          <span className="eco-legend-pct">{Math.round(b.percent)}%</span>
-                        </li>
-                      )
-                    })}
-                  <li>
-                    <span className="eco-swatch" style={{ background: UNCLASSIFIED_COLOR }} />
-                    <span className="eco-legend-label">Mountains and in-between land</span>
-                    <span className="eco-legend-pct">{Math.round(snap.unclassifiedPercent)}%</span>
-                  </li>
-                </ul>
-              </div>
-              {highlightable.size > 0 && (
-                <p className="hint-line" data-testid="biome-hint">
-                  Hover a highlighted biome name to see where it is on the map above.
+              <Card>
+                <p className="intro">
+                  <span>
+                    How much of the map each biome and water covers. Only mountains and in-between
+                    land ({Math.round(snap.unclassifiedPercent)}%) are left unidentified.
+                  </span>
                 </p>
-              )}
+                <div className="eco-donut-row">
+                  <Donut snap={snap} />
+                  <ul className="eco-legend" data-testid="eco-legend">
+                    {snap.biomes
+                      .filter((b) => b.percent > 0)
+                      .map((b) => {
+                        const canHighlight = highlightable.has(b.name)
+                        return (
+                          <li
+                            key={b.name}
+                            className={canHighlight ? "eco-legend-hoverable" : undefined}
+                            data-testid={`biome-legend-${b.name}`}
+                            onMouseEnter={() => canHighlight && setHoveredBiome(b.name)}
+                            onMouseLeave={() => setHoveredBiome((h) => (h === b.name ? null : h))}
+                            onFocus={() => canHighlight && setHoveredBiome(b.name)}
+                            onBlur={() => setHoveredBiome((h) => (h === b.name ? null : h))}
+                            tabIndex={canHighlight ? 0 : undefined}
+                          >
+                            <span className="eco-swatch" style={{ background: b.color }} />
+                            <span className="eco-legend-label">{b.display}</span>
+                            <span className="eco-legend-pct">{Math.round(b.percent)}%</span>
+                          </li>
+                        )
+                      })}
+                    <li>
+                      <span className="eco-swatch" style={{ background: UNCLASSIFIED_COLOR }} />
+                      <span className="eco-legend-label">Mountains and in-between land</span>
+                      <span className="eco-legend-pct">{Math.round(snap.unclassifiedPercent)}%</span>
+                    </li>
+                  </ul>
+                </div>
+                {highlightable.size > 0 && (
+                  <p className="hint-line" data-testid="biome-hint">
+                    Hover a highlighted biome name to see where it is on the map above.
+                  </p>
+                )}
+              </Card>
             </section>
           )}
 
@@ -603,24 +614,26 @@ export default function MapPage() {
           {snap && (
             <section>
               <h2 className="section-title">Biodiversity status</h2>
-              <SpeciesRiskSection risk={snap.speciesRisk} />
-              <h3 className="subsection-title">Change this cycle</h3>
-              {!snap.adminAvailable ? (
-                <p className="empty-note" data-testid="eco-drift-admin">
-                  Species changes need the server's admin data. Once a site admin sets the API key,
-                  this shows which species are booming and which are crashing.
-                </p>
-              ) : snap.drift.speciesWithDrift === 0 ? (
-                <p className="empty-note" data-testid="eco-drift-minimal">
-                  Little change so far. {snap.drift.speciesSeen} species watched, and none is up or
-                  down overall yet this cycle.
-                </p>
-              ) : (
-                <div className="eco-drift" data-testid="eco-drift">
-                  <DriftColumn title="Boom" tone="add" rows={snap.drift.boom} />
-                  <DriftColumn title="Bust" tone="remove" rows={snap.drift.bust} />
-                </div>
-              )}
+              <Card>
+                <SpeciesRiskSection risk={snap.speciesRisk} />
+                <h3 className="subsection-title">Change this cycle</h3>
+                {!snap.adminAvailable ? (
+                  <Card as="p" className="empty-note" data-testid="eco-drift-admin">
+                    Species changes need the server's admin data. Once a site admin sets the API key,
+                    this shows which species are booming and which are crashing.
+                  </Card>
+                ) : snap.drift.speciesWithDrift === 0 ? (
+                  <Card as="p" className="empty-note" data-testid="eco-drift-minimal">
+                    Little change so far. {snap.drift.speciesSeen} species watched, and none is up or
+                    down overall yet this cycle.
+                  </Card>
+                ) : (
+                  <div className="eco-drift" data-testid="eco-drift">
+                    <DriftColumn title="Boom" tone="add" rows={snap.drift.boom} />
+                    <DriftColumn title="Bust" tone="remove" rows={snap.drift.bust} />
+                  </div>
+                )}
+              </Card>
             </section>
           )}
 

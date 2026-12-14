@@ -1,3 +1,4 @@
+import Card from "../components/Card"
 import { Link, Navigate, useSearchParams } from "react-router-dom"
 import FreshnessNote from "../components/FreshnessNote"
 import Layout from "../components/Layout"
@@ -30,41 +31,43 @@ export default function Recipe() {
   return (
     <Layout fetchedAtISO={index?.fetchedAtISO} planes={[recipesPlane]}>
       <section className="hero hero-compact">
-        <p className="hero-kicker">
-          <Link to="/recipes" className="linklike" data-testid="back-to-recipes">
-            ← Recipe directory
-          </Link>
-        </p>
         <h1 className="hero-title">{id && !index && !recipesPlane.error ? "Finding that recipe…" : "Recipe"}</h1>
-        {id && recipesPlane.error && (
-          <p className="hero-pill hero-pill-muted" data-testid="recipe-error">
-            Recipes can't load right now. Try again in a minute.
+        <Card>
+          <p className="hero-kicker">
+            <Link to="/recipes" className="linklike" data-testid="back-to-recipes">
+              ← Recipe directory
+            </Link>
           </p>
-        )}
-        <FreshnessNote plane="recipes" loadedAt={recipesPlane.loadedAt} />
+          {id && recipesPlane.error && (
+            <p className="hero-pill hero-pill-muted" data-testid="recipe-error">
+              Recipes can't load right now. Try again in a minute.
+            </p>
+          )}
+          <FreshnessNote plane="recipes" loadedAt={recipesPlane.loadedAt} />
+        </Card>
       </section>
 
       {!id && (
         <section>
-          <p className="empty-note" data-testid="recipe-missing">
+          <Card as="p" className="empty-note" data-testid="recipe-missing">
             No recipe picked. Choose one from the{" "}
             <Link className="linklike" to="/recipes">
               recipe directory
             </Link>
             .
-          </p>
+          </Card>
         </section>
       )}
 
       {id && index && (
         <section>
-          <p className="empty-note" data-testid="recipe-not-found">
+          <Card as="p" className="empty-note" data-testid="recipe-not-found">
             There's no recipe called “{id}”. It may have been renamed. Search the{" "}
             <Link className="linklike" to="/recipes">
               recipe directory
             </Link>{" "}
             instead.
-          </p>
+          </Card>
         </section>
       )}
     </Layout>

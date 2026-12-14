@@ -1,3 +1,4 @@
+import Card from "../components/Card"
 import { useState } from "react"
 import { Link, Navigate, useLocation, useSearchParams } from "react-router-dom"
 import CopyFactLink from "../components/CopyFactLink"
@@ -75,7 +76,7 @@ function TagPrice({ name, prices }: { name: string; prices: TagPrices }) {
 
   return (
     <div className="stats tag-summary" data-testid="tag-price-summary">
-      <div className="stat">
+      <Card className="stat">
         <p className="stat-label">A {name} usually sells for</p>
         <p className="stat-value">{usual.length ? `${formatMoney(median)} credits` : "No past price"}</p>
         <p className="stat-detail">
@@ -83,8 +84,8 @@ function TagPrice({ name, prices }: { name: string; prices: TagPrices }) {
             ? `Median of typical past cycle prices, ${formatMoney(usual[0])} to ${formatMoney(usual[usual.length - 1])}. ${usual.length} of ${members.length} items have one.`
             : `None of the ${members.length} items has sold in a past cycle.`}
         </p>
-      </div>
-      <div className="stat">
+      </Card>
+      <Card className="stat">
         <p className="stat-label">Cheapest {name} on sale now</p>
         {low ? (
           <>
@@ -101,7 +102,7 @@ function TagPrice({ name, prices }: { name: string; prices: TagPrices }) {
         ) : (
           <p className="stat-value">{prices.live ? "None right now" : "Unknown"}</p>
         )}
-      </div>
+      </Card>
     </div>
   )
 }
@@ -152,36 +153,38 @@ function Members({
   return (
     <section aria-labelledby="tag-members">
       <h2 className="section-title" id="tag-members">
-        Prices{" "}
-        <span className="section-sub">
-          (showing {shown.length}
-          {members.length > shown.length ? ` of ${members.length}` : ""})
-        </span>
+        Prices
       </h2>
-      <FreshnessNote plane="items" loadedAt={plane.loadedAt} />
-      {prices && <OnSaleTotal prices={prices} />}
-      <CopyFactLink path="/tag" params={{ id: tag }} show="price" about="typical prices" other="show=sale leads with stock." />
-      {onSale.length > 0 && (
-        <>
-          <h3 className="section-title-sm">On sale now, cheapest first</h3>
-          <ul className="tag-prices" data-testid="tag-list-on-sale">
-            {onSale.map(row)}
-          </ul>
-        </>
-      )}
-      {rest.length > 0 && (
-        <>
-          {onSale.length > 0 && <h3 className="section-title-sm">Everything else</h3>}
-          <ul className="tag-prices" data-testid="tag-list">
-            {rest.map(row)}
-          </ul>
-        </>
-      )}
-      {members.length > shown.length && (
-        <button type="button" className="button" onClick={() => setAll(true)} data-testid="tag-show-all">
-          Show all {members.length}
-        </button>
-      )}
+      <Card>
+        <p className="section-sub">
+          Showing {shown.length}
+          {members.length > shown.length ? ` of ${members.length}` : ""}
+        </p>
+        <FreshnessNote plane="items" loadedAt={plane.loadedAt} />
+        {prices && <OnSaleTotal prices={prices} />}
+        <CopyFactLink path="/tag" params={{ id: tag }} show="price" about="typical prices" other="show=sale leads with stock." />
+        {onSale.length > 0 && (
+          <>
+            <h3 className="section-title-sm">On sale now, cheapest first</h3>
+            <ul className="tag-prices" data-testid="tag-list-on-sale">
+              {onSale.map(row)}
+            </ul>
+          </>
+        )}
+        {rest.length > 0 && (
+          <>
+            {onSale.length > 0 && <h3 className="section-title-sm">Everything else</h3>}
+            <ul className="tag-prices" data-testid="tag-list">
+              {rest.map(row)}
+            </ul>
+          </>
+        )}
+        {members.length > shown.length && (
+          <button type="button" className="button" onClick={() => setAll(true)} data-testid="tag-show-all">
+            Show all {members.length}
+          </button>
+        )}
+      </Card>
     </section>
   )
 }
@@ -218,7 +221,6 @@ function TagView({ id }: { id: string }) {
   return (
     <Layout planes={[plane]}>
       <section className="hero hero-compact">
-        <p className="hero-kicker">Item tag</p>
         <h1 className="hero-title">
           {id ? (
             <>
@@ -228,38 +230,41 @@ function TagView({ id }: { id: string }) {
             <>Pick a tag</>
           )}
         </h1>
-        {size !== undefined && (
-          <p className="hero-tagline">
-            A recipe that asks for {name} takes any of these {size} items.
-          </p>
-        )}
+        <Card>
+          <p className="hero-kicker">Item tag</p>
+          {size !== undefined && (
+            <p className="hero-tagline">
+              A recipe that asks for {name} takes any of these {size} items.
+            </p>
+          )}
+        </Card>
       </section>
 
-      {!worth && !plane.data && !plane.error && <p className="empty-note">Loading the tag…</p>}
+      {!worth && !plane.data && !plane.error && <Card as="p" className="empty-note">Loading the tag…</Card>}
       {!plane.data && plane.error && (
-        <p className="empty-note" data-testid="tag-error">
+        <Card as="p" className="empty-note" data-testid="tag-error">
           {worth ? "The item list" : "Tags"} can't load right now. Try again in a minute.
-        </p>
+        </Card>
       )}
       {plane.data && !tag && (
-        <p className="empty-note" data-testid="tag-unknown">
+        <Card as="p" className="empty-note" data-testid="tag-unknown">
           No tag is called “{name}”. Search above, or browse the{" "}
           <Link className="linklike" to="/items">
             item directory
           </Link>
           .
-        </p>
+        </Card>
       )}
       {(worth || tag) && (
-        <section aria-label={`What a ${name} is worth`}>
+        <Card as="section" aria-label={`What a ${name} is worth`}>
           {worth ? (
             <TagPrice name={name} prices={worth} />
           ) : (
-            <p className="empty-note">
+            <Card as="p" className="empty-note">
               {prices.error ? "Prices can't load right now. Try again in a minute." : "Loading prices…"}
-            </p>
+            </Card>
           )}
-        </section>
+        </Card>
       )}
       {tag && <Members tag={tag.tag} members={tag.members} plane={prices} />}
     </Layout>

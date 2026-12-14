@@ -1,3 +1,4 @@
+import Card from "./Card"
 import { formatCount, formatMoney, prettifyEcoName } from "../lib/format"
 import ChartFrame from "./ChartFrame"
 import ItemPrice from "./ItemPrice"
@@ -36,7 +37,7 @@ function PriceTimeline({ history }: { history: ItemPriceHistory }) {
     ...observedMarkers.map((marker) => marker.day as number),
   ]
   if (history.daily.length === 0) {
-    return <p className="empty-note">No priced sales yet, so there is no price chart.</p>
+    return <Card as="p" className="empty-note">No priced sales yet, so there is no price chart.</Card>
   }
 
   const width = 720
@@ -68,52 +69,52 @@ function PriceTimeline({ history }: { history: ItemPriceHistory }) {
       start={`Day ${minDay}`}
       end={`Day ${maxDay}`}
     >
-    <svg
-      ref={svgRef}
-      className="price-history-chart"
-      viewBox={`0 0 ${width} ${height}`}
-      role="img"
-      aria-label={`${history.itemPretty} prices this cycle: middle price, range, amount sold, and when needed specialties were learned`}
-      data-testid="price-history-chart"
-    >
-      {history.daily.map((bucket) => (
-        <g key={`day-${bucket.day}`}>
-          <line
-            className="price-range-line"
-            x1={x(bucket.day)}
-            x2={x(bucket.day)}
-            y1={y(bucket.max)}
-            y2={y(bucket.min)}
+      <svg
+        ref={svgRef}
+        className="price-history-chart"
+        viewBox={`0 0 ${width} ${height}`}
+        role="img"
+        aria-label={`${history.itemPretty} prices this cycle: middle price, range, amount sold, and when needed specialties were learned`}
+        data-testid="price-history-chart"
+      >
+        {history.daily.map((bucket) => (
+          <g key={`day-${bucket.day}`}>
+            <line
+              className="price-range-line"
+              x1={x(bucket.day)}
+              x2={x(bucket.day)}
+              y1={y(bucket.max)}
+              y2={y(bucket.min)}
+            />
+            <rect
+              className="price-volume-bar"
+              x={x(bucket.day) - volumeWidth / 2}
+              y={volumeBottom - (bucket.volume / maxVolume) * (volumeBottom - volumeTop)}
+              width={volumeWidth}
+              height={(bucket.volume / maxVolume) * (volumeBottom - volumeTop)}
+            />
+          </g>
+        ))}
+        <polyline className="price-median-line" points={line} />
+        {history.daily.map((bucket) => (
+          <circle
+            key={`median-${bucket.day}`}
+            className="price-median-point"
+            cx={x(bucket.day)}
+            cy={y(bucket.median)}
+            r="3"
           />
-          <rect
-            className="price-volume-bar"
-            x={x(bucket.day) - volumeWidth / 2}
-            y={volumeBottom - (bucket.volume / maxVolume) * (volumeBottom - volumeTop)}
-            width={volumeWidth}
-            height={(bucket.volume / maxVolume) * (volumeBottom - volumeTop)}
-          />
-        </g>
-      ))}
-      <polyline className="price-median-line" points={line} />
-      {history.daily.map((bucket) => (
-        <circle
-          key={`median-${bucket.day}`}
-          className="price-median-point"
-          cx={x(bucket.day)}
-          cy={y(bucket.median)}
-          r="3"
-        />
-      ))}
-      {observedMarkers.map((marker, index) => (
-        <g key={marker.skill} className="specialty-marker" data-testid="specialty-marker">
-          <line x1={x(marker.day!)} x2={x(marker.day!)} y1={top - 8} y2={priceBottom} />
-          <circle cx={x(marker.day!)} cy={top - 8} r="4" />
-          <text x={x(marker.day!)} y={14 + (index % 2) * 14} textAnchor="middle">
-            {marker.skillPretty}
-          </text>
-        </g>
-      ))}
-    </svg>
+        ))}
+        {observedMarkers.map((marker, index) => (
+          <g key={marker.skill} className="specialty-marker" data-testid="specialty-marker">
+            <line x1={x(marker.day!)} x2={x(marker.day!)} y1={top - 8} y2={priceBottom} />
+            <circle cx={x(marker.day!)} cy={top - 8} r="4" />
+            <text x={x(marker.day!)} y={14 + (index % 2) * 14} textAnchor="middle">
+              {marker.skillPretty}
+            </text>
+          </g>
+        ))}
+      </svg>
     </ChartFrame>
   )
 }
@@ -121,7 +122,7 @@ function PriceTimeline({ history }: { history: ItemPriceHistory }) {
 function Distribution({ history }: { history: ItemPriceHistory }) {
   const distribution = history.distribution
   if (distribution.sampleCount === 0) {
-    return <p className="empty-note">No sale prices yet this cycle.</p>
+    return <Card as="p" className="empty-note">No sale prices yet this cycle.</Card>
   }
   const maxCount = Math.max(...distribution.histogram.map((bucket) => bucket.count), 1)
   return (
@@ -192,64 +193,66 @@ export default function PriceHistoryPanel({ history }: { history: ItemPriceHisto
   return (
     <section data-testid="price-history">
       <h2 className="section-title">
-        Price history this cycle{" "}
-        <span className="section-sub">(what it sold for, and when players could craft it)</span>
+        Price history this cycle
       </h2>
-      <p className="empty-note" data-testid="price-history-scope">
-        {history.scope.label}. Older cycles are excluded because their star and skill rules
-        may be different ({history.scope.progressionRulesVersion}).
-      </p>
-      {history.states.length > 0 && (
-        <ul className="warn-list price-history-states" data-testid="price-history-states">
-          {history.states.map((state) => (
-            <li key={state}>{STATE_TEXT[state]}</li>
-          ))}
-        </ul>
-      )}
-
-      <div className="atlas-columns price-history-columns">
-        <div>
-          <h3 className="subsection-title">How many sold at each price</h3>
-          <Distribution history={history} />
+      <Card>
+        <p className="section-sub">
+          What it sold for, and when players could craft it
+        </p>
+        <Card as="p" className="empty-note" data-testid="price-history-scope">
+          {history.scope.label}. Older cycles are excluded because their star and skill rules
+          may be different ({history.scope.progressionRulesVersion}).
+        </Card>
+        {history.states.length > 0 && (
+          <ul className="warn-list price-history-states" data-testid="price-history-states">
+            {history.states.map((state) => (
+              <li key={state}>{STATE_TEXT[state]}</li>
+            ))}
+          </ul>
+        )}
+        <div className="atlas-columns price-history-columns">
+          <div>
+            <h3 className="subsection-title">How many sold at each price</h3>
+            <Distribution history={history} />
+          </div>
+          <div>
+            <h3 className="subsection-title">Price by day, amount sold, and specialties learned</h3>
+            <PriceTimeline history={history} />
+            {history.specialtyUnlocks.length === 0 ? (
+              <Card as="p" className="empty-note" data-testid="price-unlocks-empty">
+                No needed specialties found in the known recipes.
+              </Card>
+            ) : (
+              <ul className="rank-rows" data-testid="price-unlocks">
+                {history.specialtyUnlocks.map((marker) => (
+                  <li key={marker.skill}>
+                    <div className="rank-row">
+                      <span className="rank-name">{marker.skillPretty}</span>
+                      <span className="rank-count">
+                        {marker.status === "observed"
+                          ? `first learned on day ${marker.day}`
+                          : marker.status === "unobserved"
+                            ? "nobody seen learning it this cycle"
+                            : "learning record not available"}
+                      </span>
+                    </div>
+                    <p className="section-sub">
+                      Needed for {marker.recipeVariants.map(prettifyEcoName).join(", ")}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
         </div>
-        <div>
-          <h3 className="subsection-title">Price by day, amount sold, and specialties learned</h3>
-          <PriceTimeline history={history} />
-          {history.specialtyUnlocks.length === 0 ? (
-            <p className="empty-note" data-testid="price-unlocks-empty">
-              No needed specialties found in the known recipes.
-            </p>
-          ) : (
-            <ul className="rank-rows" data-testid="price-unlocks">
-              {history.specialtyUnlocks.map((marker) => (
-                <li key={marker.skill}>
-                  <div className="rank-row">
-                    <span className="rank-name">{marker.skillPretty}</span>
-                    <span className="rank-count">
-                      {marker.status === "observed"
-                        ? `first learned on day ${marker.day}`
-                        : marker.status === "unobserved"
-                          ? "nobody seen learning it this cycle"
-                          : "learning record not available"}
-                    </span>
-                  </div>
-                  <p className="section-sub">
-                    Needed for {marker.recipeVariants.map(prettifyEcoName).join(", ")}
-                  </p>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      </div>
-
-      {history.warnings.length > 0 && (
-        <ul className="warn-list" data-testid="price-history-warnings">
-          {history.warnings.map((warning) => (
-            <li key={warning}>⚠ {warning}</li>
-          ))}
-        </ul>
-      )}
+        {history.warnings.length > 0 && (
+          <ul className="warn-list" data-testid="price-history-warnings">
+            {history.warnings.map((warning) => (
+              <li key={warning}>⚠ {warning}</li>
+            ))}
+          </ul>
+        )}
+      </Card>
     </section>
   )
 }

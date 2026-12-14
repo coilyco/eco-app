@@ -1,3 +1,4 @@
+import Card from "./Card"
 import { Link } from "react-router-dom"
 import ItemLink from "./ItemLink"
 import { formatCount, formatDuration, formatMoney, prettifyEcoName } from "../lib/format"
@@ -71,10 +72,10 @@ export default function RecipeRoiBlock({ roi }: { roi: RecipeRoi }) {
         Return {ROI_BASIS} <VerdictTag roi={roi} />
       </h4>
       {roi.verdict === "unknown" ? (
-        <p className="empty-note" data-testid="roi-unknown">
+        <Card as="p" className="empty-note" data-testid="roi-unknown">
           Unknown: no past trades price {roi.unpriced.length === 1 ? "this line" : "these lines"}, so there is no
           number. Missing: {roi.unpriced.join(", ")}.
-        </p>
+        </Card>
       ) : (
         <p className="roi-summary" data-testid="roi-summary">
           Sells for {formatMoney(roi.outputValue ?? 0)}, inputs cost {formatMoney(roi.inputCost ?? 0)}, net{" "}
@@ -116,34 +117,24 @@ export default function RecipeRoiBlock({ roi }: { roi: RecipeRoi }) {
 export function RoiCompare({ rows }: { rows: RecipeRoi[] }) {
   const sorted = [...rows].sort((a, b) => (b.net ?? -Infinity) - (a.net ?? -Infinity))
   return (
-    <table tabIndex={0} className="ledger-table" data-testid="roi-compare">
-      <caption className="section-sub">Each way to make it, {ROI_BASIS}</caption>
-      <thead>
-        <tr>
-          <th>Recipe</th>
-          <th>Source</th>
-          <th className="num">Net per craft</th>
-          <th>Verdict</th>
-        </tr>
-      </thead>
-      <tbody>
+    <div data-testid="roi-compare">
+      <Card as="p" className="section-sub roi-compare-basis">
+        Net credits per craft, {ROI_BASIS}
+      </Card>
+      <ul className="roi-options">
         {sorted.map((r) => (
-          <tr key={r.recipe} data-testid="roi-compare-row">
-            <td>
-              <a className="linklike" href={`#${recipeAnchor(r.recipe)}`}>
-                {r.displayName}
-              </a>
-            </td>
-            <td>{r.mod}</td>
-            <td className="num">
+          <Card as="li" key={r.recipe} className="roi-option" data-testid="roi-compare-row">
+            <a className="linklike" href={`#${recipeAnchor(r.recipe)}`}>
+              {r.displayName}
+            </a>
+            <span className="section-sub">{r.mod}</span>
+            <span className="roi-option-net">
               <RoiNet roi={r} />
-            </td>
-            <td>
-              <VerdictTag roi={r} />
-            </td>
-          </tr>
+            </span>
+            <VerdictTag roi={r} />
+          </Card>
         ))}
-      </tbody>
-    </table>
+      </ul>
+    </div>
   )
 }

@@ -1,3 +1,4 @@
+import Card from "./Card"
 import { useMemo, useState } from "react"
 import type { PollutersBlock } from "../lib/climateApi"
 import { formatCount, formatDecimal } from "../lib/format"
@@ -35,21 +36,21 @@ export default function PollutersTable({ block }: { block: PollutersBlock }) {
 
   if (!block.available) {
     return (
-      <section data-testid="polluters">
+      <Card as="section" data-testid="polluters">
         <h3 className="section-title">Polluting devices</h3>
         <p className="gap-who" data-testid="polluters-unavailable">
           The list of polluting devices is not available right now. This server is not reporting it yet.
         </p>
-      </section>
+      </Card>
     )
   }
 
   if (block.devices.length === 0) {
     return (
-      <section data-testid="polluters">
+      <Card as="section" data-testid="polluters">
         <h3 className="section-title">Polluting devices</h3>
         <p className="gap-who" data-testid="polluters-empty">No polluting devices are built in the world right now.</p>
-      </section>
+      </Card>
     )
   }
 
@@ -64,7 +65,7 @@ export default function PollutersTable({ block }: { block: PollutersBlock }) {
   }
 
   return (
-    <section data-testid="polluters">
+    <Card as="section" data-testid="polluters">
       <h3 className="section-title">Polluting devices</h3>
       <p className="intro">
         <span>
@@ -151,6 +152,6 @@ export default function PollutersTable({ block }: { block: PollutersBlock }) {
           out of the totals.
         </p>
       )}
-    </section>
+    </Card>
   )
 }

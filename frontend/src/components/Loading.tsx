@@ -1,3 +1,5 @@
+import Card from "./Card"
+
 // Shared loading-state indicator for the heavier pages (the map and social
 // surfaces, and the /replay and /social gate below them, all use this). A
 // spinning leaf ring plus a label, wired for assistive tech via role=status.
@@ -10,9 +12,9 @@ interface LoadingProps {
 
 export default function Loading({ label = "Loading…", testid = "loading" }: LoadingProps) {
   return (
-    <p className="loading" role="status" aria-live="polite" data-testid={testid}>
+    <Card as="p" className="loading" role="status" aria-live="polite" data-testid={testid}>
       <span className="loading-spinner" aria-hidden="true" />
       {label}
-    </p>
+    </Card>
   )
 }

@@ -1,3 +1,4 @@
+import Card from "./Card"
 import type { EcoStatus } from "../lib/api"
 import { formatCount } from "../lib/format"
 
@@ -43,7 +44,7 @@ export default function StatGrid({ status }: { status: EcoStatus }) {
 
   return (
     <section aria-label="world totals">
-      <div className="k-facts info-facts" data-testid="world-facts">
+      <Card className="k-facts info-facts" data-testid="world-facts">
         {stats.map((s) => (
           <div className="k-fact" key={s.label}>
             <span className="k-fact__label">{s.label}</span>
@@ -51,7 +52,7 @@ export default function StatGrid({ status }: { status: EcoStatus }) {
             {s.detail && <span className="info-fact-detail">{s.detail}</span>}
           </div>
         ))}
-      </div>
+      </Card>
     </section>
   )
 }

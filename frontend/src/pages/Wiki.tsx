@@ -1,3 +1,4 @@
+import Card from "../components/Card"
 import Layout from "../components/Layout"
 
 interface WikiTopic {
@@ -31,20 +32,22 @@ export default function Wiki() {
         <h1 className="hero-title">
           Official Eco Wiki <span className="accent">shortcuts</span>
         </h1>
-        <p className="hero-tagline">
-          Links to the official Eco wiki (English), for the parts of the game players use
-          most.
-        </p>
-        <p className="hero-note">
-          Checked 2026-08-01. Each link opens the wiki on Strange Loop Games' site. The wiki
-          has the final word and may change after this list was made.
-        </p>
+        <Card>
+          <p className="hero-tagline">
+            Links to the official Eco wiki (English), for the parts of the game players use
+            most.
+          </p>
+          <p className="hero-note">
+            Checked 2026-08-01. Each link opens the wiki on Strange Loop Games' site. The wiki
+            has the final word and may change after this list was made.
+          </p>
+        </Card>
       </section>
 
       <section aria-label="Eco Wiki topics">
         <ul className="k-card-grid" data-testid="wiki-topics">
           {WIKI_TOPICS.map((topic) => (
-            <li className="k-card" key={topic.page}>
+            <Card as="li" className="k-card" key={topic.page}>
               <h2 className="k-card__name">{topic.title}</h2>
               <p className="k-card__claim">{topic.summary}</p>
               <a
@@ -55,7 +58,7 @@ export default function Wiki() {
               >
                 Open wiki page ↗
               </a>
-            </li>
+            </Card>
           ))}
         </ul>
       </section>

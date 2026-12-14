@@ -1,3 +1,4 @@
+import Card from "../components/Card"
 import { useMemo } from "react"
 import { Link } from "react-router-dom"
 import ItemLink from "../components/ItemLink"
@@ -56,26 +57,33 @@ export default function UsesFood() {
   return (
     <Layout fetchedAtISO={report?.fetchedAtISO} planes={[foodPlane]}>
       <section className="hero hero-compact">
-        <p className="hero-kicker"><Link to="/uses" className="linklike">← Use cases</Link></p>
         <h1 className="hero-title">Food <span className="accent">to restock or watch</span></h1>
-        <p className="hero-tagline">
-          Only food from cooking, baking, and chef recipes. Items we can't confirm as food are left out.
-        </p>
-        <FreshnessNote
-          plane="food"
-          loadedAt={foodPlane.loadedAt}
-          refreshing={foodPlane.refreshing}
-          refreshError={foodPlane.refreshError}
-          onRefresh={foodPlane.refresh}
-        />
+        <Card>
+          <p className="hero-kicker"><Link to="/uses" className="linklike">← Use cases</Link></p>
+          <p className="hero-tagline">
+            Only food from cooking, baking, and chef recipes. Items we can't confirm as food are left out.
+          </p>
+          <FreshnessNote
+            plane="food"
+            loadedAt={foodPlane.loadedAt}
+            refreshing={foodPlane.refreshing}
+            refreshError={foodPlane.refreshError}
+            onRefresh={foodPlane.refresh}
+          />
+        </Card>
       </section>
-      {!loaded && <p className="empty-note">Loading food in shops and what people have made…</p>}
-      {loaded && !report && <p className="empty-note" data-testid="food-unavailable">Food data is not available right now.</p>}
-      {report && rows.length === 0 && <p className="empty-note" data-testid="food-empty">None of the known foods have been listed in shops or sold yet.</p>}
+      {!loaded && <Card as="p" className="empty-note">Loading food in shops and what people have made…</Card>}
+      {loaded && !report && <Card as="p" className="empty-note" data-testid="food-unavailable">Food data is not available right now.</Card>}
+      {report && rows.length === 0 && <Card as="p" className="empty-note" data-testid="food-empty">None of the known foods have been listed in shops or sold yet.</Card>}
       {rows.length > 0 && (
         <section data-testid="food-list">
-          <h2 className="section-title">Food to check <span className="section-sub">({formatCount(rows.length)} foods)</span></h2>
-          <ul className="gap-list">{rows.map((row) => <FoodRow key={row.item} row={row} />)}</ul>
+          <h2 className="section-title">Food to check </h2>
+          <Card>
+            <p className="section-sub">
+              {formatCount(rows.length)} foods
+            </p>
+            <ul className="gap-list">{rows.map((row) => <FoodRow key={row.item} row={row} />)}</ul>
+          </Card>
         </section>
       )}
       {report?.warnings.length ? <ul className="warn-list">{report.warnings.map((warning) => <li key={warning}>⚠ {warning}</li>)}</ul> : null}

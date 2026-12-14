@@ -1,3 +1,4 @@
+import Card from "../components/Card"
 import { Link } from "react-router-dom"
 import Layout from "../components/Layout"
 import StatGrid from "../components/StatGrid"
@@ -148,18 +149,20 @@ export default function Home() {
     <Layout>
       <section className="k-hero--split home-hero" aria-labelledby="home-title">
         <div className="k-stack k-stack--4">
-          <p className="k-eyebrow">
-            {cycle !== null ? `Cycle ${cycle}` : "Eco server"}
-            {version ? ` // Eco ${version}` : ""}
-          </p>
           <h1 id="home-title" className="k-display">
             {brief.join.serverName}
           </h1>
-          <LivePill status={status} error={error} unreachable={unreachable} />
-          <MeteorLine state={meteorState(status)} hasStatus={status !== null} />
+          <Card className="k-stack k-stack--3">
+            <p className="k-eyebrow">
+              {cycle !== null ? `Cycle ${cycle}` : "Eco server"}
+              {version ? ` // Eco ${version}` : ""}
+            </p>
+            <LivePill status={status} error={error} unreachable={unreachable} />
+            <MeteorLine state={meteorState(status)} hasStatus={status !== null} />
+          </Card>
         </div>
 
-        <section className="k-panel k-stack k-stack--4" aria-labelledby="home-join">
+        <Card as="section" className="k-panel k-stack k-stack--4" aria-labelledby="home-join">
           <h2 id="home-join" className="k-h3">
             Join the server
           </h2>
@@ -174,7 +177,7 @@ export default function Home() {
               Eco on Steam
             </a>
           </p>
-        </section>
+        </Card>
       </section>
 
       {/* Only with live status: six Unknown tiles read as a broken page, and the
@@ -182,7 +185,7 @@ export default function Home() {
           omits still shows as Unknown. */}
       {status && (
         <section aria-label="world at a glance">
-          <div className="k-facts" data-testid="home-facts">
+          <Card className="k-facts" data-testid="home-facts">
             <Fact label="Cycle" value={cycle !== null ? String(cycle) : null} />
             <Fact label="World size" value={parseWorldSize(status?.server.description)} />
             <Fact label="Meteor timer" value={meteorDays !== null ? `${meteorDays} days` : null} />
@@ -192,7 +195,7 @@ export default function Home() {
             />
             <Fact label="Game speed" value={humanizeEnum(status?.cycle.gameSpeed)} />
             <Fact label="Eco version" value={version} />
-          </div>
+          </Card>
           {/* The live world totals that lived on /info until it folded in here
               (eco-app#8385). */}
           <StatGrid status={status} />
@@ -208,13 +211,15 @@ export default function Home() {
           <h2 id="home-explore" className="k-h2 home-h2">
             Explore the live world
           </h2>
-          <p className="home-sub">
-            Tools for playing Eco on this server. See what the world needs, where to trade, who
-            can craft it, how laws and elections changed, and what happened while you were away.
-          </p>
+          <Card>
+            <p className="home-sub">
+              Tools for playing Eco on this server. See what the world needs, where to trade, who
+              can craft it, how laws and elections changed, and what happened while you were away.
+            </p>
+          </Card>
         </div>
         <section className="k-card-grid k-card-grid--condensed dir-cards" aria-label="site directory">
-          <Link className="k-card dir-card" to="/jobs" data-testid="dir-jobs">
+          <Card as={Link} className="k-card dir-card" to="/jobs" data-testid="dir-jobs">
             <h3 className="k-card__name">Jobs</h3>
             <p>Who can make what: professions, specialties, and every player's skills.</p>
             {status && (
@@ -222,19 +227,19 @@ export default function Home() {
                 <span className="mini-pill">{formatCount(status.players.total)} settlers</span>
               </p>
             )}
-          </Link>
+          </Card>
 
-          <Link className="k-card dir-card" to="/wiki" data-testid="dir-wiki">
+          <Card as={Link} className="k-card dir-card" to="/wiki" data-testid="dir-wiki">
             <h3 className="k-card__name">Eco Wiki</h3>
             <p>Official Eco wiki guides for getting started, skills, the economy, government, and modding.</p>
-          </Link>
+          </Card>
 
           {/* Trade + the trades ledger are one surface now (eco-app#90). The
               badge strip fixes the old empty bubbles: markets falls back to a
               graceful 0 (the market plane is empty on servers that trade but have
               no priced markets), while volume and the trade count come from the
               ledger's own totalCurrencyVolume / totalTrades. */}
-          <Link className="k-card dir-card" to="/trade" data-testid="dir-trade">
+          <Card as={Link} className="k-card dir-card" to="/trade" data-testid="dir-trade">
             <h3 className="k-card__name">Trade &amp; logistics</h3>
             <p>
               Biggest price changes, price history, every trade, shops, and what to buy, sell, and
@@ -254,9 +259,9 @@ export default function Home() {
                 )}
               </p>
             )}
-          </Link>
+          </Card>
 
-          <Link className="k-card dir-card" to="/crafting" data-testid="dir-crafting">
+          <Card as={Link} className="k-card dir-card" to="/crafting" data-testid="dir-crafting">
             <h3 className="k-card__name">Crafting atlas</h3>
             <p>What the world is making: the most-crafted items and stations.</p>
             {craftingPulse && (
@@ -267,30 +272,30 @@ export default function Home() {
                 )}
               </p>
             )}
-          </Link>
+          </Card>
 
-          <Link className="k-card dir-card" to="/items" data-testid="dir-items">
+          <Card as={Link} className="k-card dir-card" to="/items" data-testid="dir-items">
             <h3 className="k-card__name">Item directory</h3>
             <p>Every item ever bought, sold, or crafted. Click one to see its full history.</p>
-          </Link>
+          </Card>
 
           {/* The recipe browse surface (eco-app#101): the bill-of-materials for
               every craftable, deep-linkable by product, profession, station, or
               ingredient. /recipe details are URL-only, reached from here. */}
-          <Link className="k-card dir-card" to="/recipes" data-testid="dir-recipes">
+          <Card as={Link} className="k-card dir-card" to="/recipes" data-testid="dir-recipes">
             <h3 className="k-card__name">Recipes</h3>
             <p>How everything is made: ingredients, station, profession, labor, and craft time.</p>
-          </Link>
+          </Card>
 
           {/* The /uses hub is the ONLY homepage card the whole use-case family
               gets (eco-app#99): the demand-side pages (what's in demand, buy/sell,
               arbitrage, shop-check) are URL-only, reached from the hub. */}
-          <Link className="k-card dir-card" to="/uses" data-testid="dir-uses">
+          <Card as={Link} className="k-card dir-card" to="/uses" data-testid="dir-uses">
             <h3 className="k-card__name">Use cases</h3>
             <p>Quick answers: what people want to buy, where to buy or sell, buying low and selling high, and pricing your shop.</p>
-          </Link>
+          </Card>
 
-          <Link className="k-card dir-card" to="/civics" data-testid="dir-civics">
+          <Card as={Link} className="k-card dir-card" to="/civics" data-testid="dir-civics">
             <h3 className="k-card__name">Civics &amp; governance</h3>
             <p>Elections, how many people vote, who lives here, and new settlements over time.</p>
             {civicsPulse && (
@@ -301,11 +306,11 @@ export default function Home() {
                 )}
               </p>
             )}
-          </Link>
+          </Card>
 
           {/* Climate folded into the World card (eco-app#90). The focused page
               keeps the map, biomes, ecoregions, biodiversity, and atmosphere. */}
-          <Link className="k-card dir-card" to="/map" data-testid="dir-map">
+          <Card as={Link} className="k-card dir-card" to="/map" data-testid="dir-map">
             <h3 className="k-card__name">World</h3>
             <p>
               The live map, biomes and water, the real-world places most like this world, which
@@ -328,9 +333,9 @@ export default function Home() {
                 )}
               </p>
             )}
-          </Link>
+          </Card>
 
-          <a
+          <Card as="a"
             className="k-card dir-card"
             href={ECO_GNOME_URL}
             target="_blank"
@@ -342,7 +347,7 @@ export default function Home() {
               Price your crafts with Eco Gnome, a free open-source tool that works out the best
               buy and sell prices from your professions and recipes. Opens on its own site.
             </p>
-          </a>
+          </Card>
         </section>
       </section>
     </Layout>

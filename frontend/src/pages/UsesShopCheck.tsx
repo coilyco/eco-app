@@ -1,3 +1,4 @@
+import Card from "../components/Card"
 import { useMemo, useState } from "react"
 import { Link, useSearchParams } from "react-router-dom"
 import CopyFactLink from "../components/CopyFactLink"
@@ -87,10 +88,10 @@ export default function UsesShopCheck() {
     () =>
       (needle
         ? options.filter(
-            (s) =>
-              stripEcoMarkup(s.label).toLowerCase().includes(needle) ||
-              stripEcoMarkup(s.owner).toLowerCase().includes(needle),
-          )
+          (s) =>
+            stripEcoMarkup(s.label).toLowerCase().includes(needle) ||
+            stripEcoMarkup(s.owner).toLowerCase().includes(needle),
+        )
         : options
       ).slice(0, PICK_ROWS),
     [options, needle],
@@ -138,11 +139,6 @@ export default function UsesShopCheck() {
   return (
     <Layout fetchedAtISO={stores?.fetchedAtISO ?? market?.fetchedAtISO} planes={[shopPlane]}>
       <section className="hero hero-compact">
-        <p className="hero-kicker">
-          <Link to="/uses" className="linklike" data-testid="back-to-uses">
-            ← Use cases
-          </Link>
-        </p>
         <h1 className="hero-title">
           {store ? (
             <>
@@ -154,47 +150,54 @@ export default function UsesShopCheck() {
             </>
           )}
         </h1>
-        {store && (
-          <p className="hero-pill" data-testid="shop-pill">
-            <span className="pulse-dot" aria-hidden="true" />
-            {formatCount(rows.length)} item{rows.length === 1 ? "" : "s"}, {formatCount(flagged)}{" "}
-            priced far from the market
+        <Card>
+          <p className="hero-kicker">
+            <Link to="/uses" className="linklike" data-testid="back-to-uses">
+              ← Use cases
+            </Link>
           </p>
-        )}
-        {loaded && !stores && (
-          <p className="hero-pill hero-pill-muted" data-testid="shop-error">
-            store list isn't available right now (check back once the game server sends store data)
-          </p>
-        )}
-        <FreshnessNote
-          plane="shopCheck"
-          loadedAt={shopPlane.loadedAt}
-          refreshing={shopPlane.refreshing}
-          refreshError={shopPlane.refreshError}
-          onRefresh={shopPlane.refresh}
-        />
-        {store && (
-          <CopyFactLink path="/uses/shop-check" params={{ store: storeKey }} about="how this store compares with the market" />
-        )}
+          {store && (
+            <p className="hero-pill" data-testid="shop-pill">
+              <span className="pulse-dot" aria-hidden="true" />
+              {formatCount(rows.length)} item{rows.length === 1 ? "" : "s"}, {formatCount(flagged)}{" "}
+              priced far from the market
+            </p>
+          )}
+          {loaded && !stores && (
+            <p className="hero-pill hero-pill-muted" data-testid="shop-error">
+              store list isn't available right now (check back once the game server sends store data)
+            </p>
+          )}
+          <FreshnessNote
+            plane="shopCheck"
+            loadedAt={shopPlane.loadedAt}
+            refreshing={shopPlane.refreshing}
+            refreshError={shopPlane.refreshError}
+            onRefresh={shopPlane.refresh}
+          />
+          {store && (
+            <CopyFactLink path="/uses/shop-check" params={{ store: storeKey }} about="how this store compares with the market" />
+          )}
+        </Card>
       </section>
 
       {!loaded && (
-        <p className="empty-note" data-testid="shop-loading">
+        <Card as="p" className="empty-note" data-testid="shop-loading">
           Loading shops…
-        </p>
+        </Card>
       )}
 
       {store && !market && (
         <section>
-          <p className="empty-note" data-testid="shop-no-market">
+          <Card as="p" className="empty-note" data-testid="shop-no-market">
             Market prices aren't available right now, so this shows <EcoRichText text={store.label} />'s own prices
             with nothing to compare them to. Check back once market prices come in.
-          </p>
+          </Card>
         </section>
       )}
 
       {stores && (
-        <section>
+        <Card as="section">
           <div className="filter-row">
             <input
               className="filter-input"
@@ -214,7 +217,7 @@ export default function UsesShopCheck() {
             <ul className="rank-rows" data-testid="shop-picker">
               {visibleOptions.length === 0 ? (
                 <li>
-                  <p className="empty-note">No stores found yet.</p>
+                  <Card as="p" className="empty-note">No stores found yet.</Card>
                 </li>
               ) : (
                 visibleOptions.map((s) => (
@@ -235,68 +238,70 @@ export default function UsesShopCheck() {
               )}
             </ul>
           )}
-        </section>
+        </Card>
       )}
 
       {store && (
         <section data-testid="shop-check">
           <h2 className="section-title">
-            <EcoRichText text={store.label} /> vs market{" "}
-            <span className="section-sub">
-              (marked when more than {NOTABLE_PCT}% above or below the middle price)
-            </span>
+            <EcoRichText text={store.label} /> vs market
           </h2>
-          {rows.length === 0 ? (
-            <p className="empty-note" data-testid="shop-empty">
-              No prices for this store's items yet.
+          <Card>
+            <p className="section-sub">
+              Marked when more than {NOTABLE_PCT}% above or below the middle price
             </p>
-          ) : (
-            <table tabIndex={0} className="ledger-table" data-testid="shop-table">
-              <thead>
-                <tr>
-                  <th>Item</th>
-                  <th className="num">Your price</th>
-                  <th className="num">Middle price</th>
-                  <th className="num">Above or below market</th>
-                  <th>Price check</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((r) => {
-                  const v = VERDICT[r.verdict]
-                  return (
-                    <tr key={r.item} data-testid="shop-row">
-                      <td>
-                        <ItemLink className="linklike" item={r.item}>
-                          {r.pretty}
-                        </ItemLink>
-                      </td>
-                      <td className="num">
-                        <ItemPrice price={r.avgUnitPrice} norm={r.avgNorm} />
-                      </td>
-                      <td className="num">
-                        <ItemPrice price={r.median} norm={r.medianNorm} currency={r.currency} />
-                      </td>
-                      <td className="num">
-                        {r.deltaPct != null
-                          ? `${r.deltaPct > 0 ? "+" : ""}${Math.round(r.deltaPct)}%`
-                          : "—"}
-                      </td>
-                      <td>
-                        <span
-                          className="verdict-tag"
-                          style={{ color: v.color }}
-                          data-testid="shop-verdict"
-                        >
-                          <span aria-hidden="true">{v.glyph}</span> {v.label}
-                        </span>
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          )}
+            {rows.length === 0 ? (
+              <Card as="p" className="empty-note" data-testid="shop-empty">
+                No prices for this store's items yet.
+              </Card>
+            ) : (
+              <table tabIndex={0} className="ledger-table" data-testid="shop-table">
+                <thead>
+                  <tr>
+                    <th>Item</th>
+                    <th className="num">Your price</th>
+                    <th className="num">Middle price</th>
+                    <th className="num">Above or below market</th>
+                    <th>Price check</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((r) => {
+                    const v = VERDICT[r.verdict]
+                    return (
+                      <tr key={r.item} data-testid="shop-row">
+                        <td>
+                          <ItemLink className="linklike" item={r.item}>
+                            {r.pretty}
+                          </ItemLink>
+                        </td>
+                        <td className="num">
+                          <ItemPrice price={r.avgUnitPrice} norm={r.avgNorm} />
+                        </td>
+                        <td className="num">
+                          <ItemPrice price={r.median} norm={r.medianNorm} currency={r.currency} />
+                        </td>
+                        <td className="num">
+                          {r.deltaPct != null
+                            ? `${r.deltaPct > 0 ? "+" : ""}${Math.round(r.deltaPct)}%`
+                            : "—"}
+                        </td>
+                        <td>
+                          <span
+                            className="verdict-tag"
+                            style={{ color: v.color }}
+                            data-testid="shop-verdict"
+                          >
+                            <span aria-hidden="true">{v.glyph}</span> {v.label}
+                          </span>
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            )}
+          </Card>
         </section>
       )}
     </Layout>

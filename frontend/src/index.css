@@ -42,6 +42,81 @@ h2 {
   font-family: var(--k-font-display);
 }
 
+/* The one raised surface, --card, worn by components/Card (COI-4785). Only a
+   big short heading sits on the plain background. No display here, so a
+   layout class on the same element still wins. docs/frontend/cards.md. */
+.surface-card {
+  min-width: 0;
+  padding: var(--k-s-4);
+  border: 1px solid var(--card-border);
+  border-radius: var(--k-r-2);
+  background: var(--card);
+  --k-content: var(--k-ground);
+}
+
+/* A card whose every child chose to render nothing is not a blank box. */
+.surface-card:empty {
+  display: none;
+}
+
+.surface-card > :first-child {
+  margin-top: 0;
+}
+
+.surface-card > :last-child {
+  margin-bottom: 0;
+}
+
+.hero-title + .surface-card,
+.k-display + .surface-card {
+  margin-top: var(--k-s-4);
+}
+
+/* A note that stands on its own is raised like any card. */
+.surface-card.empty-note {
+  background: var(--card);
+}
+
+/* A card inside a card (a loading line, a tile grid) reads as an inset. */
+.surface-card .surface-card {
+  background: var(--k-content);
+}
+
+.surface-card.k-facts {
+  padding: 0;
+}
+
+/* The ways to make one thing, side by side, the net first to the eye. */
+.roi-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+  gap: var(--k-s-3);
+  margin: var(--k-s-3) 0 var(--k-s-4);
+  padding: 0;
+  list-style: none;
+}
+
+.roi-option {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--k-s-1);
+}
+
+.roi-option-net {
+  font-size: var(--k-t-h2);
+  font-weight: 700;
+}
+
+/* What follows a card inside one section keeps its distance. */
+.content section > .surface-card + * {
+  margin-top: var(--k-s-3);
+}
+
+.search-card {
+  padding: var(--k-s-3);
+}
+
 /* Global link baseline. Without this, unstyled links fall back to the browser
    default blue and — worse against the forest-dark background — turn an
    unreadable purple once visited. Pin both states to the leaf accent; every
@@ -111,10 +186,6 @@ a.k-card:visited {
 
 /* --- Hero ----------------------------------------------------------- */
 
-.hero {
-  max-width: 760px;
-}
-
 .hero-kicker {
   margin: 0 0 var(--k-s-3);
   font-size: var(--k-t-body);
@@ -145,6 +216,8 @@ a.k-card:visited {
 }
 
 .hero-pill {
+  max-width: 100%;
+  flex-wrap: wrap;
   display: inline-flex;
   align-items: center;
   gap: var(--k-s-2);
@@ -217,6 +290,7 @@ a.k-card:visited {
 /* --- Page password gate (/replay, /social) ------------------------------ */
 
 .gate {
+  width: 100%;
   max-width: 26rem;
   margin: var(--k-s-7) auto;
   padding: var(--k-s-6);
@@ -1477,7 +1551,7 @@ a.k-card:visited {
 
 @media (max-width: 640px) {
   .eco-drift {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

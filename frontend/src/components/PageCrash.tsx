@@ -1,3 +1,4 @@
+import Card from "./Card"
 import { useEffect, useRef } from "react"
 
 // What a player sees when a page throws while rendering. Without it the root
@@ -13,22 +14,24 @@ export default function PageCrash() {
     <div className="page k-page">
       <main className="content">
         <section className="hero hero-compact" role="alert" data-testid="page-crash">
-          <p className="hero-kicker">Eco via Sirens</p>
           <h1 className="hero-title" tabIndex={-1} ref={heading}>
             This page <span className="accent">broke</span>
           </h1>
-          <p className="hero-tagline">
-            Something went wrong while drawing it, and nothing you did caused it. Reload to try again, or
-            go back to the home page.
-          </p>
-          <p>
-            <button className="button button-primary" type="button" onClick={() => window.location.reload()}>
-              Reload this page
-            </button>{" "}
-            <a className="button" href="/">
-              Home
-            </a>
-          </p>
+          <Card>
+            <p className="hero-kicker">Eco via Sirens</p>
+            <p className="hero-tagline">
+              Something went wrong while drawing it, and nothing you did caused it. Reload to try again, or
+              go back to the home page.
+            </p>
+            <p>
+              <button className="button button-primary" type="button" onClick={() => window.location.reload()}>
+                Reload this page
+              </button>{" "}
+              <a className="button" href="/">
+                Home
+              </a>
+            </p>
+          </Card>
         </section>
       </main>
     </div>

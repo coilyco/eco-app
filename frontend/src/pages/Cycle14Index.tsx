@@ -1,3 +1,4 @@
+import Card from "../components/Card"
 import { Link } from "react-router-dom"
 import Layout from "../components/Layout"
 import manifest from "../../../data/spa_routes.json"
@@ -29,26 +30,28 @@ export default function Cycle14Index({ specs = splatSpecs() }: { specs?: SplatSp
     <Layout>
       <section className="k-stack k-stack--4">
         <h1 className="k-display">Cycle 14 in 3D</h1>
-        <p className="castle-sub">Places on the server captured as 3D scenes. Open one and look around.</p>
-        <p className="k-hint">
-          Building in cycle 16? <Link to="/build-for-splats">Build for a splat</Link>
-        </p>
+        <Card>
+          <p className="castle-sub">Places on the server captured as 3D scenes. Open one and look around.</p>
+          <Card as="p" className="k-hint">
+            Building in cycle 16? <Link to="/build-for-splats">Build for a splat</Link>
+          </Card>
+        </Card>
       </section>
 
       {specs.length === 0 ? (
-        <p className="k-hint" data-testid="cycle-14-empty">
+        <Card as="p" className="k-hint" data-testid="cycle-14-empty">
           No 3D scenes are published yet.
-        </p>
+        </Card>
       ) : (
         <section className="k-card-grid k-card-grid--condensed dir-cards" aria-label="3D scenes">
           {specs.map((s) => {
             const still = stillFor(s)
             return (
-              <Link className="k-card dir-card cycle-card" to={s.path} key={s.path} data-testid={`cycle-14-${s.path.slice(PREFIX.length)}`}>
+              <Card as={Link} className="k-card dir-card cycle-card" to={s.path} key={s.path} data-testid={`cycle-14-${s.path.slice(PREFIX.length)}`}>
                 {still ? <img className="cycle-card__still" src={still} width={1200} height={630} alt="" loading="lazy" /> : null}
                 <h2>{s.title} →</h2>
                 <p>{s.description}</p>
-              </Link>
+              </Card>
             )
           })}
         </section>

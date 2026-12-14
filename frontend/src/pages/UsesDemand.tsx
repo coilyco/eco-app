@@ -1,3 +1,4 @@
+import Card from "../components/Card"
 import { useMemo } from "react"
 import { Link } from "react-router-dom"
 import EcoRichText from "../components/EcoRichText"
@@ -91,64 +92,71 @@ export default function UsesDemand() {
   return (
     <Layout fetchedAtISO={logistics?.fetchedAtISO} planes={[logisticsPlane]}>
       <section className="hero hero-compact">
-        <p className="hero-kicker">
-          <Link to="/uses" className="linklike" data-testid="back-to-uses">
-            ← Use cases
-          </Link>
-        </p>
         <h1 className="hero-title">
           What's <span className="accent">in demand</span> right now
         </h1>
-        {gaps.length > 0 && (
-          <p className="hero-pill" data-testid="demand-pill">
-            <span className="pulse-dot" aria-hidden="true" />
-            {formatCount(gaps.length)} item{gaps.length === 1 ? "" : "s"} wanted but not for sale
+        <Card>
+          <p className="hero-kicker">
+            <Link to="/uses" className="linklike" data-testid="back-to-uses">
+              ← Use cases
+            </Link>
           </p>
-        )}
-        {loaded && gaps.length === 0 && (
-          <p className="hero-pill hero-pill-muted" data-testid="demand-empty">
-            nothing wanted but not for sale right now (every buy order is being met, or store
-            shelves haven't come in yet)
-          </p>
-        )}
-        <FreshnessNote
-          plane="logistics"
-          loadedAt={logisticsPlane.loadedAt}
-          refreshing={logisticsPlane.refreshing}
-          refreshError={logisticsPlane.refreshError}
-          onRefresh={logisticsPlane.refresh}
-        />
+          {gaps.length > 0 && (
+            <p className="hero-pill" data-testid="demand-pill">
+              <span className="pulse-dot" aria-hidden="true" />
+              {formatCount(gaps.length)} item{gaps.length === 1 ? "" : "s"} wanted but not for sale
+            </p>
+          )}
+          {loaded && gaps.length === 0 && (
+            <p className="hero-pill hero-pill-muted" data-testid="demand-empty">
+              nothing wanted but not for sale right now (every buy order is being met, or store
+              shelves haven't come in yet)
+            </p>
+          )}
+          <FreshnessNote
+            plane="logistics"
+            loadedAt={logisticsPlane.loadedAt}
+            refreshing={logisticsPlane.refreshing}
+            refreshError={logisticsPlane.refreshError}
+            onRefresh={logisticsPlane.refresh}
+          />
+        </Card>
       </section>
 
       {!loaded && (
-        <p className="empty-note" data-testid="demand-loading">
+        <Card as="p" className="empty-note" data-testid="demand-loading">
           Loading what people want…
-        </p>
+        </Card>
       )}
 
       {gaps.length > 0 && (
         <section data-testid="demand-list">
           <h2 className="section-title">
-            Wanted but not for sale <span className="section-sub">(most wanted first)</span>
+            Wanted but not for sale
           </h2>
-          <ul className="gap-list">
-            {gaps.slice(0, GAP_ROWS).map((g) => (
-              <DemandRow key={`${g.item}-${g.currency}`} gap={g} />
-            ))}
-          </ul>
+          <Card>
+            <p className="section-sub">
+              Most wanted first
+            </p>
+            <ul className="gap-list">
+              {gaps.slice(0, GAP_ROWS).map((g) => (
+                <DemandRow key={`${g.item}-${g.currency}`} gap={g} />
+              ))}
+            </ul>
+          </Card>
         </section>
       )}
 
       {loaded && (
         <section className="k-card-grid k-card-grid--condensed dir-cards">
-          <Link className="k-card dir-card" to="/uses/buy-sell" data-testid="link-buy-sell">
+          <Card as={Link} className="k-card dir-card" to="/uses/buy-sell" data-testid="link-buy-sell">
             <h2>Where to buy / sell →</h2>
             <p>Pick an item and see the cheapest shelves to buy from and the best to sell into.</p>
-          </Link>
-          <Link className="k-card dir-card" to="/trade" data-testid="link-trade">
+          </Card>
+          <Card as={Link} className="k-card dir-card" to="/trade" data-testid="link-trade">
             <h2>Trade &amp; logistics →</h2>
             <p>The whole market: movers, price history, stores, and the full ledger.</p>
-          </Link>
+          </Card>
         </section>
       )}
     </Layout>

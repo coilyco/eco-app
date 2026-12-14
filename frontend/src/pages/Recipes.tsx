@@ -1,3 +1,4 @@
+import Card from "../components/Card"
 import { useMemo } from "react"
 import { Link, Navigate, useSearchParams } from "react-router-dom"
 import { useItemParam } from "../lib/useItemParam"
@@ -138,24 +139,26 @@ export default function Recipes() {
   return (
     <Layout fetchedAtISO={index?.fetchedAtISO} planes={[recipesPlane]}>
       <section className="hero hero-compact">
-        <p className="hero-kicker">Recipe directory</p>
         <h1 className="hero-title">
           Every way to <span className="accent">craft</span> in Eco
         </h1>
-        {!index && error && (
-          <p className="hero-pill hero-pill-muted" data-testid="recipes-error">
-            recipe directory unavailable right now
-          </p>
-        )}
-        <FreshnessNote plane="recipes" loadedAt={recipesPlane.loadedAt} />
+        <Card>
+          <p className="hero-kicker">Recipe directory</p>
+          {!index && error && (
+            <p className="hero-pill hero-pill-muted" data-testid="recipes-error">
+              recipe directory unavailable right now
+            </p>
+          )}
+          <FreshnessNote plane="recipes" loadedAt={recipesPlane.loadedAt} />
+        </Card>
       </section>
 
       {index && total === 0 && (
-        <section>
-          <p className="empty-note" data-testid="recipes-empty">
+        <Card as="section">
+          <Card as="p" className="empty-note" data-testid="recipes-empty">
             No recipes to show. The recipe list is built into the site, so if this keeps happening,
             the site was built without it.
-          </p>
+          </Card>
           {index.warnings.length > 0 && (
             <ul className="warn-list" data-testid="recipes-warnings">
               {index.warnings.map((w) => (
@@ -163,12 +166,12 @@ export default function Recipes() {
               ))}
             </ul>
           )}
-        </section>
+        </Card>
       )}
 
       {index && total > 0 && (
         <>
-          <section className="filter-row">
+          <Card as="section" className="filter-row">
             <input
               className="filter-input"
               type="search"
@@ -214,10 +217,10 @@ export default function Recipes() {
                 Clear
               </button>
             )}
-          </section>
+          </Card>
 
           {ingredient && (
-            <section className="controls-row" data-testid="recipes-ingredient-pill">
+            <Card as="section" className="controls-row" data-testid="recipes-ingredient-pill">
               <button
                 className="chip chip-active"
                 aria-label={`Clear ingredient filter: ${spelled.name ?? prettifyEcoName(ingredient)}`}
@@ -225,71 +228,73 @@ export default function Recipes() {
               >
                 Made with {spelled.name ?? prettifyEcoName(ingredient)} ✕
               </button>
-            </section>
+            </Card>
           )}
 
           <section>
             <h2 className="section-title">
-              Recipes{" "}
-              <span className="section-sub">
-                (showing {visible}
-                {total > visible ? ` of ${formatCount(total)}` : ""})
-              </span>
+              Recipes
             </h2>
-            {visible === 0 ? (
-              <p className="empty-note" data-testid="recipes-no-match">
-                No recipes match these filters.
+            <Card>
+              <p className="section-sub">
+                Showing {visible}
+                {total > visible ? ` of ${formatCount(total)}` : ""}
               </p>
-            ) : (
-              <table tabIndex={0} className="ledger-table" data-testid="recipes-table">
-                <thead>
-                  <tr>
-                    <th>Recipe</th>
-                    <th>Station</th>
-                    <th>Profession</th>
-                    <th>Ingredients</th>
-                    <th className="num">Labor</th>
-                    <th className="num">Time</th>
-                  </tr>
-                </thead>
-                {found.makes.length > 0 && <tbody data-testid="recipes-makes">{found.makes.map(row)}</tbody>}
-                {found.uses.length > 0 && (
-                  <tbody data-testid="recipes-uses">
-                    {typed && (
-                      <tr className="recipe-group">
-                        <th scope="rowgroup" colSpan={6}>
-                          {found.makes.length > 0
-                            ? `These use “${typed}” as an ingredient`
-                            : `No recipe makes “${typed}”. These use it.`}
-                        </th>
-                      </tr>
-                    )}
-                    {found.uses.map(row)}
-                  </tbody>
-                )}
-              </table>
-            )}
+              {visible === 0 ? (
+                <Card as="p" className="empty-note" data-testid="recipes-no-match">
+                  No recipes match these filters.
+                </Card>
+              ) : (
+                <table tabIndex={0} className="ledger-table" data-testid="recipes-table">
+                  <thead>
+                    <tr>
+                      <th>Recipe</th>
+                      <th>Station</th>
+                      <th>Profession</th>
+                      <th>Ingredients</th>
+                      <th className="num">Labor</th>
+                      <th className="num">Time</th>
+                    </tr>
+                  </thead>
+                  {found.makes.length > 0 && <tbody data-testid="recipes-makes">{found.makes.map(row)}</tbody>}
+                  {found.uses.length > 0 && (
+                    <tbody data-testid="recipes-uses">
+                      {typed && (
+                        <tr className="recipe-group">
+                          <th scope="rowgroup" colSpan={6}>
+                            {found.makes.length > 0
+                              ? `These use “${typed}” as an ingredient`
+                              : `No recipe makes “${typed}”. These use it.`}
+                          </th>
+                        </tr>
+                      )}
+                      {found.uses.map(row)}
+                    </tbody>
+                  )}
+                </table>
+              )}
+            </Card>
           </section>
 
           {index.warnings.length > 0 && (
-            <section>
+            <Card as="section">
               <ul className="warn-list" data-testid="recipes-warnings">
                 {index.warnings.map((w) => (
                   <li key={w}>⚠ {w}</li>
                 ))}
               </ul>
-            </section>
+            </Card>
           )}
 
           <section className="k-card-grid k-card-grid--condensed dir-cards">
-            <Link className="k-card dir-card" to="/items" data-testid="link-items">
+            <Card as={Link} className="k-card dir-card" to="/items" data-testid="link-items">
               <h2>Item directory →</h2>
               <p>Every item's market history: trades, prices, who makes it, and who sells it.</p>
-            </Link>
-            <Link className="k-card dir-card" to="/crafting" data-testid="link-crafting">
+            </Card>
+            <Card as={Link} className="k-card dir-card" to="/crafting" data-testid="link-crafting">
               <h2>Crafting atlas →</h2>
               <p>What the world is actually making: the top items and stations.</p>
-            </Link>
+            </Card>
           </section>
         </>
       )}
