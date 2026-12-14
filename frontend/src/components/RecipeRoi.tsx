@@ -23,6 +23,12 @@ export function RoiNet({ roi }: { roi: RecipeRoi }) {
   return (
     <>
       {signedMoney(roi.net, formatMoney)}
+      {roi.netLow != null && roi.netHigh != null && (
+        <span className="section-sub" data-testid="roi-range">
+          {" "}
+          ({signedMoney(roi.netLow, formatMoney)} to {signedMoney(roi.netHigh, formatMoney)})
+        </span>
+      )}
       {roi.roiPct != null && <span className="section-sub"> ({signedMoney(roi.roiPct, (n) => n.toFixed(1))}%)</span>}
     </>
   )
@@ -81,7 +87,8 @@ export default function RecipeRoiBlock({ roi }: { roi: RecipeRoi }) {
           <strong>
             <RoiNet roi={roi} />
           </strong>{" "}
-          credits per craft.
+          credits per craft. The range in brackets runs from the worst case to the best case of each item's usual
+          trade spread{roi.verdict === "neutral" ? ", and it includes zero, so this recipe is neutral" : ""}.
         </p>
       )}
       <table tabIndex={0} className="ledger-table" data-testid="roi-lines">
@@ -122,7 +129,7 @@ export function RoiCompare({ rows }: { rows: RecipeRoi[] }) {
         <tr>
           <th>Recipe</th>
           <th>Source</th>
-          <th className="num">Net per craft</th>
+          <th className="num">Net per craft (range)</th>
           <th>Verdict</th>
         </tr>
       </thead>

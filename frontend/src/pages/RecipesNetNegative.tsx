@@ -61,8 +61,9 @@ export default function RecipesNetNegative() {
         </p>
         <h1 className="hero-title">Recipes that lose money</h1>
         <p className="hero-sub">
-          Every recipe whose outputs sell for less than its inputs cost, {ROI_BASIS}, grouped by the mod it comes from.
-          Prices move, so a loss here is a flag to look at, not a guarantee.
+          Every recipe that loses money across the whole range of usual prices, {ROI_BASIS}, grouped by the mod it
+          comes from. The range runs from the worst case to the best case of each item's usual trade spread. A recipe
+          whose range includes zero is neutral and is not listed here.
         </p>
         <FreshnessNote plane="recipes" loadedAt={plane.loadedAt} />
       </section>
@@ -81,8 +82,8 @@ export default function RecipesNetNegative() {
           </h2>
           <p>
             Of {formatCount(data.coverage.total)} recipes, {formatCount(data.coverage.positive)} are net positive,{" "}
-            <strong>{formatCount(data.coverage.negative)} net negative</strong>, {formatCount(data.coverage.even)} break
-            even, and {formatCount(data.coverage.unknown)} are unknown because a line has no past trades to price it.
+            {formatCount(data.coverage.neutral)} are neutral because their range of outcomes includes zero,{" "}
+            <strong>{formatCount(data.coverage.negative)} clearly lose money</strong>, and {formatCount(data.coverage.unknown)} are unknown because a line has no past trades to price it.
           </p>
           {!data.modAttribution.available && (
             <p className="section-sub">Mod attribution is off here: {data.modAttribution.note}.</p>
@@ -160,7 +161,7 @@ export default function RecipesNetNegative() {
                   <th>Makes</th>
                   <th className="num">Sells for</th>
                   <th className="num">Inputs cost</th>
-                  <th className="num">Net per craft</th>
+                  <th className="num">Net per craft (range)</th>
                   {data?.recipes.some((r) => r.netOfLabor != null) && <th className="num">Net of labor</th>}
                 </tr>
               </thead>

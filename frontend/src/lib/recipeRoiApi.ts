@@ -2,7 +2,7 @@
 // from eco_mcp_app/recipe_roi.py. docs/recipe-roi.md.
 import { request } from "./reach"
 
-export type RoiVerdict = "positive" | "negative" | "even" | "unknown"
+export type RoiVerdict = "positive" | "neutral" | "negative" | "unknown"
 
 export interface RoiLine {
   role: "product" | "byproduct" | "ingredient"
@@ -14,6 +14,11 @@ export interface RoiLine {
   quantity: number
   unitPrice: number | null
   subtotal: number | null
+  /** This line's total at the low and high end of the item's usual trade band. */
+  low: number | null
+  high: number | null
+  /** "iqr" when the band is the item's own trade spread, "fallback" for the +-25% thin-data band. */
+  spread: "iqr" | "fallback" | null
 }
 
 export interface RecipeRoi {
@@ -30,6 +35,9 @@ export interface RecipeRoi {
   outputValue: number | null
   inputCost: number | null
   net: number | null
+  // Worst case to best case. A range that includes zero is neutral.
+  netLow: number | null
+  netHigh: number | null
   roiPct: number | null
   netOfLabor: number | null
   verdict: RoiVerdict
@@ -39,7 +47,7 @@ export interface RoiCoverage {
   total: number
   positive: number
   negative: number
-  even: number
+  neutral: number
   unknown: number
 }
 
@@ -88,7 +96,7 @@ export async function fetchRecipeRoi(q: RoiQuery, signal?: AbortSignal): Promise
 export const VERDICTS: Record<RoiVerdict, { glyph: string; label: string; color: string }> = {
   positive: { glyph: "▲", label: "net positive", color: "var(--leaf)" },
   negative: { glyph: "▼", label: "net negative", color: "var(--meteor)" },
-  even: { glyph: "▬", label: "breaks even", color: "var(--ink-faint)" },
+  neutral: { glyph: "▬", label: "neutral", color: "var(--ink-faint)" },
   unknown: { glyph: "?", label: "unknown", color: "var(--ink-faint)" },
 }
 
