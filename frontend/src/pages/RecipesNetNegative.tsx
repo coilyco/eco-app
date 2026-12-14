@@ -83,7 +83,9 @@ export default function RecipesNetNegative() {
           <p>
             Of {formatCount(data.coverage.total)} recipes, {formatCount(data.coverage.positive)} are net positive,{" "}
             {formatCount(data.coverage.neutral)} are neutral because their range of outcomes includes zero,{" "}
-            <strong>{formatCount(data.coverage.negative)} clearly lose money</strong>, and {formatCount(data.coverage.unknown)} are unknown because a line has no past trades to price it.
+            <strong>{formatCount(data.coverage.negative)} clearly lose money</strong>, {formatCount(data.coverage.unknown)} are unknown because a line has no past trades to price it, and{" "}
+            {formatCount(data.coverage.skill)} make skill books or scrolls, which are worth their unlock rather than a
+            market price and are left out.
           </p>
           {!data.modAttribution.available && (
             <p className="section-sub">Mod attribution is off here: {data.modAttribution.note}.</p>

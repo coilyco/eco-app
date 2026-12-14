@@ -62,10 +62,10 @@ const PAYLOAD: RecipeRoiPayload = {
   source: "test",
   laborPrices: { caloriePrice: 0, minutePrice: 0 },
   modAttribution: { available: true, note: null },
-  coverage: { total: 5, positive: 2, neutral: 0, negative: 2, unknown: 1 },
+  coverage: { total: 6, positive: 2, neutral: 0, negative: 2, unknown: 1, skill: 1 },
   byMod: [
-    { mod: "vanilla", recipes: 3, positive: 2, neutral: 0, negative: 1, unknown: 0, totalLoss: -0.2 },
-    { mod: "Beekeeping", recipes: 2, positive: 0, neutral: 0, negative: 1, unknown: 1, totalLoss: -0.61 },
+    { mod: "vanilla", recipes: 3, positive: 2, neutral: 0, negative: 1, unknown: 0, skill: 0, totalLoss: -0.2 },
+    { mod: "Beekeeping", recipes: 2, positive: 0, neutral: 0, negative: 1, unknown: 1, skill: 1, totalLoss: -0.61 },
   ],
   recipes: [row("WaxLumberRecipe", "Beekeeping", -0.61), row("BoardsRecipe", "vanilla", -0.2)],
 }
@@ -101,6 +101,7 @@ describe("RecipesNetNegative", () => {
     expect(within(groups[0]).getByRole("heading").textContent).toContain("Beekeeping")
     expect(screen.getByTestId("roi-coverage").textContent).toContain("2 clearly lose money")
     expect(screen.getByTestId("roi-coverage").textContent).toContain("1 are unknown")
+    expect(screen.getByTestId("roi-coverage").textContent).toContain("1 make skill books or scrolls")
   })
 })
 
@@ -116,6 +117,17 @@ describe("RecipeRoiBlock", () => {
     expect(screen.getByTestId("roi-range").textContent).toContain("+1.5 to +2.5")
     expect(screen.getAllByTestId("roi-line")).toHaveLength(2)
     expect(screen.getByTestId("recipe-roi").textContent).toContain("Softwood Log")
+  })
+
+  it("labels a skill book as a skill unlock instead of a verdict", () => {
+    render(
+      <MemoryRouter>
+        <RecipeRoiBlock roi={row("CarpentrySkillBookRecipe", "vanilla", null, { verdict: "skill" })} />
+      </MemoryRouter>,
+    )
+    expect(screen.getByTestId("roi-verdict").textContent).toContain("not market-priced: skill unlock")
+    expect(screen.getByTestId("roi-skill")).toBeTruthy()
+    expect(screen.queryByTestId("roi-unknown")).toBeNull()
   })
 
   it("never shows a number for an unknown", () => {

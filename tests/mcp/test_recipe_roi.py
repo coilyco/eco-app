@@ -126,6 +126,7 @@ def test_the_payload_counts_coverage_and_sorts_the_flagged_list(tmp_path: Path) 
         "neutral": 0,
         "negative": 1,
         "unknown": 1,
+        "skill": 0,
     }
     bees = next(m for m in payload["byMod"] if m["mod"] == "Beekeeping")
     assert (bees["negative"], bees["unknown"], bees["totalLoss"]) == (1, 1, -5.0)
@@ -144,5 +145,24 @@ def test_the_route_answers_and_refuses_a_bad_verdict() -> None:
     body = resp.json()
     assert body["view"] == "recipeRoi"
     assert body["recipes"] and all(r["product"] == "LumberItem" for r in body["recipes"])
-    assert set(body["coverage"]) == {"total", "positive", "neutral", "negative", "unknown"}
+    assert set(body["coverage"]) == {"total", "positive", "neutral", "negative", "unknown", "skill"}
     assert client.get("/preview/recipe-roi.json?verdict=maybe").status_code == 400
+
+
+def test_a_skill_book_or_scroll_takes_no_verdict_and_never_counts_as_a_loss() -> None:
+    book = _recipe("CarpentrySkillBookRecipe", "CarpentrySkillBook", 1, ("LogItem", 50, False))
+    scroll = _recipe("ScrollRecipe", "OddlyNamedItem", 1, ("LogItem", 50, False))
+    paper = _recipe("PaperRecipe", "ResearchPaperItem", 1, ("LogItem", 50, False))
+    tags = {**TAGS, "Skill Scrolls": ["OddlyNamedItem"]}
+    skill = recipe_roi.skill_items(tags)
+    for r in (book, scroll):
+        roi = recipe_roi.recipe_roi(r, tags, _price, skill=skill)
+        assert roi["verdict"] == "skill"
+        assert roi["note"] == "not market-priced: skill unlock"
+        assert roi["net"] is None
+    # A research paper is still priced: no price here, so it is unknown, not skill.
+    assert recipe_roi.recipe_roi(paper, tags, _price, skill=skill)["verdict"] == "unknown"
+    index = RecipeIndex(fetched_at_iso="t", source="test", recipes=[book, WAX_LUMBER], tags=tags)
+    payload = recipe_roi.roi_payload(index, _price, mods_root="/none", verdict="negative")
+    assert [r["recipe"] for r in payload["recipes"]] == ["WaxLumberRecipe"]
+    assert payload["coverage"]["skill"] == 1

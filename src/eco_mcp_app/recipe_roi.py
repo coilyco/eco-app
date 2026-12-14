@@ -33,6 +33,22 @@ PriceFn = Callable[[str], "Quote | float | None"]
 THIN_N = 10
 FALLBACK_BAND = 0.25
 
+# A skill book or scroll is worth its skill unlock, not a trade price, so its
+# recipe takes no ROI verdict (Kai, COI-4773). Research papers stay priced.
+_SKILL_ITEM = re.compile(r"Skill(Book|Scroll)")
+
+
+def skill_items(tags: dict[str, list[str]]) -> frozenset[str]:
+    """Every item in a skill book or skill scroll tag ("Skill Books", "Skill Scrolls")."""
+    hits = (t for t in tags if _SKILL_ITEM.search(t.replace(" ", "")))
+    return frozenset(i for t in hits for i in tags[t])
+
+
+def is_skill_unlock(recipe: Recipe, skill: frozenset[str]) -> bool:
+    outs = [recipe.product, *recipe.byproducts]
+    return any(_SKILL_ITEM.search(c.item) or c.item in skill for c in outs)
+
+
 _CLASS = re.compile(r"class\s+(\w+)\s*:\s*RecipeFamily\b")
 _MENTION = re.compile(r"\b(\w+Recipe)\b")
 # Folders under Mods/ that are Eco itself, or the server's overrides of Eco.
@@ -122,6 +138,7 @@ def recipe_roi(
     price: PriceFn,
     calorie_price: float = 0.0,
     minute_price: float = 0.0,
+    skill: frozenset[str] = frozenset(),
 ) -> dict[str, Any]:
     """The ROI block for one recipe.
 
@@ -153,6 +170,10 @@ def recipe_roi(
         "netOfLabor": None,
         "verdict": "unknown",
     }
+    if is_skill_unlock(recipe, skill):
+        out["verdict"] = "skill"
+        out["note"] = "not market-priced: skill unlock"
+        return out
     if unpriced:
         return out
     outs = [ln for ln in lines if ln["role"] != "ingredient"]
@@ -255,13 +276,21 @@ def roi_payload(
 ) -> dict[str, Any]:
     """ROI rows for the whole graph, one product, or one recipe, with coverage."""
     mods = recipe_mods(index, mods_root)
+    skill = skill_items(index.tags)
     rows: list[dict[str, Any]] = []
     for r in index.recipes:
-        row = recipe_roi(r, index.tags, price, calorie_price, minute_price)
+        row = recipe_roi(r, index.tags, price, calorie_price, minute_price, skill)
         row["mod"] = mods["byRecipe"].get(r.name, UNATTRIBUTED)
         rows.append(row)
 
-    coverage = {"total": len(rows), "positive": 0, "neutral": 0, "negative": 0, "unknown": 0}
+    coverage = {
+        "total": len(rows),
+        "positive": 0,
+        "neutral": 0,
+        "negative": 0,
+        "unknown": 0,
+        "skill": 0,
+    }
     for row in rows:
         coverage[row["verdict"]] += 1
     by_mod: dict[str, dict[str, Any]] = {}
@@ -275,6 +304,7 @@ def roi_payload(
                 "neutral": 0,
                 "negative": 0,
                 "unknown": 0,
+                "skill": 0,
                 "totalLoss": 0.0,
             },
         )
