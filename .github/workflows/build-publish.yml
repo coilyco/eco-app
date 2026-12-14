@@ -40,7 +40,7 @@ jobs:
         env:
           SENTRY_DSN: ${{ secrets.SENTRY_CI_DSN }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: python3 scripts/alert_sentry.py
+        uses: coilyco/.github/actions/alert-sentry@f21386d063a6b7acf8fff11b4b06ad22255e1bda
 
   frontend:
     runs-on: ubuntu-latest
@@ -74,7 +74,7 @@ jobs:
         env:
           SENTRY_DSN: ${{ secrets.SENTRY_CI_DSN }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: python3 scripts/alert_sentry.py
+        uses: coilyco/.github/actions/alert-sentry@f21386d063a6b7acf8fff11b4b06ad22255e1bda
 
   frontend-image:
     runs-on: ubuntu-latest
@@ -92,7 +92,7 @@ jobs:
         env:
           SENTRY_DSN: ${{ secrets.SENTRY_CI_DSN }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: python3 scripts/alert_sentry.py
+        uses: coilyco/.github/actions/alert-sentry@f21386d063a6b7acf8fff11b4b06ad22255e1bda
 
   kit-check:
     # Playwright 1.55 refuses chromium on ubuntu-26.04, which ubuntu-latest became.
@@ -129,7 +129,7 @@ jobs:
         env:
           SENTRY_DSN: ${{ secrets.SENTRY_CI_DSN }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: python3 scripts/alert_sentry.py
+        uses: coilyco/.github/actions/alert-sentry@f21386d063a6b7acf8fff11b4b06ad22255e1bda
 
   build-image:
     if: >-
@@ -159,7 +159,7 @@ jobs:
         env:
           SENTRY_DSN: ${{ secrets.SENTRY_CI_DSN }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: python3 scripts/alert_sentry.py
+        uses: coilyco/.github/actions/alert-sentry@f21386d063a6b7acf8fff11b4b06ad22255e1bda
 
   publish-mods:
     if: >-
@@ -186,7 +186,7 @@ jobs:
         env:
           SENTRY_DSN: ${{ secrets.SENTRY_CI_DSN }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: python3 scripts/alert_sentry.py
+        uses: coilyco/.github/actions/alert-sentry@f21386d063a6b7acf8fff11b4b06ad22255e1bda
 
   gate-required:
     name: gate
