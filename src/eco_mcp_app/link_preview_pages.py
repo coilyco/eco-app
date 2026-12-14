@@ -279,6 +279,28 @@ async def items_preview(fetch: Fetch) -> Preview | None:
     )
 
 
+async def net_negative_preview(fetch: Fetch) -> Preview | None:
+    """Coverage and the mods losing most, from the ROI plane (COI-4773)."""
+    roi = await fetch("/preview/recipe-roi.json?verdict=negative")
+    if not roi or not roi.get("coverage"):
+        return None
+    cov = roi["coverage"]
+    worst = sorted((m for m in roi["byMod"] if m["negative"]), key=lambda m: m["totalLoss"])[:5]
+    rows = tuple((m["mod"], f"{plural(m['negative'], 'recipe')} lose money") for m in worst)
+    return _words(
+        [f"{SITE_NAME}: {plural(cov['negative'], 'recipe')} lose money"],
+        [
+            f"Of {count(cov['total'])} recipes at typical market prices, {count(cov['positive'])} "
+            f"pay, {count(cov['negative'])} lose and {count(cov['unknown'])} are unpriced.",
+            "Most losses: " + (_listed([f"{n} ({c})" for n, c in rows], 200) or "none"),
+        ],
+        subject="Recipes that lose money",
+        headline=count(cov["negative"]),
+        label="recipes net negative at typical prices",
+        rows=rows,
+    )
+
+
 async def recipes_preview(fetch: Fetch, params: Params) -> Preview | None:
     graph = await fetch("/preview/recipes.json?limit=0")
     if not graph:
@@ -617,6 +639,7 @@ OVERVIEWS: dict[str, Overview] = {
     "/trade": trade_preview,
     "/crafting": crafting_preview,
     "/items": items_preview,
+    "/recipes/net-negative": net_negative_preview,
     "/civics": civics_preview,
     "/uses": uses_preview,
     "/uses/demand": demand_preview,
