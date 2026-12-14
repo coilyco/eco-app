@@ -225,7 +225,7 @@ a.k-card:visited {
   padding: var(--k-s-2) var(--k-s-4);
   border-radius: var(--k-r-1);
   border: 1px solid var(--card-border);
-  background: var(--card);
+  background: var(--k-content, var(--card));
   font-size: var(--k-t-body);
   color: var(--ink-soft);
 }
@@ -861,7 +861,7 @@ a.k-card:visited {
   list-style: none;
   max-height: 20rem;
   overflow-y: auto;
-  background: var(--card);
+  background: var(--k-content, var(--card));
   border: 1px solid var(--card-border);
   border-radius: var(--k-r-2);
 }
@@ -1399,7 +1399,7 @@ a.k-card:visited {
   border: 1px solid var(--card-border);
   border-left: 3px solid var(--meteor-deep);
   border-radius: var(--k-r-1);
-  background: var(--card);
+  background: var(--k-content, var(--card));
   line-height: 1.45;
 }
 

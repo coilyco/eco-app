@@ -12,6 +12,8 @@ captions, "loaded N ago" lines, controls, and empty, loading and offline states 
 * **Comparable things** - recipes, returns, stats and directory tiles are cards of their own, side
   by side, straight under the heading. Do not wrap them in another card.
 * **A card inside a card** draws as an inset, which suits a note or a stat inside a panel.
+* **A bordered thing that is not a `Card`** (a pill, a dropdown, a warning row) paints
+  `var(--k-content)`, never `--card`, or it vanishes into the card around it. `kit-check` fails it.
 * **A card with nothing in it** hides itself.
 * **Small print stays out of headings.** A count or a basis goes in the card below the `h2`.
 
