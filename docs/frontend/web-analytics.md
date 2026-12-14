@@ -5,8 +5,10 @@ when, the service has a token in `CF_WEB_ANALYTICS_TOKEN` (COI-3977).
 
 ## What a visitor gets
 
-* **With a token**, every page of the SPA shell carries one deferred
-  `beacon.min.js` tag in `<head>`. The MCP cards and JSON APIs carry none.
+* **With a token**, every page of the SPA shell carries one inline loader in
+  `<head>` that adds `beacon.min.js`. The MCP cards and JSON APIs carry none.
+* **A browser is left out** once it visits with `?no-analytics=1` (`=0` undoes
+  it, COI-4722), and so is one reporting `navigator.webdriver`.
 * **Without one**, the served shell is unchanged and nothing reaches Cloudflare.
 * **With a value of the wrong shape**, no page loads the beacon, the service
   keeps serving, and it logs one warning naming the variable and not the value.

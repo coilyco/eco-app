@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import json
 import logging
+import shutil
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -31,15 +34,60 @@ def _serve(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, token: str | None) -
 
 
 @pytest.mark.parametrize("path", PAGES)
-def test_a_token_loads_one_deferred_beacon_in_the_head(
+def test_a_token_puts_one_beacon_loader_in_the_head(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, path: str
 ) -> None:
     document = _serve(tmp_path, monkeypatch, f"{TOKEN}\n").get(path).text
     head, body = document.split("</head>")
     assert head.count(web_analytics.BEACON_SRC) == 1
-    assert f"""<script defer src="{web_analytics.BEACON_SRC}" data-cf-beacon=""" in head
+    assert head.count("<script data-beacon-page>") == 1
     assert f"""'{{"token": "{TOKEN}"}}'""" in head
     assert "cloudflareinsights" not in body
+
+
+# Runs the served loader once a visit, in one vm context each, over shared storage.
+_VISITS = """
+const vm = require("node:vm")
+const [body, visits] = JSON.parse(require("node:fs").readFileSync(0, "utf8"))
+const stored = new Map()
+const localStorage = {
+  getItem: (key) => stored.get(key) ?? null,
+  setItem: (key, value) => stored.set(key, value),
+  removeItem: (key) => stored.delete(key),
+}
+const counted = visits.map(([search, webdriver]) => {
+  const added = []
+  vm.runInNewContext(body, {
+    URLSearchParams,
+    localStorage,
+    location: { search },
+    navigator: { webdriver },
+    document: {
+      createElement: () => ({ dataset: {} }),
+      head: { append: (tag) => added.push(tag) },
+    },
+  })
+  return added.map((tag) => [tag.src, tag.dataset.cfBeacon])
+})
+console.log(JSON.stringify(counted))
+"""
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_a_browser_that_asked_is_left_out_until_it_asks_back() -> None:
+    served = web_analytics.apply("<head></head>", TOKEN)
+    body = served.split("<script data-beacon-page>")[1].split("</script>")[0]
+    searches = ["", "?no-analytics=1", "", "?no-analytics=0", ""]
+    visits = [[search, False] for search in searches] + [["", True]]
+    done = subprocess.run(
+        ["node", "-e", _VISITS],
+        input=json.dumps([body, visits]),
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    one = [[web_analytics.BEACON_SRC, f'{{"token": "{TOKEN}"}}']]
+    assert json.loads(done.stdout) == [one, [], [], one, one, []]
 
 
 @pytest.mark.parametrize("token", [None, "", "   "])
