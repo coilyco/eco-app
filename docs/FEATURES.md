@@ -22,7 +22,7 @@ Inventory of what ships from this monorepo. Component detail lives in the docs l
 
 **Data surfaces.** [civics](civics.md), [cost](cost.md), [crafting](crafting.md), [progression](progression.md), [recipes](recipes.md), [modded-recipes](modded-recipes.md), [trades](trades.md), [uses](uses.md), [world](world.md), [calculator](calculator.md), [spa-freshness](spa-freshness.md).
 
-**Mods, build, dev.** In-game C# plugins live in `mods/`, built with the `build-mod-*` ward verbs ([mod-packages](mod-packages.md)). The offline dev loop is [snapshot-harness](snapshot-harness.md). Deploy lives in `coilyco-bridge/deploy/services/eco-app`. `just join-watch` proves a real client reached the world and stayed.
+**Mods, build, dev.** In-game C# plugins live in `mods/`, built with the `just build-mod-*` verbs ([mod-packages](mod-packages.md)). The offline dev loop is [snapshot-harness](snapshot-harness.md). Deploy lives in `coilyco-bridge/deploy/services/eco-app`. `just join-watch` proves a real client reached the world and stayed.
 
 ## See also
 

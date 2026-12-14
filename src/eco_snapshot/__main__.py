@@ -2,7 +2,7 @@
 
 The admin key is read from `UPSTREAM_API_KEY` (same env var the rest of the
 dev loop uses), never from argv, so it stays out of process listings and
-shell history. S3 push/pull live in the Ward command dispatcher
+shell history. S3 push/pull live in `scripts/just-command.sh`
 (`snapshot-push` / `snapshot-pull`) and route AWS access through ward-kdl.
 """
 

@@ -1,7 +1,7 @@
 # The snapshot dev harness
 
 `src/eco_snapshot/` plus the `snapshot-capture`, `snapshot-push`,
-`snapshot-pull`, `snapshot-serve`, and `http-offline` ward verbs (#128).
+`snapshot-pull`, `snapshot-serve`, and `http-offline` `just` verbs (#128).
 
 ## Why
 
