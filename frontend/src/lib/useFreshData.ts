@@ -127,7 +127,7 @@ export function useFreshData<T>(
     const controller = new AbortController()
     void run(controller.signal, true)
 
-    const reconnected = () => void run(new AbortController().signal, false)
+    const reconnected = () => void run(controller.signal, false)
     window.addEventListener("online", reconnected)
     const stop = () => {
       controller.abort()
