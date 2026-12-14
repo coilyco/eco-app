@@ -2,7 +2,7 @@
 // from eco_mcp_app/recipe_roi.py. docs/recipe-roi.md.
 import { request } from "./reach"
 
-export type RoiVerdict = "positive" | "neutral" | "negative" | "unknown"
+export type RoiVerdict = "positive" | "neutral" | "negative" | "unknown" | "skill"
 
 export interface RoiLine {
   role: "product" | "byproduct" | "ingredient"
@@ -49,6 +49,8 @@ export interface RoiCoverage {
   negative: number
   neutral: number
   unknown: number
+  /** Skill books and scrolls: worth their unlock, never given a market verdict. */
+  skill: number
 }
 
 export interface RoiModRow extends Omit<RoiCoverage, "total"> {
@@ -98,6 +100,7 @@ export const VERDICTS: Record<RoiVerdict, { glyph: string; label: string; color:
   negative: { glyph: "▼", label: "net negative", color: "var(--meteor)" },
   neutral: { glyph: "▬", label: "neutral", color: "var(--ink-faint)" },
   unknown: { glyph: "?", label: "unknown", color: "var(--ink-faint)" },
+  skill: { glyph: "◆", label: "not market-priced: skill unlock", color: "var(--ink-faint)" },
 }
 
 export function signedMoney(n: number, fmt: (n: number) => string): string {
