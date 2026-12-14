@@ -29,7 +29,7 @@ This repo is the application layer (`infra -> eco-app -> deploy`). Its deploy su
 
 ## Commands
 
-Route every dev command through the gate as `just <verb>`. The canonical manifest is the [`justfile`](justfile). Each verb invokes one tool directly or delegates shell behavior to the focused [`scripts/ward-command.sh`](scripts/ward-command.sh) dispatcher.
+Route every dev command through the gate as `just <verb>`. The canonical manifest is the [`justfile`](justfile). Each verb invokes one tool directly or delegates shell behavior to the focused [`scripts/just-command.sh`](scripts/just-command.sh) dispatcher.
 
 ## Validation
 

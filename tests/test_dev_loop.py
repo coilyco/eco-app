@@ -109,7 +109,7 @@ def test_resolver_crosses_the_declared_bash_boundary(
 
 
 def test_http_key_fetch_uses_guarded_aws_operator() -> None:
-    dispatcher = (ROOT / "scripts" / "ward-command.sh").read_text()
+    dispatcher = (ROOT / "scripts" / "just-command.sh").read_text()
 
     http_action = dispatcher.split("run_http() {", maxsplit=1)[1].split(
         "snapshot_temp_dir=", maxsplit=1
