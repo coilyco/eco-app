@@ -8,6 +8,7 @@ import Layout from "../components/Layout"
 import { fetchLogistics } from "../lib/logisticsApi"
 import { formatCount, formatMoney } from "../lib/format"
 import { useFreshData } from "../lib/useFreshData"
+import { orNull } from "../lib/reach"
 
 const ROWS = 40
 
@@ -17,7 +18,7 @@ const ROWS = 40
 // 404 on a reset-gated shelf, so the page degrades to a clear note.
 export default function UsesArbitrage() {
   // Refresh contract lives in freshness.ts, not here (eco-app#201).
-  const logisticsPlane = useFreshData("logistics", (signal) => fetchLogistics(signal).catch(() => null))
+  const logisticsPlane = useFreshData("logistics", (signal) => fetchLogistics(signal).catch(orNull))
   const logistics = logisticsPlane.data
   const loaded = !logisticsPlane.loading
 
@@ -28,7 +29,7 @@ export default function UsesArbitrage() {
   )
 
   return (
-    <Layout fetchedAtISO={logistics?.fetchedAtISO}>
+    <Layout fetchedAtISO={logistics?.fetchedAtISO} planes={[logisticsPlane]}>
       <section className="hero hero-compact">
         <p className="hero-kicker">
           <Link to="/uses" className="linklike" data-testid="back-to-uses">

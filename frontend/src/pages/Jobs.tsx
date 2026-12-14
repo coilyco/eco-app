@@ -15,6 +15,7 @@ import {
 import { fetchTradesLedger } from "../lib/tradesApi"
 import type { ProfessionStat, SpecialtyStat } from "../lib/jobsApi"
 import { useFreshData } from "../lib/useFreshData"
+import { panels } from "../lib/reach"
 
 // Survivalist and Self Improvement are the universal starter skills — every
 // citizen has them, so they carry no signal and only clutter the roster
@@ -331,17 +332,18 @@ function ValueTag({ reason }: { reason: GapReason }) {
 }
 
 export default function Jobs() {
-  const { data, error, loading } = useJobsData()
+  const jobsMain = useJobsData()
+  const { data, error, loading } = jobsMain
 
   // Refresh contract lives in freshness.ts, not here (eco-app#201). The value
   // spine is enrichment over the current-state tables, and a failure leaves
   // those tables exactly as they were before this surface existed.
   const jobsPlane = useFreshData("jobs", async (signal) => {
-    const [recipeIndex, logistics, market, trades] = await Promise.all([
-      fetchRecipeIndexWithCost(signal).catch(() => null),
-      fetchLogistics(signal).catch(() => null),
-      fetchMarket(signal).catch(() => null),
-      fetchTradesLedger(signal).catch(() => null),
+    const [recipeIndex, logistics, market, trades] = await panels([
+      fetchRecipeIndexWithCost(signal),
+      fetchLogistics(signal),
+      fetchMarket(signal),
+      fetchTradesLedger(signal),
     ])
     return { recipeIndex, logistics, market, trades }
   })
@@ -471,7 +473,7 @@ export default function Jobs() {
   }, [recipeIndex])
 
   return (
-    <Layout>
+    <Layout planes={[jobsMain]}>
       {data?.mockData && (
         <div className="mock-banner" data-testid="mock-banner">
           ⚠️ FAKE DATA. Every player, skill, and count on this page is made up. To show real

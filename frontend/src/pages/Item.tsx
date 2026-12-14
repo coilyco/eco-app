@@ -301,7 +301,7 @@ export default function Item() {
   }
 
   return (
-    <Layout fetchedAtISO={pivot?.fetchedAtISO}>
+    <Layout fetchedAtISO={pivot?.fetchedAtISO} planes={[makesPlane, itemPlane]}>
       <section className="hero hero-compact">
         <p className="hero-kicker">
           <Link to="/items" className="linklike" data-testid="back-to-items">

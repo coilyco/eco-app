@@ -273,7 +273,7 @@ function Day({ day }: { day: number | null }) {
   const shown = report?.day ?? day
 
   return (
-    <Layout fetchedAtISO={report?.fetchedAtISO}>
+    <Layout fetchedAtISO={report?.fetchedAtISO} planes={[plane]}>
       <section className="hero hero-compact">
         {report?.cycle && <p className="hero-kicker">Cycle {report.cycle}</p>}
         <h1 className="hero-title">

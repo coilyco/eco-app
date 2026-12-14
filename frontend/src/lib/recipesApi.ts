@@ -4,6 +4,7 @@
 //
 import { fetchJsonOrNull } from "./api"
 import type { PriceNorm } from "./priceNorm"
+import { request } from "./reach"
 
 // Unlike the item / trade planes this is ONE static bundled payload — no
 // `?server=`, no per-id endpoint. So both the list (/recipes) and the detail
@@ -132,7 +133,7 @@ export interface RecipeIndexWithCost extends RecipeIndex {
 }
 
 async function getJson<T>(path: string, signal?: AbortSignal): Promise<T> {
-  const resp = await fetch(path, { signal })
+  const resp = await request(path, { signal })
   if (!resp.ok) {
     throw new Error(`recipe index fetch failed: HTTP ${resp.status}`)
   }

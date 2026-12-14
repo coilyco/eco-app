@@ -10,6 +10,7 @@ import { fetchStores, type StoreProfile } from "../lib/storesApi"
 import { fetchMarket, type ItemMarket } from "../lib/marketApi"
 import { formatCount, stripEcoMarkup } from "../lib/format"
 import type { PriceNorm } from "../lib/priceNorm"
+import { panels } from "../lib/reach"
 import { useFreshData } from "../lib/useFreshData"
 
 const PICK_ROWS = 200
@@ -50,10 +51,10 @@ interface CheckRow {
 export default function UsesShopCheck() {
   // Refresh contract lives in freshness.ts, not here (eco-app#201). Both
   // planes refresh together so the shop check is internally consistent.
-  const shopPlane = useFreshData("shopCheck", async (signal) => ({
-    stores: await fetchStores(signal).catch(() => null),
-    market: await fetchMarket(signal).catch(() => null),
-  }))
+  const shopPlane = useFreshData("shopCheck", async (signal) => {
+    const [stores, market] = await panels([fetchStores(signal), fetchMarket(signal)])
+    return { stores, market }
+  })
   const stores = shopPlane.data?.stores ?? null
   const market = shopPlane.data?.market ?? null
   const loaded = !shopPlane.loading
@@ -135,7 +136,7 @@ export default function UsesShopCheck() {
   )
 
   return (
-    <Layout fetchedAtISO={stores?.fetchedAtISO ?? market?.fetchedAtISO}>
+    <Layout fetchedAtISO={stores?.fetchedAtISO ?? market?.fetchedAtISO} planes={[shopPlane]}>
       <section className="hero hero-compact">
         <p className="hero-kicker">
           <Link to="/uses" className="linklike" data-testid="back-to-uses">

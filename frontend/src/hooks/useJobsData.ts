@@ -9,6 +9,7 @@ export interface JobsState {
   loadedAt: number | null
   refreshing: boolean
   refreshError: string | null
+  unreachable: boolean
   refresh: () => void
 }
 
@@ -18,7 +19,7 @@ export interface JobsState {
 // refresh is a re-fetch" — true only if the reader reloaded the whole page,
 // because nothing on screen offered one.
 export function useJobsData(): JobsState {
-  const { data, error, loading, loadedAt, refreshing, refreshError, refresh } =
+  const { data, error, loading, loadedAt, refreshing, refreshError, unreachable, refresh } =
     useFreshData("jobs", fetchJobsData)
-  return { data, error, loading, loadedAt, refreshing, refreshError, refresh }
+  return { data, error, loading, loadedAt, refreshing, refreshError, unreachable, refresh }
 }

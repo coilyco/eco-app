@@ -14,6 +14,7 @@
 import { useCallback, useEffect, useReducer, useRef } from "react"
 
 import { contractFor, type PlaneName } from "./freshness"
+import { Unreachable } from "./reach"
 
 export interface FreshData<T> {
   data: T | null
@@ -26,6 +27,8 @@ export interface FreshData<T> {
   loadedAt: number | null
   /** Set when a refresh failed but earlier data is still on screen. */
   refreshError: string | null
+  /** The current question never reached the server, so there is no data for it. */
+  unreachable: boolean
   refresh: () => void
 }
 
@@ -36,18 +39,19 @@ interface State<T> {
   refreshing: boolean
   loadedAt: number | null
   refreshError: string | null
+  unreachable: boolean
 }
 
 type Action<T> =
   | { type: "start"; initial: boolean }
   | { type: "success"; data: T; at: number }
-  | { type: "failure"; message: string }
+  | { type: "failure"; message: string; initial: boolean; unreachable: boolean }
 
 function reducer<T>(state: State<T>, action: Action<T>): State<T> {
   switch (action.type) {
     case "start":
       return action.initial
-        ? { ...state, loading: true, refreshing: false }
+        ? { ...state, loading: true, refreshing: false, unreachable: false }
         : { ...state, refreshing: true }
     case "success":
       return {
@@ -59,13 +63,17 @@ function reducer<T>(state: State<T>, action: Action<T>): State<T> {
         // A recovered refresh clears the previous failure, or the page keeps
         // apologising for something that is no longer true.
         refreshError: null,
+        unreachable: false,
       }
-    case "failure":
+    case "failure": {
+      // A first load, or a new question, has nothing of its own to keep showing.
+      const unreachable = action.unreachable && (state.unreachable || action.initial || state.data === null)
       // Keep showing stale-but-real data when a refresh fails; only a failed
       // *first* load is a page-level error.
       return state.data === null
-        ? { ...state, loading: false, refreshing: false, error: action.message }
-        : { ...state, loading: false, refreshing: false, refreshError: action.message }
+        ? { ...state, loading: false, refreshing: false, error: action.message, unreachable }
+        : { ...state, loading: false, refreshing: false, refreshError: action.message, unreachable }
+    }
   }
 }
 
@@ -76,6 +84,7 @@ const INITIAL = {
   refreshing: false,
   loadedAt: null,
   refreshError: null,
+  unreachable: false,
 }
 
 export function useFreshData<T>(
@@ -102,7 +111,8 @@ export function useFreshData<T>(
         dispatch({ type: "success", data: next, at: Date.now() })
       } catch (err) {
         if (signal.aborted) return
-        dispatch({ type: "failure", message: err instanceof Error ? err.message : String(err) })
+        const message = err instanceof Error ? err.message : String(err)
+        dispatch({ type: "failure", message, initial, unreachable: err instanceof Unreachable })
       }
     },
     [dispatch],
@@ -117,9 +127,16 @@ export function useFreshData<T>(
     const controller = new AbortController()
     void run(controller.signal, true)
 
+    const reconnected = () => void run(new AbortController().signal, false)
+    window.addEventListener("online", reconnected)
+    const stop = () => {
+      controller.abort()
+      window.removeEventListener("online", reconnected)
+    }
+
     const { mode, pollMs } = contractFor(plane)
     if (mode !== "live" || !pollMs) {
-      return () => controller.abort()
+      return stop
     }
     const timer = setInterval(() => {
       // A background tab should not keep polling a game server.
@@ -127,7 +144,7 @@ export function useFreshData<T>(
       void run(new AbortController().signal, false)
     }, pollMs)
     return () => {
-      controller.abort()
+      stop()
       clearInterval(timer)
     }
     // `depsKey` stands in for the caller's deps: a changed key is a different

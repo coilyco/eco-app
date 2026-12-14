@@ -1,5 +1,6 @@
 // The `/daily` page's data: one server day of the cycle (COI-4536, docs/daily.md).
 import type { PriceNorm } from "./priceNorm"
+import { request } from "./reach"
 
 export interface NamedItem {
   item: string
@@ -66,7 +67,7 @@ export function parseDay(raw: string | null): number | null | "invalid" {
 
 export async function fetchDaily(day: number | null, signal?: AbortSignal): Promise<DailyAnswer> {
   const url = day === null ? "/preview/daily.json" : `/preview/daily.json?day=${day}`
-  const reply = await fetch(url, { signal })
+  const reply = await request(url, { signal })
   if (reply.status === 404) {
     const body = (await reply.json().catch(() => null)) as { error?: string } | null
     // A 404 without the server's words is a missing route, not a missing day.

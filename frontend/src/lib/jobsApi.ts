@@ -1,3 +1,4 @@
+import { request } from "./reach"
 // Typed client for the jobs JSON API (eco_spec_tracker, mounted at /jobs/api).
 
 export interface ProfessionStat {
@@ -45,7 +46,7 @@ export interface JobsData {
 }
 
 async function getJson<T>(path: string, signal?: AbortSignal): Promise<T> {
-  const resp = await fetch(path, { signal })
+  const resp = await request(path, { signal })
   if (!resp.ok) {
     throw new Error(`${path} failed: HTTP ${resp.status}`)
   }

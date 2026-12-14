@@ -26,7 +26,7 @@ export default function Civics() {
     report && report.turnoutRate !== null ? Math.round(report.turnoutRate * 100) : null
 
   return (
-    <Layout>
+    <Layout planes={[civicsPlane]}>
       {/* One heading + the live pill as the single intro line (eco-app#97). The
           old tagline's cross-link to Info survives as the dir-card below. */}
       <section className="hero hero-compact">

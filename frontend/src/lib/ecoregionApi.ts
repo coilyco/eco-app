@@ -1,3 +1,4 @@
+import { request } from "./reach"
 // Typed client for the biodiversity + ecoregion match card
 // (/preview/get_region.json).
 //
@@ -111,7 +112,7 @@ export interface EcoregionSnapshot {
 }
 
 export async function fetchEcoregion(signal?: AbortSignal): Promise<EcoregionSnapshot> {
-  const resp = await fetch("/preview/get_region.json", { signal })
+  const resp = await request("/preview/get_region.json", { signal })
   if (!resp.ok) {
     throw new Error(`ecoregion fetch failed: HTTP ${resp.status}`)
   }

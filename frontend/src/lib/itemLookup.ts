@@ -4,6 +4,7 @@
 
 import { buildCatalog, findItem, findTag, stripAsking, suggest, type Catalog, type CatalogItem, type SearchHit } from "./itemSearch"
 import { fetchRecipeIndex } from "./recipesApi"
+import { request } from "./reach"
 
 export interface Resolved {
   resolved: string | null
@@ -15,7 +16,7 @@ export interface Resolved {
 export type Resolver = (words: string, signal?: AbortSignal) => Promise<Resolved>
 
 export const resolveWords: Resolver = async (words, signal) => {
-  const resp = await fetch(`/preview/price_by_stage.json?item=${encodeURIComponent(words)}`, { signal })
+  const resp = await request(`/preview/price_by_stage.json?item=${encodeURIComponent(words)}`, { signal })
   if (!resp.ok) throw new Error(`price lookup failed: HTTP ${resp.status}`)
   return (await resp.json()) as Resolved
 }

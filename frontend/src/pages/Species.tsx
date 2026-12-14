@@ -7,6 +7,7 @@ import Loading from "../components/Loading"
 import { formatCount } from "../lib/format"
 import { fetchSpecies, type SpeciesPopulationSample, type SpeciesProfile } from "../lib/speciesApi"
 import { useFreshData } from "../lib/useFreshData"
+import { Unreachable } from "../lib/reach"
 
 function PopulationCurve({ samples }: { samples: SpeciesPopulationSample[] }) {
   if (samples.length < 2) {
@@ -65,8 +66,9 @@ export default function Species() {
       if (!name) return { name, profile: null }
       try {
         return { name, profile: await fetchSpecies(name, signal) }
-      } catch {
+      } catch (error) {
         // A miss is a normal state here, not a page error.
+        if (error instanceof Unreachable) throw error
         return { name, profile: null }
       }
     },
@@ -78,7 +80,7 @@ export default function Species() {
   const profile = result?.name === name ? result.profile : null
 
   return (
-    <Layout>
+    <Layout planes={[speciesPlane]}>
       <section className="hero hero-compact">
         <p className="hero-kicker"><Link className="linklike" to="/map">← World</Link></p>
         <h1 className="hero-title">{profile?.name ?? "Species profile"}</h1>

@@ -172,7 +172,7 @@ describe("Civics", () => {
   })
 
   it("degrades when the report fetch fails", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("boom")))
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("boom", { status: 500 })))
     renderCivics()
 
     await waitFor(() => {

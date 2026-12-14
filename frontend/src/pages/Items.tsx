@@ -70,7 +70,7 @@ export default function Items() {
   }, [index, needle, sort])
 
   return (
-    <Layout fetchedAtISO={index?.fetchedAtISO}>
+    <Layout fetchedAtISO={index?.fetchedAtISO} planes={[itemsPlane]}>
       <section className="hero hero-compact">
         <p className="hero-kicker">Item directory</p>
         <h1 className="hero-title">

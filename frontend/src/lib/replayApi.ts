@@ -1,3 +1,4 @@
+import { request } from "./reach"
 // Typed client for the replay JSON API (eco_replay, the "Kaihronicler" —
 // a Chronicler mirror, mounted at /replay/api). One recorded player action
 // per row, newest first, plus a mock-data flag for the banner.
@@ -18,7 +19,7 @@ export interface ReplayData {
 }
 
 async function getJson<T>(path: string, signal?: AbortSignal): Promise<T> {
-  const resp = await fetch(path, { signal })
+  const resp = await request(path, { signal })
   if (!resp.ok) {
     const payload = (await resp.json().catch(() => null)) as {
       error?: { message?: string }

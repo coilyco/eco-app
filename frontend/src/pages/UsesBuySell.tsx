@@ -14,6 +14,7 @@ import {
 import { formatCount, prettifyEcoName } from "../lib/format"
 import type { PriceNorm } from "../lib/priceNorm"
 import { useFreshData } from "../lib/useFreshData"
+import { orNull } from "../lib/reach"
 
 const PICK_ROWS = 200
 const OFFER_ROWS = 12
@@ -84,7 +85,7 @@ function OfferTable({
 // can 404 on a reset-gated shelf, so the page degrades to a clear note.
 export default function UsesBuySell() {
   // Refresh contract lives in freshness.ts, not here (eco-app#201).
-  const logisticsPlane = useFreshData("logistics", (signal) => fetchLogistics(signal).catch(() => null))
+  const logisticsPlane = useFreshData("logistics", (signal) => fetchLogistics(signal).catch(orNull))
   const logistics = logisticsPlane.data
   const loaded = !logisticsPlane.loading
   const [params, setParams] = useSearchParams()
@@ -147,7 +148,7 @@ export default function UsesBuySell() {
   if (spelled.redirect) return <Navigate to={spelled.redirect} replace />
 
   return (
-    <Layout fetchedAtISO={logistics?.fetchedAtISO}>
+    <Layout fetchedAtISO={logistics?.fetchedAtISO} planes={[logisticsPlane]}>
       <section className="hero hero-compact">
         <p className="hero-kicker">
           <Link to="/uses" className="linklike" data-testid="back-to-uses">

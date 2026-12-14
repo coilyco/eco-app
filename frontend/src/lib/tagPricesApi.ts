@@ -1,4 +1,5 @@
 import { hydrateNorms, type PriceNorm } from "./priceNorm"
+import { request } from "./reach"
 
 // `/preview/tag-prices.json?tag=<tag>`: every member of one tag in one read, from
 // eco_mcp_app/tag_prices.py. docs/frontend/tag-prices.md.
@@ -29,7 +30,7 @@ export interface TagPrices {
 }
 
 export async function fetchTagPrices(tag: string, signal?: AbortSignal): Promise<TagPrices> {
-  const resp = await fetch(`/preview/tag-prices.json?tag=${encodeURIComponent(tag)}`, { signal })
+  const resp = await request(`/preview/tag-prices.json?tag=${encodeURIComponent(tag)}`, { signal })
   if (!resp.ok) {
     throw new Error(`tag prices fetch failed: HTTP ${resp.status}`)
   }

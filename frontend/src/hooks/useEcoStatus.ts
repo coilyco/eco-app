@@ -9,6 +9,7 @@ export interface EcoStatusState {
   loadedAt: number | null
   refreshing: boolean
   refreshError: string | null
+  unreachable: boolean
   refresh: () => void
 }
 
@@ -21,7 +22,7 @@ export interface EcoStatusState {
 // things it was missing: a load timestamp, a manual refresh, and a refresh
 // failure that does not blank data already on screen.
 export function useEcoStatus(server = ""): EcoStatusState {
-  const { data, error, loading, loadedAt, refreshing, refreshError, refresh } =
+  const { data, error, loading, loadedAt, refreshing, refreshError, unreachable, refresh } =
     useFreshData("status", (signal) => fetchEcoStatus(server, signal), [server])
-  return { status: data, error, loading, loadedAt, refreshing, refreshError, refresh }
+  return { status: data, error, loading, loadedAt, refreshing, refreshError, unreachable, refresh }
 }

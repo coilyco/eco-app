@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react"
 
 import { contractFor, describeFreshness, isStale, type PlaneName } from "../lib/freshness"
+import { Unreachable } from "../lib/reach"
 
 // The user-visible half of the refresh contract (eco-app#201).
 //
@@ -84,7 +85,9 @@ export default function FreshnessNote({
       )}
       {refreshError && (
         <span className="freshness-error" data-testid={`freshness-error-${plane}`}>
-          {" · could not refresh, still showing the last data that loaded"}
+          {refreshError === new Unreachable().message
+            ? " · could not reach the server, still showing the last data that loaded"
+            : " · could not refresh, still showing the last data that loaded"}
         </span>
       )}
     </p>
