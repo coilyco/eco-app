@@ -31,7 +31,6 @@ import UsesBuySell from "./pages/UsesBuySell"
 import UsesDemand from "./pages/UsesDemand"
 import UsesFood from "./pages/UsesFood"
 import UsesPrice from "./pages/UsesPrice"
-import UsesResolve from "./pages/UsesResolve"
 import UsesShopCheck from "./pages/UsesShopCheck"
 import Wiki from "./pages/Wiki"
 
@@ -65,7 +64,6 @@ const PAGES: Record<string, () => ReactElement> = {
   UsesBuySell,
   UsesArbitrage,
   UsesPrice,
-  UsesResolve,
   UsesShopCheck,
   Map: MapPage,
   Species,

@@ -500,34 +500,6 @@ async def price_guide_preview(fetch: Fetch) -> Preview | None:
     )
 
 
-async def resolve_preview(fetch: Fetch) -> Preview | None:
-    graph, specialties, meta, board = await asyncio.gather(
-        fetch("/preview/recipes.json?limit=0"),
-        fetch("/jobs/api/v1/specialties"),
-        fetch("/jobs/api/v1/meta"),
-        fetch("/preview/logistics.json"),
-    )
-    if not (graph and board and specialties):
-        return None
-    crafters = [] if (meta or {}).get("mockData") else specialties
-    covered = sum(1 for s in crafters if s["covered"] and not _universal(s["specialty"]))
-    rows = [
-        ("Recipes", count(graph["counts"]["recipes"])),
-        ("Specialties covered", count(covered)),
-        ("Stores trading", count(board["totalStores"])),
-        ("Offers on shelves", count(board["totalOffers"])),
-    ]
-    said = [f"{label.lower()}: {value}" for label, value in rows]
-    return _words(
-        [f"Make it, buy it, or find a crafter on {SITE_NAME}", *said],
-        ["Pick an item for its recipe, what shops charge now, and who can craft it"],
-        subject="Make it, buy it, or find a crafter",
-        headline=count(graph["counts"]["recipes"]),
-        label="recipes to check",
-        rows=tuple(rows[1:]),
-    )
-
-
 async def stores_preview(fetch: Fetch) -> Preview | None:
     directory = await fetch("/preview/stores.json?limit=0")
     if not directory:
@@ -616,7 +588,6 @@ ENTITIES: dict[str, tuple[str, Entity]] = {
     "/species": ("name", species_preview),
     "/uses/buy-sell": ("item", lambda f, i, s: item_preview(f, i, s or "sale")),
     "/uses/price": ("item", item_preview),
-    "/uses/resolve": ("item", lambda f, i, s: item_preview(f, i, s or "make")),
     "/uses/shop-check": ("store", store_preview),
 }
 
@@ -653,7 +624,6 @@ OVERVIEWS: dict[str, Overview] = {
     "/uses/buy-sell": lambda f: _shelves(f, "Where to buy and sell", "Buy and sell"),
     "/uses/arbitrage": arbitrage_preview,
     "/uses/price": price_guide_preview,
-    "/uses/resolve": resolve_preview,
     "/uses/shop-check": stores_preview,
     "/map": map_preview,
     "/species": species_index_preview,
@@ -689,7 +659,7 @@ def _shows(path: str) -> tuple[str, ...]:
     """The `show=` values a route answers to."""
     if path == "/tag":
         return ("price", "sale")
-    return ITEM_FACTS if path in ("/item", "/uses/buy-sell", "/uses/price", "/uses/resolve") else ()
+    return ITEM_FACTS if path in ("/item", "/uses/buy-sell", "/uses/price") else ()
 
 
 async def build(fetch: Fetch, path: str, params: Params) -> Preview | None:

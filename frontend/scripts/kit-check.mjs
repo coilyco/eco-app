@@ -50,7 +50,6 @@ const BUDGETS = {
   "/jobs": 3200,
   "/recipes": 2000,
   "/recipe": 2000,
-  "/uses/resolve": 3200,
   "/map": 2400,
   "/cycle-14/castle": 12300,
   "/cycle-14/biodrive": 15700,
@@ -70,7 +69,6 @@ const FIXTURE_BUDGETS = {
   "/uses/arbitrage": 7,
   "/uses/demand": 7,
   "/uses/shop-check": 8,
-  "/uses/resolve": 11,
 }
 
 const SAMPLE = {

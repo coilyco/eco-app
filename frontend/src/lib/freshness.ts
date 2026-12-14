@@ -134,13 +134,6 @@ export const REFRESH_CONTRACTS = {
     staleAfterMs: 15 * MINUTE,
     rationale: "Composes stores and market, both manual on the same cadence.",
   },
-  resolve: {
-    mode: "manual",
-    staleAfterMs: 15 * MINUTE,
-    rationale:
-      "Composes recipes, logistics, market and jobs. Refreshed as one so the answer is " +
-      "internally consistent rather than stitched from reads minutes apart.",
-  },
   region: {
     mode: "manual",
     staleAfterMs: 15 * MINUTE,
