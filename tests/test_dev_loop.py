@@ -60,7 +60,7 @@ def _resolve(tmp_path: Path) -> subprocess.CompletedProcess[str]:
 def test_resolver_uses_guarded_ssm_tailnet_target(tmp_path: Path) -> None:
     _command(
         tmp_path,
-        "ward-kdl",
+        "aosguard",
         'printf "%s\\n" "$*" > "$AWS_OPERATOR_ARGS"\nprintf "%s\\n" "tailnet.example.test"',
     )
     _command(tmp_path, "curl", 'case "$*" in *tailnet.example.test*) exit 0 ;; *) exit 1 ;; esac')
@@ -77,7 +77,7 @@ def test_resolver_uses_guarded_ssm_tailnet_target(tmp_path: Path) -> None:
 
 
 def test_resolver_falls_back_to_public_host_when_ssm_is_unavailable(tmp_path: Path) -> None:
-    _command(tmp_path, "ward-kdl", "exit 1")
+    _command(tmp_path, "aosguard", "exit 1")
     _command(tmp_path, "curl", "exit 1")
 
     result = _resolve(tmp_path)
@@ -114,5 +114,5 @@ def test_http_key_fetch_uses_guarded_aws_operator() -> None:
     http_action = dispatcher.split("run_http() {", maxsplit=1)[1].split(
         "snapshot_temp_dir=", maxsplit=1
     )[0]
-    assert "ward-kdl ops aws ssm get-parameter" in http_action
+    assert "aosguard ops aws ssm get-parameter" in http_action
     assert "coily" not in http_action

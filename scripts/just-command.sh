@@ -19,7 +19,7 @@ run_http() {
   key="${UPSTREAM_API_KEY:-}"
   if [[ -z "$key" ]]; then
     key="$(
-      ward-kdl ops aws ssm get-parameter \
+      aosguard ops aws ssm get-parameter \
         --name /eco-mcp-app/api-admin-token \
         --with-decryption \
         --query Parameter.Value \
@@ -148,7 +148,7 @@ case "$action" in
     key="${UPSTREAM_API_KEY:-}"
     if [[ -z "$key" ]]; then
       key="$(
-        ward-kdl ops aws ssm get-parameter \
+        aosguard ops aws ssm get-parameter \
           --name /eco-mcp-app/api-admin-token \
           --with-decryption \
           --query Parameter.Value \
@@ -182,8 +182,8 @@ case "$action" in
     archive="${snapshot_temp_dir}/snapshot.tar.gz"
     bucket="s3://kai-game-backups/eco-app/snapshots"
     tar -czf "$archive" -C "$snapshot_dir" .
-    ward-kdl ops aws s3 cp "$archive" "${bucket}/${stamp}.tar.gz"
-    ward-kdl ops aws s3 cp "${bucket}/${stamp}.tar.gz" "${bucket}/latest.tar.gz"
+    aosguard ops aws s3 cp "$archive" "${bucket}/${stamp}.tar.gz"
+    aosguard ops aws s3 cp "${bucket}/${stamp}.tar.gz" "${bucket}/latest.tar.gz"
     echo "pushed ${bucket}/${stamp}.tar.gz (+ latest.tar.gz)"
     ;;
   snapshot-pull)
@@ -217,7 +217,7 @@ case "$action" in
     trap cleanup_snapshot_temp EXIT
     archive="${snapshot_temp_dir}/snapshot.tar.gz"
     bucket="s3://kai-game-backups/eco-app/snapshots"
-    ward-kdl ops aws s3 cp "${bucket}/${snapshot}.tar.gz" "$archive"
+    aosguard ops aws s3 cp "${bucket}/${snapshot}.tar.gz" "$archive"
     rm -rf -- "$snapshot_path"
     mkdir -p -- "$snapshot_path"
     tar -xzf "$archive" -C "$snapshot_path"

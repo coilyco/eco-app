@@ -32,7 +32,7 @@ if probe "$LAN_BASE" 1; then
     exit 0
 fi
 
-FQDN="$(ward-kdl ops aws ssm get-parameter --name "$SSM_FQDN_PATH" \
+FQDN="$(aosguard ops aws ssm get-parameter --name "$SSM_FQDN_PATH" \
     --with-decryption --query Parameter.Value --output text 2>/dev/null || true)"
 if [ -n "$FQDN" ] && probe "http://${FQDN}:${PORT}" 3; then
     echo "eco target: tailnet (SSM-resolved FQDN, not echoed)" >&2
