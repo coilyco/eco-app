@@ -1,3 +1,4 @@
+import { request } from "./reach"
 // Typed client for the world / industry activity surface
 // (/preview/world.json → get_world). byCitizen / byPolluter carry display
 // names joined from the jobs mod's /api/v1/citizens surface, falling back to
@@ -50,7 +51,7 @@ export interface WorldActivity {
 }
 
 export async function fetchWorld(signal?: AbortSignal): Promise<WorldActivity> {
-  const resp = await fetch("/preview/world.json", { signal })
+  const resp = await request("/preview/world.json", { signal })
   if (!resp.ok) {
     throw new Error(`world activity fetch failed: HTTP ${resp.status}`)
   }

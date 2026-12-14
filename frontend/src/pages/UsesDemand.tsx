@@ -8,6 +8,7 @@ import Layout from "../components/Layout"
 import { fetchLogistics, type GapReason, type SupplyGap } from "../lib/logisticsApi"
 import { formatCount } from "../lib/format"
 import { useFreshData } from "../lib/useFreshData"
+import { orNull } from "../lib/reach"
 
 const GAP_ROWS = 40
 
@@ -77,7 +78,7 @@ function DemandRow({ gap }: { gap: SupplyGap }) {
 // and the page degrades to a clear note.
 export default function UsesDemand() {
   // Refresh contract lives in freshness.ts, not here (eco-app#201).
-  const logisticsPlane = useFreshData("logistics", (signal) => fetchLogistics(signal).catch(() => null))
+  const logisticsPlane = useFreshData("logistics", (signal) => fetchLogistics(signal).catch(orNull))
   const logistics = logisticsPlane.data
   const loaded = !logisticsPlane.loading
 
@@ -88,7 +89,7 @@ export default function UsesDemand() {
   )
 
   return (
-    <Layout fetchedAtISO={logistics?.fetchedAtISO}>
+    <Layout fetchedAtISO={logistics?.fetchedAtISO} planes={[logisticsPlane]}>
       <section className="hero hero-compact">
         <p className="hero-kicker">
           <Link to="/uses" className="linklike" data-testid="back-to-uses">

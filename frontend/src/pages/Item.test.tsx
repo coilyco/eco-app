@@ -476,7 +476,7 @@ describe("Item", () => {
   })
 
   it("degrades when the pivot fetch fails", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("boom")))
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("boom", { status: 500 })))
     renderItem()
 
     await waitFor(() => {

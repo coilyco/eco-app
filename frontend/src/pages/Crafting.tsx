@@ -72,7 +72,7 @@ export default function Crafting() {
   }
 
   return (
-    <Layout>
+    <Layout planes={[craftingPlane]}>
       {/* One heading + the live pill as the single intro line (eco-app#97). */}
       <section className="hero hero-compact">
         <h1 className="hero-title">Crafting atlas</h1>

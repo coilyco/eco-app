@@ -1,3 +1,4 @@
+import { request } from "./reach"
 // Typed client for the climate snapshot (/preview/get_climate.json).
 //
 // The endpoint returns compute_climate_payload() from eco_mcp_app/climate.py:
@@ -150,7 +151,7 @@ export interface ClimateSnapshot {
 }
 
 async function getClimate(url: string, signal?: AbortSignal): Promise<ClimateSnapshot> {
-  const resp = await fetch(url, { signal })
+  const resp = await request(url, { signal })
   if (!resp.ok) {
     throw new Error(`climate fetch failed: HTTP ${resp.status}`)
   }

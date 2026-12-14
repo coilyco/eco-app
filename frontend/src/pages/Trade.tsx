@@ -12,6 +12,7 @@ import { fetchLogistics, type GapReason, type SupplyGap } from "../lib/logistics
 import { fetchTradesLedger, type Trade as TradeRow } from "../lib/tradesApi"
 import { formatMoney, formatCount, prettifyEcoName, stripEcoMarkup } from "../lib/format"
 import { useFreshData } from "../lib/useFreshData"
+import { panels } from "../lib/reach"
 
 const TOP_MOVERS = 6
 const TOP_TRADED = 12
@@ -217,11 +218,11 @@ export default function Trade() {
   // plane: the market plane carries the price-intelligence view, the ledger
   // the row-level trades.
   const tradePlane = useFreshData("trade", async (signal) => {
-    const [market, stores, logistics, ledger] = await Promise.all([
-      fetchMarket(signal).catch(() => null),
-      fetchStores(signal).catch(() => null),
-      fetchLogistics(signal).catch(() => null),
-      fetchTradesLedger(signal).catch(() => null),
+    const [market, stores, logistics, ledger] = await panels([
+      fetchMarket(signal),
+      fetchStores(signal),
+      fetchLogistics(signal),
+      fetchTradesLedger(signal),
     ])
     return { market, stores, logistics, ledger }
   })
@@ -298,7 +299,7 @@ export default function Trade() {
     loaded && !market && !stores && !logistics && !ledger
 
   return (
-    <Layout fetchedAtISO={market?.fetchedAtISO ?? stores?.fetchedAtISO}>
+    <Layout fetchedAtISO={market?.fetchedAtISO ?? stores?.fetchedAtISO} planes={[tradePlane]}>
       <section className="hero hero-compact">
         <p className="hero-kicker">Trade &amp; store logistics</p>
         <h1 className="hero-title">

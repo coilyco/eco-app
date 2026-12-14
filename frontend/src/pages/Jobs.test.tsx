@@ -579,13 +579,15 @@ describe("Jobs", () => {
     })
   })
 
-  it("shows the degraded note when the API is unreachable", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("boom")))
+  it("says the device could not reach the server, and shows no age, when nothing arrives", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("Failed to fetch")))
     renderJobs()
 
     await waitFor(() => {
-      expect(screen.getByTestId("jobs-error")).toBeInTheDocument()
+      expect(screen.getByTestId("offline")).toHaveTextContent("This device could not reach the server")
     })
+    expect(screen.queryByTestId("freshness-jobs")).not.toBeInTheDocument()
     expect(screen.queryByTestId("mock-banner")).not.toBeInTheDocument()
   })
+
 })

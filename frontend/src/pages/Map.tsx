@@ -492,7 +492,7 @@ export default function MapPage() {
 
   const topMatch = snap?.ecoregionMatches[0]
   return (
-    <Layout>
+    <Layout planes={[region, mapPlane, climatePlane]}>
       {/* One heading + the live pill as the single intro line (eco-app#97). */}
       <section className="hero hero-compact">
         <h1 className="hero-title">World</h1>

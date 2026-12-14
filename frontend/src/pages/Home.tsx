@@ -38,7 +38,7 @@ const ECO_GNOME_URL = "https://eco-gnome.coilysiren.me/"
 // of every other surface. Per-cycle facts (cycle, world size, meteor) come from
 // live status only, so they cannot go stale the way the Discord block did.
 
-function LivePill({ status, error }: { status: EcoStatus | null; error: string | null }) {
+function LivePill({ status, error, unreachable }: { status: EcoStatus | null; error: string | null; unreachable: boolean }) {
   if (status) {
     const online = status.players.online
     return (
@@ -52,7 +52,7 @@ function LivePill({ status, error }: { status: EcoStatus | null; error: string |
   if (error) {
     return (
       <p className="hero-pill hero-pill-muted" data-testid="home-live">
-        Can't reach the server right now. The server info below is still correct.
+        {unreachable ? "This device could not reach the server." : "Can't reach the server right now."} The server info below is still correct.
       </p>
     )
   }
@@ -128,7 +128,7 @@ function JoinSteps({ steps, serverName }: { steps: string[]; serverName: string 
 }
 
 export default function Home() {
-  const { status, error } = useEcoStatus()
+  const { status, error, unreachable } = useEcoStatus()
   const brief = SERVER_BRIEF
   const tradePulse = useTradePulse()
   const civicsPulse = useCivicsPulse()
@@ -155,7 +155,7 @@ export default function Home() {
           <h1 id="home-title" className="k-display">
             {brief.join.serverName}
           </h1>
-          <LivePill status={status} error={error} />
+          <LivePill status={status} error={error} unreachable={unreachable} />
           <MeteorLine state={meteorState(status)} hasStatus={status !== null} />
         </div>
 

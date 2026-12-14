@@ -216,7 +216,7 @@ function TagView({ id }: { id: string }) {
   }
 
   return (
-    <Layout>
+    <Layout planes={[plane]}>
       <section className="hero hero-compact">
         <p className="hero-kicker">Item tag</p>
         <h1 className="hero-title">

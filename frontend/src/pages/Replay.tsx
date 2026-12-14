@@ -45,7 +45,7 @@ export default function Replay() {
   )
 
   return (
-    <Layout>
+    <Layout planes={[replayPlane]}>
       {mockData && (
         <div className="mock-banner" data-testid="mock-banner">
           ⚠️ FAKE DATA. Every event on this page is made up. To show the real Chronicle, the site

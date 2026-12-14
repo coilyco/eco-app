@@ -1,4 +1,5 @@
 import { hydrateNorms } from "./priceNorm"
+import { orNull, request } from "./reach"
 // Typed client for the fused service's JSON surfaces. The SPA talks to the
 // same origin in production; in dev, Vite proxies these routes to :4000.
 
@@ -70,7 +71,7 @@ export async function fetchEcoStatus(
 ): Promise<EcoStatus> {
   const target = server.trim()
   const query = target ? `?${new URLSearchParams({ server: target })}` : ""
-  const resp = await fetch(`/preview.json${query}`, { signal })
+  const resp = await request(`/preview.json${query}`, { signal })
   if (!resp.ok) {
     throw new Error(`status fetch failed: HTTP ${resp.status}`)
   }
@@ -85,11 +86,11 @@ export async function fetchEcoStatus(
 // the caller unmounts, so there is nothing to surface.
 export async function fetchJsonOrNull<T>(url: string, signal?: AbortSignal): Promise<T | null> {
   try {
-    const resp = await fetch(url, { signal })
+    const resp = await request(url, { signal })
     if (!resp.ok) return null
     // Folds each payload's normContext into its norms (eco-app#8368).
     return hydrateNorms((await resp.json()) as T)
-  } catch {
-    return null
+  } catch (error) {
+    return orNull(error)
   }
 }

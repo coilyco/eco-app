@@ -1,3 +1,4 @@
+import { request } from "./reach"
 // Typed client for the crafting atlas (/preview/get_crafting_atlas.json).
 // byCitizen carries display names joined from the jobs mod's /api/v1/citizens
 // surface, falling back to "Citizen #<id>" when a name is missing (eco-app#5).
@@ -44,7 +45,7 @@ export interface CraftingAtlas {
 export async function fetchCraftingAtlas(signal?: AbortSignal): Promise<CraftingAtlas> {
   // limit=0: the SPA renders the full set; the bounded default exists for
   // MCP callers, who have a response cap the browser does not (eco-app#256).
-  const resp = await fetch("/preview/get_crafting_atlas.json?limit=0", { signal })
+  const resp = await request("/preview/get_crafting_atlas.json?limit=0", { signal })
   if (!resp.ok) {
     throw new Error(`crafting atlas fetch failed: HTTP ${resp.status}`)
   }

@@ -3,10 +3,13 @@ import { Link, NavLink } from "react-router-dom"
 import ecoIcon from "../assets/eco-icon.png"
 import Footer from "./Footer"
 import ItemSearch from "./ItemSearch"
+import Offline from "./Offline"
 
 interface LayoutProps {
   children: ReactNode
   fetchedAtISO?: string
+  /** The page's data. If none of it arrived, `Offline` replaces the body. */
+  planes?: ReadonlyArray<{ unreachable: boolean; refresh: () => void }>
 }
 
 // The nav mirrors the collapsed page set from the eco-app#90 IA cleanup —
@@ -40,7 +43,8 @@ function Brand() {
 // are the kit's frame bands, and .k-page paints the planet texture behind
 // every page, so /, /info, and /jobs read as one site. Below 600px the kit
 // hides the nav's brand and shows the stub's instead.
-export default function Layout({ children, fetchedAtISO }: LayoutProps) {
+export default function Layout({ children, fetchedAtISO, planes = [] }: LayoutProps) {
+  const offline = planes.length > 0 && planes.every((plane) => plane.unreachable)
   return (
     <div className="page k-page">
       <header className="k-nav-stub">
@@ -63,8 +67,14 @@ export default function Layout({ children, fetchedAtISO }: LayoutProps) {
       </nav>
 
       <main className="content">
-        <ItemSearch />
-        {children}
+        {offline ? (
+          <Offline onRetry={() => planes.forEach((plane) => plane.refresh())} />
+        ) : (
+          <>
+            <ItemSearch />
+            {children}
+          </>
+        )}
       </main>
 
       <Footer fetchedAtISO={fetchedAtISO} />

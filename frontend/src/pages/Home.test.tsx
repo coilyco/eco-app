@@ -187,7 +187,7 @@ describe("Home", () => {
     renderHome()
 
     await waitFor(() => {
-      expect(screen.getByTestId("home-live")).toHaveTextContent("Can't reach the server right now")
+      expect(screen.getByTestId("home-live")).toHaveTextContent("This device could not reach the server")
     })
     expect(screen.getByRole("heading", { level: 1, name: "Eco via Sirens" })).toBeInTheDocument()
     // The reviewed copy carries the invite, so the CTA survives an outage.

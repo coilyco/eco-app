@@ -3,10 +3,11 @@ import Layout from "../components/Layout"
 import { loadCatalog, lookUp, type Lookup } from "../lib/itemLookup"
 import { hitHref, type SearchHit } from "../lib/itemSearch"
 import { useFreshData } from "../lib/useFreshData"
+import { orNull } from "../lib/reach"
 
 async function answer(q: string, signal: AbortSignal): Promise<Lookup & { q: string; tagsDown: boolean }> {
   // Without the catalog the resolver still answers item words, so carry on.
-  const catalog = await loadCatalog().catch(() => null)
+  const catalog = await loadCatalog().catch(orNull)
   const found = await lookUp(q, catalog, undefined, signal)
   return { ...found, q, tagsDown: !catalog }
 }
@@ -38,7 +39,7 @@ export default function Find() {
   const down = found?.resolverDown || found?.tagsDown
 
   return (
-    <Layout>
+    <Layout planes={[plane]}>
       <section className="hero hero-compact">
         <p className="hero-kicker">Price search</p>
         <h1 className="hero-title">

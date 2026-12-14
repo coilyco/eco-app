@@ -10,6 +10,7 @@ import {
 } from "../lib/foodApi"
 import { formatCount } from "../lib/format"
 import { useFreshData } from "../lib/useFreshData"
+import { orNull } from "../lib/reach"
 
 const SIGNALS: Record<FoodSignalKind, { label: string; tone: string }> = {
   restock: { label: "restock", tone: "var(--meteor)" },
@@ -46,14 +47,14 @@ function FoodRow({ row }: { row: FoodSignal }) {
 
 export default function UsesFood() {
   // Refresh contract lives in freshness.ts, not here (eco-app#201).
-  const foodPlane = useFreshData("food", (signal) => fetchFoodReport(signal).catch(() => null))
+  const foodPlane = useFreshData("food", (signal) => fetchFoodReport(signal).catch(orNull))
   const report = foodPlane.data
   const loaded = !foodPlane.loading
 
 
   const rows = useMemo(() => report?.signals ?? [], [report])
   return (
-    <Layout fetchedAtISO={report?.fetchedAtISO}>
+    <Layout fetchedAtISO={report?.fetchedAtISO} planes={[foodPlane]}>
       <section className="hero hero-compact">
         <p className="hero-kicker"><Link to="/uses" className="linklike">← Use cases</Link></p>
         <h1 className="hero-title">Food <span className="accent">to restock or watch</span></h1>

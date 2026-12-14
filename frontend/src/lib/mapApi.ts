@@ -7,6 +7,7 @@
 // Deed plots feed the town layer (COI-4534).
 
 import type { Deed } from "./townLayer"
+import { request } from "./reach"
 
 export interface MapBiomeLayer {
   // Matches an EcoregionSnapshot biome `name` (e.g. "OceanBiome").
@@ -31,7 +32,7 @@ export interface MapPayload {
 }
 
 export async function fetchMap(signal?: AbortSignal): Promise<MapPayload> {
-  const resp = await fetch("/preview-map.json", { signal })
+  const resp = await request("/preview-map.json", { signal })
   if (!resp.ok) {
     throw new Error(`map fetch failed: HTTP ${resp.status}`)
   }

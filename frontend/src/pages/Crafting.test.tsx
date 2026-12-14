@@ -97,7 +97,7 @@ describe("Crafting", () => {
   })
 
   it("degrades when the atlas fetch fails", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("boom")))
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("boom", { status: 500 })))
     renderCrafting()
 
     await waitFor(() => {

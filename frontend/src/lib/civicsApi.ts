@@ -1,3 +1,4 @@
+import { request } from "./reach"
 // Typed client for the civics & governance report (/preview/civics.json).
 //
 // The endpoint returns CivicsReport.to_dict() from eco_mcp_app/civics.py: the
@@ -94,7 +95,7 @@ export interface CivicsReport {
 export async function fetchCivics(signal?: AbortSignal): Promise<CivicsReport> {
   // limit=0: the SPA renders the full set; the bounded default exists for
   // MCP callers, who have a response cap the browser does not (eco-app#256).
-  const resp = await fetch("/preview/civics.json?limit=0", { signal })
+  const resp = await request("/preview/civics.json?limit=0", { signal })
   if (!resp.ok) {
     throw new Error(`civics report fetch failed: HTTP ${resp.status}`)
   }

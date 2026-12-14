@@ -1,3 +1,4 @@
+import { request } from "./reach"
 export interface SpeciesPopulationSample {
   day: number
   value: number
@@ -25,7 +26,7 @@ export interface SpeciesProfile {
 }
 
 export async function fetchSpecies(name: string, signal?: AbortSignal): Promise<SpeciesProfile> {
-  const response = await fetch(
+  const response = await request(
     // limit=0: the species page charts the whole population curve; the
     // bounded default thins it for MCP callers (eco-app#256).
     `/preview/get_species.json?name=${encodeURIComponent(name)}&limit=0`,

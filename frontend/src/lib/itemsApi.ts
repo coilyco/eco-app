@@ -1,4 +1,5 @@
 import { hydrateNorms, type PriceNorm } from "./priceNorm"
+import { request } from "./reach"
 
 // Typed clients for the item directory + per-item pivot (eco-app#81).
 //
@@ -135,7 +136,7 @@ export interface ItemPivot {
 }
 
 export async function fetchItemIndex(signal?: AbortSignal): Promise<ItemIndex> {
-  const resp = await fetch("/preview/items.json", { signal })
+  const resp = await request("/preview/items.json", { signal })
   if (!resp.ok) {
     throw new Error(`item index fetch failed: HTTP ${resp.status}`)
   }
@@ -143,7 +144,7 @@ export async function fetchItemIndex(signal?: AbortSignal): Promise<ItemIndex> {
 }
 
 export async function fetchItemPivot(item: string, signal?: AbortSignal): Promise<ItemPivot> {
-  const resp = await fetch(`/preview/item.json?item=${encodeURIComponent(item)}`, { signal })
+  const resp = await request(`/preview/item.json?item=${encodeURIComponent(item)}`, { signal })
   if (!resp.ok) {
     throw new Error(`item pivot fetch failed: HTTP ${resp.status}`)
   }

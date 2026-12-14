@@ -28,7 +28,7 @@ export default function Recipe() {
   if (pageId) return <Navigate to={`/item?id=${encodeURIComponent(pageId)}`} replace />
 
   return (
-    <Layout fetchedAtISO={index?.fetchedAtISO}>
+    <Layout fetchedAtISO={index?.fetchedAtISO} planes={[recipesPlane]}>
       <section className="hero hero-compact">
         <p className="hero-kicker">
           <Link to="/recipes" className="linklike" data-testid="back-to-recipes">

@@ -136,7 +136,7 @@ export default function Recipes() {
   if (spelled.redirect) return <Navigate to={spelled.redirect} replace />
 
   return (
-    <Layout fetchedAtISO={index?.fetchedAtISO}>
+    <Layout fetchedAtISO={index?.fetchedAtISO} planes={[recipesPlane]}>
       <section className="hero hero-compact">
         <p className="hero-kicker">Recipe directory</p>
         <h1 className="hero-title">

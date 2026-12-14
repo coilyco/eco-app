@@ -18,6 +18,7 @@ import {
 import { fetchMarket, type ItemMarket, type MarketTrend } from "../lib/marketApi"
 import { formatCount, formatDecimal, formatMoney, prettifyEcoName } from "../lib/format"
 import type { PriceNorm } from "../lib/priceNorm"
+import { panels } from "../lib/reach"
 import { useFreshData } from "../lib/useFreshData"
 import {
   fetchItemPriceHistory,
@@ -203,10 +204,10 @@ export default function UsesPrice() {
   // the page-level market spine — the only plane here that was locked to
   // initial load. The item and currency detail fetches below already re-run on
   // their own parameters.
-  const spinePlane = useFreshData("shopCheck", async (signal) => ({
-    market: await fetchMarket(signal).catch(() => null),
-    logistics: await fetchLogistics(signal).catch(() => null),
-  }))
+  const spinePlane = useFreshData("shopCheck", async (signal) => {
+    const [market, logistics] = await panels([fetchMarket(signal), fetchLogistics(signal)])
+    return { market, logistics }
+  })
   const market = spinePlane.data?.market ?? null
   const logistics = spinePlane.data?.logistics ?? null
   const [recipes, setRecipes] = useState<CostRecipeIndex | null>(null)
@@ -386,7 +387,7 @@ export default function UsesPrice() {
   if (spelled.redirect) return <Navigate to={spelled.redirect} replace />
 
   return (
-    <Layout fetchedAtISO={market?.fetchedAtISO ?? logistics?.fetchedAtISO}>
+    <Layout fetchedAtISO={market?.fetchedAtISO ?? logistics?.fetchedAtISO} planes={[spinePlane]}>
       <section className="hero hero-compact">
         <p className="hero-kicker">
           <Link to="/uses" className="linklike" data-testid="back-to-uses">
