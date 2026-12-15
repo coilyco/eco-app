@@ -29,12 +29,12 @@ UNATTRIBUTED = "unattributed"
 Quote = tuple[float, float, float, str]
 PriceFn = Callable[[str], "Quote | float | None"]
 
-# Fewer trades than this across past cycles is too thin for a spread (COI-4773).
+# Fewer trades than this across past cycles is too thin for a spread.
 THIN_N = 10
 FALLBACK_BAND = 0.25
 
-# A skill book or scroll is worth its skill unlock, not a trade price, so its
-# recipe takes no ROI verdict (Kai, COI-4773). Research papers stay priced.
+# A skill book or scroll is worth its skill unlock, not a trade price, so its recipe takes no ROI
+# verdict. Research papers stay priced.
 _SKILL_ITEM = re.compile(r"Skill(Book|Scroll)")
 
 

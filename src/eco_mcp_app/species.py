@@ -37,34 +37,25 @@ from urllib.parse import quote
 import httpx
 from aiolimiter import AsyncLimiter
 
-# --- Constants -------------------------------------------------------------
 
 ECO_BASE_URL = os.environ.get("ECO_ADMIN_BASE_URL", "http://eco.coilysiren.me:3001")
 INAT_BASE_URL = "https://api.inaturalist.org/v1"
 WIKIPEDIA_SUMMARY_URL = "https://en.wikipedia.org/api/rest_v1/page/summary"
 
-# iNat asks public consumers to identify themselves.
 INAT_USER_AGENT = "eco-mcp-app/0.1 (coilysiren@gmail.com)"
 
-# 7-day TTL for stable taxonomic facts.
 _EXTERNAL_CACHE_TTL_S = 7 * 24 * 3600
-# Overridable for tests — see test_species.py.
 _CACHE_DIR_ENV = "ECO_MCP_APP_CACHE_DIR"
 _DEFAULT_CACHE_DIR = Path.home() / ".cache" / "eco-mcp-app"
 
-# iNat rate limit: 60 req/min. In-process window.
 _INAT_RATE_WINDOW_S = 60.0
 _INAT_RATE_MAX = 60
 
-# Species-name override map for ids that CamelCase-cleaning gets wrong.
 _SPECIES_NAME_OVERRIDES: dict[str, str] = {
     # "Joshua" alone won't match anything in iNat; the real species is
     # Yucca brevifolia, commonly known as the Joshua Tree.
     "JoshuaSpecies": "Joshua Tree",
 }
-
-
-# --- Data shapes -----------------------------------------------------------
 
 
 @dataclass
@@ -78,9 +69,8 @@ class SpeciesPayload:
     view: str = "eco_species"
     name: str = ""  # Cleaned human-readable name
     species_id: str = ""  # Raw CamelCase id from specieslist
-    # The inlined image. 285 KB of base64 around a 150-character wiki extract
-    # blew the MCP response budget, so it is opt-in for MCP callers and the URL
-    # below is always available instead (#230).
+    # The inlined image. 285 KB of base64 around a 150-character wiki extract blew the MCP response
+    # budget, so it is opt-in for MCP callers and the URL below is always available.
     photo_data_uri: str | None = None
     photo_url: str | None = None
     photo_attribution: str | None = None
@@ -116,9 +106,6 @@ class SpeciesPayload:
         }
 
 
-# --- Name cleaning ---------------------------------------------------------
-
-
 _CAMEL_BOUNDARY = re.compile(r"(?<!^)(?=[A-Z])")
 
 
@@ -136,11 +123,7 @@ def clean_species_name(species_id: str) -> str:
         base = base[: -len("Species")]
     if not base:
         return species_id
-    # Insert a space before each capital letter that isn't the first char.
     return _CAMEL_BOUNDARY.sub(" ", base).strip()
-
-
-# --- Admin API key ---------------------------------------------------------
 
 
 _SSM_PARAM_NAME = "/eco-mcp-app/api-admin-token"
@@ -165,12 +148,10 @@ def _get_admin_api_key() -> str | None:
     env = os.environ.get("ECO_ADMIN_API_KEY")
     if env:
         return env
-    # Every other admin-backed tool also accepts ECO_ADMIN_TOKEN and reads the
-    # same SSM parameter through server._get_admin_token(). This module had its
-    # own resolution path and missed that route entirely, so on a deploy that
-    # sets ECO_ADMIN_TOKEN get_species reported "admin API key missing" while
-    # get_region and get_climate both had access (#219). Imported
-    # locally because server imports this module.
+    # Every other admin-backed tool also accepts ECO_ADMIN_TOKEN and reads the same SSM parameter
+    # through server._get_admin_token(). This module's own path missed that route, so get_species
+    # reported "admin API key missing" while get_region had access. Imported locally because server
+    # imports this module.
     from .server import _get_admin_token
 
     shared = _get_admin_token()
@@ -185,8 +166,6 @@ def _get_admin_api_key() -> str | None:
 
 
 def _fetch_admin_key_from_ssm() -> str | None:
-    # boto3 path — only taken if boto3 is installed (it isn't by default,
-    # to keep the prod image slim; the env var path covers k3s).
     try:
         import boto3  # type: ignore[import-not-found]
 
@@ -231,9 +210,6 @@ def _fetch_admin_key_from_ssm() -> str | None:
         return None
     value = result.stdout.strip()
     return value or None
-
-
-# --- Cache (SQLite) --------------------------------------------------------
 
 
 def _cache_dir() -> Path:
@@ -289,15 +265,9 @@ def _cache_put(key: str, value: Any) -> None:
 
 
 # --- iNat rate limiter -----------------------------------------------------
-# AsyncLimiter is a token-bucket cousin of the previous deque-based sliding
-# window: at most _INAT_RATE_MAX requests per _INAT_RATE_WINDOW_S, and
-# `await`-ing it yields to the event loop instead of blocking it. The old
-# implementation's time.sleep() blocked the loop, which mattered when the
-# loop was also serving the dashboard's parallel iNat fan-out.
+# AsyncLimiter: at most _INAT_RATE_MAX requests per _INAT_RATE_WINDOW_S. `await`-ing it yields to
+# the event loop, where a time.sleep() would block the dashboard's parallel iNat fan-out.
 _inat_limiter = AsyncLimiter(_INAT_RATE_MAX, _INAT_RATE_WINDOW_S)
-
-
-# --- External fetch: iNat --------------------------------------------------
 
 
 async def _fetch_inat_taxon(name: str) -> dict[str, Any] | None:
@@ -329,7 +299,6 @@ async def _fetch_inat_taxon(name: str) -> dict[str, Any] | None:
         data = resp.json()
     results = data.get("results") or []
     taxon = _pick_best_taxon(results, name)
-    # Cache both hits and misses so we don't re-query for modded names.
     _cache_put(cache_key, taxon or {})
     return taxon
 
@@ -363,9 +332,6 @@ def _photo_to_data_uri(data: bytes, mime: str = "image/jpeg") -> str:
     return f"data:{mime};base64,{base64.b64encode(data).decode()}"
 
 
-# --- External fetch: Wikipedia --------------------------------------------
-
-
 async def _fetch_wikipedia_summary(name: str) -> dict[str, Any] | None:
     cache_key = f"wiki:summary:{name.lower()}"
     cached = _cache_get(cache_key)
@@ -385,9 +351,6 @@ async def _fetch_wikipedia_summary(name: str) -> dict[str, Any] | None:
         return None
     _cache_put(cache_key, data)
     return data
-
-
-# --- Eco admin fetch -------------------------------------------------------
 
 
 async def fetch_species_list() -> list[str]:
@@ -419,7 +382,6 @@ async def fetch_species_population(species_id: str) -> list[PopulationSample]:
             continue
         if not header_seen:
             header_seen = True
-            # Header row is `"Time","Value"`. Skip if first cell isn't a number.
             try:
                 float(row[0])
             except (ValueError, IndexError):
@@ -431,9 +393,6 @@ async def fetch_species_population(species_id: str) -> list[PopulationSample]:
             continue
         samples.append(PopulationSample(day=seconds / 86400.0, value=value))
     return samples
-
-
-# --- Orchestration ---------------------------------------------------------
 
 
 def _extract_taxonomy(taxon: dict[str, Any]) -> list[dict[str, str]]:
@@ -468,14 +427,13 @@ async def build_species_payload(species_id: str, *, include_image: bool = True) 
     name = clean_species_name(species_id)
     payload = SpeciesPayload(name=name, species_id=species_id)
 
-    # 1. In-server population — cheap, try first.
     try:
         samples = await fetch_species_population(species_id)
     except httpx.HTTPStatusError as e:
         code = e.response.status_code
         if code == 401:
-            # "missing" sent operators hunting for a key that was configured
-            # (#219). A 401 with a key attached means it was rejected.
+            # "missing" sent operators hunting for a key that was configured. A 401 with a key
+            # attached means it was rejected.
             payload.error = (
                 "population data unavailable (admin API key rejected by the server)"
                 if _get_admin_api_key()
@@ -495,7 +453,6 @@ async def build_species_payload(species_id: str, *, include_image: bool = True) 
         payload.population_latest = samples[-1].value
         payload.population_delta = samples[-1].value - samples[0].value
 
-    # 2. iNat lookup for photo + taxonomy.
     taxon: dict[str, Any] | None = None
     try:
         taxon = await _fetch_inat_taxon(name)
@@ -517,13 +474,11 @@ async def build_species_payload(species_id: str, *, include_image: bool = True) 
                 if photo_bytes:
                     payload.photo_data_uri = _photo_to_data_uri(photo_bytes)
         payload.wiki_url = taxon.get("wikipedia_url")
-        # iNat embeds a wiki summary on the taxon itself sometimes.
         if taxon.get("wikipedia_summary"):
             payload.wiki_extract = _first_two_sentences(
                 _strip_html(str(taxon["wikipedia_summary"]))
             )
 
-    # 3. Wikipedia fallback if iNat missed or produced no summary.
     if not payload.wiki_extract:
         wiki = await _fetch_wikipedia_summary(name)
         if wiki and wiki.get("extract"):

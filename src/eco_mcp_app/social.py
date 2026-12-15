@@ -49,12 +49,12 @@ SOCIAL_ACTION_TYPES = (PLAY_ACTION, FIRST_LOGIN_ACTION, REPUTATION_ACTION)
 DEFAULT_CACHE_TTL_S = float(os.environ.get("ECO_SOCIAL_CACHE_TTL", "60"))
 MAX_ROWS_PER_ACTION = int(os.environ.get("ECO_SOCIAL_MAX_ROWS", "500000"))
 MAX_NEW_ARRIVALS = int(os.environ.get("ECO_SOCIAL_ARRIVALS", "60"))
-# The reputation graph grows with the square of the citizen count, so it is the
-# other array here that runs away. See eco-app#6076.
+# The reputation graph grows with the square of the citizen count, so it is the other array here
+# that runs away.
 MAX_REPUTATION_EDGES = int(os.environ.get("ECO_SOCIAL_REPUTATION_EDGES", "120"))
 SECONDS_PER_DAY = 86400.0
-# A game clock this far behind its own high-water mark has restarted. The exporter rows
-# carry no cycle id, so a restart is the only cycle boundary the data holds (COI-750).
+# A game clock this far behind its own high-water mark has restarted. The exporter rows carry no
+# cycle id, so a restart is the only cycle boundary the data holds.
 CYCLE_RESET_DROP_S = 10 * SECONDS_PER_DAY
 RECENT_WINDOW_DAYS = 7
 DAY_AXIS_NOTE = (
@@ -67,10 +67,9 @@ DAY_AXIS_NOTE = (
 NAMES_ALLOW_ENV = "ECO_SOCIAL_ALLOW_NAMES"
 
 _ACTIVITY_CITIZEN = ("Citizen", "Player", "User")
-# The live exporter emits the `Reputation*`-prefixed names first in each tuple;
-# the bare names behind them are older/other shapes kept for compatibility. The
-# prefixed names lead because a generic `Citizen` / `Player` column in this
-# export need not be the giver (#260).
+# The live exporter emits the `Reputation*`-prefixed names first in each tuple; the bare names
+# behind them are older/other shapes. The prefixed names lead because a generic `Citizen` / `Player`
+# column need not be the giver.
 _REP_GIVER = (
     "ReputationSender",
     "Citizen",
@@ -163,8 +162,8 @@ class SocialSurface:
     new_arrivals: list[dict[str, Any]] = field(default_factory=list)
     reputation_edges: list[dict[str, Any]] = field(default_factory=list)
     top_reputation_givers: list[tuple[str, float]] = field(default_factory=list)
-    # Header of the ReputationTransfer export, recorded so an unrecognised
-    # giver / receiver column can be fixed from the warning alone (#227).
+    # Header of the ReputationTransfer export, recorded so an unrecognised giver / receiver column
+    # can be fixed from the warning alone.
     reputation_columns_seen: list[str] = field(default_factory=list)
     top_reputation_receivers: list[tuple[str, float]] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
@@ -312,10 +311,9 @@ def parse_reputation_rows(
     except StopIteration:
         return 0
     pick = _mk_pick(header)
-    # Remember what the export actually offers. When none of the candidate
-    # giver columns match, naming the columns that *are* there is the whole
-    # difference between "extend the list" and "go probe the live server"
-    # (#227).
+    # Remember what the export actually offers: when no candidate giver column matches, naming the
+    # columns that are there is the difference between "extend the list" and "go probe the live
+    # server".
     surface.reputation_columns_seen = [c for c in header if c]
 
     consumed = 0
@@ -457,8 +455,8 @@ def build_surface(
         key=lambda event: event.time_s,
         reverse=True,
     )
-    # Say so. This was the one silent truncation in the tool suite: a caller
-    # read 60 rows with no way to know 124 existed. See #267.
+    # Say so: this was the one silent truncation in the tool suite (a caller read 60 rows with no
+    # way to know 124 existed).
     if len(arrivals) > MAX_NEW_ARRIVALS:
         surface.warnings.append(
             f"newArrivals: showing {MAX_NEW_ARRIVALS:,} of {len(arrivals):,} rows, "

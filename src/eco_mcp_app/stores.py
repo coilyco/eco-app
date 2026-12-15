@@ -48,22 +48,16 @@ from .crafting import _normalize_admin_base, _now_iso, prettify_eco_name
 from .ledger_window import WindowRequest, describe_window
 from .trades import DEFAULT_CACHE_TTL_S, _label, fetch_parsed_trades
 
-# Same short TTL rationale as the ledger: the directory is viewed in bursts and
-# store history moves slowly, so a brief cache keeps us off the admin endpoint.
 _CACHE_TTL_S = float(os.environ.get("ECO_STORES_CACHE_TTL", str(DEFAULT_CACHE_TTL_S)))
 _stores_cache: TTLCache[str, StoreDirectory] = TTLCache(maxsize=64, ttl=_CACHE_TTL_S)
 
-# Payload bounds — the SPA table is browsable, not exhaustive. Serialize the top
-# stores / traders by value; a truncation warning keeps the drop visible rather
-# than silent (AGENTS.md pull-everything rule).
+# Payload bounds - the SPA table is browsable, not exhaustive. Serialize the top stores / traders by
+# value; a truncation warning keeps the drop visible rather than silent.
 MAX_STORES = int(os.environ.get("ECO_STORES_MAX", "200"))
 MAX_TRADERS = int(os.environ.get("ECO_STORES_MAX_TRADERS", "200"))
-# Per-profile detail caps (keeps each row lean).
 TOP_ITEMS_PER_PROFILE = int(os.environ.get("ECO_STORES_TOP_ITEMS", "12"))
 TOP_COUNTERPARTIES = int(os.environ.get("ECO_STORES_TOP_COUNTERPARTIES", "10"))
 
-# Real seconds per in-game day — mirrors trades.SECONDS_PER_DAY so a store's
-# `lastDay` lines up with the ledger's day index.
 SECONDS_PER_DAY = 86400.0
 
 
@@ -130,15 +124,14 @@ class StoreProfile:
             ),
             "tradeCount": self.trade_count,
             "totalVolume": round(self.total_volume, 2),
-            # 185 currencies exist on Sirens, so a single volume scalar is only
-            # meaningful when the store trades in one of them. Say which case
-            # this is rather than leaving the reader to add unlike units (#236).
+            # 185 currencies exist on Sirens, so a single volume scalar is only meaningful when the
+            # store trades in one of them. Say which case this is rather than leaving the reader to
+            # add unlike units.
             "mixedCurrencyVolume": len(self.currencies) > 1,
             "sellCount": self.sell_count,
             "buyCount": self.buy_count,
             "uniqueCounterparties": self.unique_counterparties,
             "lastDay": round(self.last_day, 2),
-            # The per-currency breakout `totalVolume` flattens.
             "currencies": [[c, round(v, 2)] for c, v in self.currencies],
             "topItems": list(self.top_items),
             "topCounterparties": list(self.top_counterparties),
@@ -185,8 +178,8 @@ class StoreDirectory:
     source_base_url: str
     total_trades: int = 0
     per_type_counts: dict[str, int] = field(default_factory=dict)
-    # Detail rows vs hourly-rollup rows, so `perTypeCounts` (which counts rows)
-    # can be reconciled against `totalTrades` (which counts events). See #221.
+    # Detail rows vs hourly-rollup rows, so `perTypeCounts` (which counts rows) can be reconciled
+    # against `totalTrades` (which counts events).
     detailed_rows: int = 0
     rollup_rows: int = 0
     rollup_trades: int = 0
@@ -194,7 +187,6 @@ class StoreDirectory:
     traders: list[TraderProfile] = field(default_factory=list)
     total_stores: int = 0
     total_traders: int = 0
-    # The stretch of trades every profile covers, so a "top counterparty" says since when.
     window: dict[str, Any] | None = None
     warnings: list[str] = field(default_factory=list)
 
@@ -218,8 +210,8 @@ class StoreDirectory:
                     "a different population again and will not match."
                 ),
             },
-            # Reading a store's totalVolume requires knowing whether it mixes
-            # currencies; the per-store flag says so, this names the rule (#236).
+            # Reading a store's totalVolume requires knowing whether it mixes currencies; the
+            # per-store flag says so, this names the rule.
             "volumeNote": (
                 "totalVolume sums currency amounts across every currency a store traded in. "
                 "Where mixedCurrencyVolume is true it adds unlike units — read `currencies` "
@@ -311,8 +303,8 @@ def build_directory(
     directory = StoreDirectory(
         fetched_at_iso=_now_iso(),
         source_base_url=fetch.normalized_base_url,
-        # Count remains a valid merged-event total, but store/trader labels on
-        # hourly TradeAction rollups are only representative (eco-app#132).
+        # Count remains a valid merged-event total, but store/trader labels on hourly TradeAction
+        # rollups are only representative.
         total_trades=sum(t.event_count for t in fetch.parsed),
         per_type_counts=dict(fetch.per_type_counts),
         detailed_rows=sum(1 for t in fetch.parsed if not t.is_rollup),
@@ -339,7 +331,6 @@ def build_directory(
     for t in fetch.parsed:
         if t.is_rollup:
             continue
-        # --- store leg: needs a shop owner + a place to be a "store" ---
         if t.shop_owner_id:
             key = f"{t.location}|{t.shop_owner_id}"
             store = stores.get(key)
@@ -355,7 +346,6 @@ def build_directory(
                 store.currencies[t.currency] += t.currency_amount
             if t.item:
                 _fold_item(store.items[t.item], t.quantity, t.currency_amount, t.unit_price)
-            # Owner is the seller -> the store sold; owner is the buyer -> bought.
             counterparty_id = ""
             if t.shop_owner_id == t.seller_id:
                 store.sell_count += 1
@@ -370,7 +360,6 @@ def build_directory(
             if counterparty_id and counterparty_id != t.shop_owner_id:
                 store.counterparties[_label(counterparty_id, name_map)] += t.currency_amount
 
-        # --- trader legs: seller earns, buyer spends ---
         if t.seller_id:
             acc = _trader(t.seller_id)
             acc.trade_count += 1

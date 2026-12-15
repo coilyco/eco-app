@@ -53,9 +53,8 @@ class RecipesInput(BaseModel):
             'name, e.g. AnvilItem or "Anvil".'
         ),
     )
-    # The SPA's existing query params. `/preview/recipes.json` kept its path
-    # when the bespoke handler was replaced, so it keeps its contract too
-    # (eco-app#242) — the recipes and cost pages pass these today.
+    # The SPA's existing query params. `/preview/recipes.json` keeps its path and contract: the
+    # recipes and cost pages pass these.
     cost: str | None = Field(
         default=None,
         description="Truthy (1/true/yes/on) to run the cost engine over the returned recipes.",
@@ -64,8 +63,7 @@ class RecipesInput(BaseModel):
         default=None,
         description="Eco server whose market prices the leaves when `cost` is on.",
     )
-    # Aliased rather than renamed: the SPA already sends these spellings, and
-    # `/preview/recipes.json` keeps its query params (eco-app#242).
+    # Aliased rather than renamed: the SPA already sends these spellings.
     calorie_price: float = Field(
         default=0.0,
         alias="caloriePrice",
@@ -112,8 +110,7 @@ class PriceRecipeInput(BaseModel):
 WAVE3_TOOL_NAMES = frozenset({"get_recipes", "price_recipe"})
 
 WAVE3_PATHS: dict[str, str] = {
-    # Keeps the SPA's established path and query params; the bespoke handler
-    # this replaces lived here too.
+    # Keeps the SPA's established path and query params.
     "get_recipes": "/preview/recipes.json",
     "price_recipe": "/preview/price_recipe.json",
 }

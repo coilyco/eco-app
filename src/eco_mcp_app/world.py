@@ -75,7 +75,6 @@ WORLD_ACTIONS: tuple[tuple[str, str], ...] = (
     ("ChopTree", "extraction"),
 )
 
-# Human labels for the categories, in the order they should render.
 CATEGORY_LABELS: dict[str, str] = {
     "construction": "Construction",
     "objects": "Objects moved",
@@ -87,10 +86,8 @@ CATEGORY_LABELS: dict[str, str] = {
 }
 CATEGORY_ORDER: tuple[str, ...] = tuple(CATEGORY_LABELS.keys())
 
-# Rides the payload as a `*Note` key, so caveats_first fronts it ahead of the
-# bulk arrays. Names the unit because the unlabelled byCitizen total was the
-# only per-player number get_world carried, and "who built the roads" had no
-# honest answer from it (COI-2048).
+# Rides the payload as a `*Note` key, so caveats_first fronts it ahead of the bulk arrays. Names the
+# unit because the unlabelled byCitizen total was the only per-player number get_world carried.
 BY_CITIZEN_BY_CATEGORY_NOTE = (
     "byCitizenByCategory splits the world-action exporter rows by player within "
     "each category key, the same keys as categories. Each players pair is "
@@ -105,8 +102,6 @@ BY_CITIZEN_BY_CATEGORY_NOTE = (
 DEFAULT_BASE_URL = os.environ.get("ECO_ADMIN_BASE_URL", "http://eco.coilysiren.me:3001")
 DEFAULT_CACHE_TTL_S = float(os.environ.get("ECO_WORLD_CACHE_TTL", "300"))
 
-# Per-action safety valve, matching the crafting atlas — 500k rows is ~50 MB of
-# CSV, well past the late-cycle estimate and still sub-second to fold.
 MAX_ROWS_PER_ACTION = int(os.environ.get("ECO_WORLD_MAX_ROWS", "500000"))
 
 # Hotspot binning: world x/z are floored to this grid so nearby events cluster
@@ -140,30 +135,22 @@ class WorldAccumulator:
     per_action_counts: dict[str, int] = field(default_factory=dict)
     category_events: dict[str, int] = field(default_factory=lambda: defaultdict(int))
     category_volume: dict[str, float] = field(default_factory=lambda: defaultdict(float))
-    # Citizen holds raw numeric ids during the fold; resolved to names once every
-    # action has folded (eco-app#5). Value is the world-mutation event count.
+    # Citizen holds raw numeric ids during the fold, resolved to names once every action has folded.
+    # Value is the world-mutation event count.
     by_citizen: dict[str, int] = field(default_factory=lambda: defaultdict(int))
-    # Pollution-category events per citizen — the headline for the /climate
-    # cross-link (who is filling the air), split out from the overall shaper board.
     by_polluter: dict[str, int] = field(default_factory=lambda: defaultdict(int))
-    # category → citizen → events: the same rows as by_citizen, split by category
-    # so "top road builder" has an answer (COI-2048). Ids until names resolve.
+    # category → citizen → events: the same rows as by_citizen, split by category so "top road
+    # builder" has an answer. Ids until names resolve.
     by_citizen_category: dict[str, dict[str, int]] = field(default_factory=dict)
     # Actions whose exporter fetch errored, so a category with no rows because
     # nothing was fetched reads as unavailable and not as nobody did it.
     failed_actions: set[str] = field(default_factory=set)
-    # Pollution rows whose actor column was absent or non-numeric (#226).
     pollution_rows_without_actor: int = 0
-    # "Most-touched objects" is a count of *events* touching each object — how
-    # many times a block/object was placed, moved, dug, or chopped — NOT the
-    # summed `Count` column. `Count` is per-event quantity (blocks in a stack,
-    # units of ore, biomass of a felled tree), so summing it conflated units
-    # with touches and produced absurd headline numbers like "Dirt Ramp
-    # 19,516,641" (eco-app#82, the same harvest-biomass-vs-unit bug as #70).
+    # "Most-touched objects" counts *events* touching each object, NOT the summed `Count` column:
+    # `Count` is per-event quantity (stack size, ore units, felled biomass), so summing it conflated
+    # units with touches ("Dirt Ramp 19,516,641").
     by_object: dict[str, int] = field(default_factory=lambda: defaultdict(int))
-    # day → category → event count, the raw material for the SPA's timeline.
     timeline: dict[int, dict[str, int]] = field(default_factory=dict)
-    # binned (x, z) → event count, the "where" of world activity.
     hotspots: dict[tuple[int, int], int] = field(default_factory=lambda: defaultdict(int))
     warnings: list[str] = field(default_factory=list)
 
@@ -247,11 +234,9 @@ def aggregate_world_rows(
 
         cell = _bin_position(pick(row, idx, "ActionLocation", "Position") or "")
 
-        # --- fold ---
         acc.category_events[category] += 1
         acc.category_volume[category] += volume
         if obj:
-            # One touch per event — see WorldAccumulator.by_object (eco-app#82).
             acc.by_object[obj] += 1
         if citizen and _INT_RE.match(citizen):
             acc.by_citizen[citizen] += 1
@@ -260,9 +245,8 @@ def aggregate_world_rows(
             if category == "pollution":
                 acc.by_polluter[citizen] += 1
         elif category == "pollution":
-            # 838 PolluteAir events, none attributed: the rows carry no
-            # recognised actor column. Count them so the emptiness explains
-            # itself rather than reading as "nobody pollutes" (#226).
+            # PolluteAir events with no recognised actor column. Count them so the emptiness
+            # explains itself rather than reading as "nobody pollutes".
             acc.pollution_rows_without_actor += 1
         if day is not None:
             acc.timeline.setdefault(day, defaultdict(int))[category] += 1
@@ -312,9 +296,7 @@ class WorldActivity:
     source_base_url: str
     total_events: int = 0
     per_action_counts: dict[str, int] = field(default_factory=dict)
-    # (category_key, events, volume), ordered by CATEGORY_ORDER for stable series.
     categories: list[tuple[str, int, float]] = field(default_factory=list)
-    # (day, {category: events}) sorted by day ascending — the mutation timeline.
     timeline: list[tuple[int, dict[str, int]]] = field(default_factory=list)
     by_citizen: list[tuple[str, int]] = field(default_factory=list)
     by_polluter: list[tuple[str, int]] = field(default_factory=list)
@@ -324,9 +306,7 @@ class WorldActivity:
     by_citizen_category: list[tuple[str, int | None, list[tuple[str, int]] | None]] = field(
         default_factory=list
     )
-    # (object id, touch-event count) — see WorldAccumulator.by_object.
     by_object: list[tuple[str, int]] = field(default_factory=list)
-    # (x, z, events) coarse-binned, ranked by event count.
     hotspots: list[tuple[int, int, int]] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
 
