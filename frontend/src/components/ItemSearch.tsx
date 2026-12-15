@@ -11,7 +11,7 @@ function hitKey(hit: SearchHit): string {
   return hit.kind === "tag" ? `tag-${hit.tag.tag}` : `item-${hit.item.id}`
 }
 
-// The one search box, on every page (COI-4518). Enter asks /find, which answers
+// The one search box, on every page. Enter asks /find, which answers
 // with the item or tag page. Arrowing into a suggestion goes straight there. The
 // catalog is heavy, so it loads on first focus and never for a passing reader.
 export default function ItemSearch() {

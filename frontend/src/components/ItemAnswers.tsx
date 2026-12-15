@@ -9,9 +9,7 @@ import { isTypicalCycle, POOLED_CURRENCY, type PriceNorm } from "../lib/priceNor
 import type { PriceSuggestion } from "../lib/priceSuggestion"
 import type { Recipe, RecipeIndex } from "../lib/recipesApi"
 
-// The short answers under an item's name: what it sells for, where to buy it,
-// who buys it, how to make it. Each jumps to the section that says why
-// (COI-4723). docs/frontend/item-pages.md.
+// The short answers under an item's name: what it sells for, where to buy it, who buys it, how to make it. Each jumps to the section that says why. docs/frontend/item-pages.md.
 
 interface Props {
   /** Null until the market loads, and for good when it fails. */
@@ -21,7 +19,6 @@ interface Props {
   settled: boolean
   suggestion: PriceSuggestion | null
   reference: PriceNorm | null
-  /** Whether the page drew the section each answer jumps to. */
   hasPriceSection: boolean
   hasShelfSections: boolean
   makes: Recipe[]

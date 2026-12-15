@@ -47,7 +47,6 @@ def test_destroyed_meteor_says_which_day() -> None:
     assert cycle["meteor"]["destroyedOnDay"] == 57
     assert cycle["meteor"]["destroyedAtTime"] == "23:13"
     assert "destroyed on day 57 at 23:13" in cycle["meteor"]["summary"]
-    # The countdown stays null, and the state beside it says why.
     assert cycle["daysUntilMeteor"] is None
 
 
@@ -90,6 +89,6 @@ def test_no_meteor_and_unreported_are_distinct_states() -> None:
     assert to_payload({**_BASE, "HasMeteor": False})["cycle"]["meteor"]["state"] == "none"
     # Flagged, no countdown, no destruction record: honest unknown.
     assert to_payload({**_BASE, "HasMeteor": True})["cycle"]["meteor"]["state"] == "unreported"
-    # A negative countdown with no destruction record is also unreported (#237).
+    # A negative countdown with no destruction record is also unreported.
     passed = to_payload({**_BASE, "HasMeteor": True, "DaysUntilMeteor": -22})
     assert passed["cycle"]["meteor"]["state"] == "unreported"

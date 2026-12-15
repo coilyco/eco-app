@@ -32,7 +32,7 @@ def client(dist: Path) -> TestClient:
     return TestClient(create_app())
 
 
-# Exactly the paths recorded in the 24h trace sample on eco-app#215.
+# Exactly the paths recorded in a 24h trace sample.
 _PROBE_PATHS = [
     "/.env",
     "/.env.production",

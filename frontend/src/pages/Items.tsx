@@ -32,13 +32,8 @@ function sortItems(items: ItemStat[], key: SortKey): ItemStat[] {
   return [...items].sort((a, b) => f(b) - f(a))
 }
 
-// Directory of every item ever bought, sold, or crafted. Each row deep-links to
-// the per-item pivot (/item?item=<id>). The ?q= name filter and the ?sort=
-// column are deep-linkable. Craft-only items are hidden once anything has sold,
-// as noise for someone shopping. Before then they are the whole list (COI-4518).
-// Finding one item is the header search box's job, so this page has no box.
+// Directory of every item ever bought, sold, or crafted. Craft-only items are hidden once anything has sold, as noise for a shopper. Before then they are the whole list. Finding one item is the header search box's job, so this page has no box.
 export default function Items() {
-  // Refresh contract lives in freshness.ts, not here (eco-app#201).
   const itemsPlane = useFreshData("items", fetchItemIndex)
   const index = itemsPlane.data
   const error = itemsPlane.error
@@ -46,7 +41,6 @@ export default function Items() {
   const q = params.get("q") ?? ""
   const sort = (params.get("sort") ?? "activity") as SortKey
 
-  // Preserve the other params when one control changes.
   const update = (patch: Record<string, string>) => {
     const next: Record<string, string> = {}
     if (q) next.q = q

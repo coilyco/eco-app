@@ -88,7 +88,6 @@ async def test_fetch_species_population_parses_csv() -> None:
     )
     samples = await fetch_species_population("WheatSpecies")
     assert len(samples) == 3
-    # Seconds → days conversion.
     assert samples[0] == PopulationSample(day=1 / 86400.0, value=137)
     assert samples[2].value == 141
     assert samples[2].day == pytest.approx(1200 / 86400.0)
@@ -154,11 +153,9 @@ async def test_build_species_payload_happy_path() -> None:
     assert d["populationFirst"] == 40
     assert d["populationLatest"] == 41
     assert d["populationDelta"] == 1
-    # Taxonomy includes ancestors + species row.
     names = [t["name"] for t in d["taxonomy"]]
     assert "Animals" in names
     assert "American Bison" in names
-    # Extract was stripped and truncated.
     assert d["wikiExtract"]
     assert "<p>" not in d["wikiExtract"]
 
@@ -214,7 +211,6 @@ async def test_inat_response_is_cached() -> None:
     respx.get(host="static.inaturalist.org").mock(return_value=httpx.Response(200, content=b"jpg"))
     await build_species_payload("BisonSpecies")
     await build_species_payload("BisonSpecies")
-    # Second call must hit the SQLite cache, not iNat.
     assert inat_route.call_count == 1
 
 
@@ -285,13 +281,10 @@ async def test_get_species_tool_returns_card_blocks() -> None:
     payload = json.loads(raw_json)
     assert payload["speciesId"] == "BisonSpecies"
     assert payload["populationLatest"] == 24
-    # Just-data per eco-app#87: get_species no longer emits a widget.
     assert result.root.meta is None
 
 
-# ---------------------------------------------------------------------------
-# Admin key resolution (eco-app#219)
-# ---------------------------------------------------------------------------
+# Admin key resolution
 
 
 def test_species_accepts_the_shared_admin_token(monkeypatch: pytest.MonkeyPatch) -> None:

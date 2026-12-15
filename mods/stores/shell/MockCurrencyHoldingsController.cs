@@ -3,13 +3,8 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace EcoStoreExporter.Shell;
 
-// Same route and DTOs as the real mod with canned data, so the Python currency
-// consumer can develop and test the per-currency holder report against a live
-// C# HTTP server without booting Eco (the pattern mods/jobs and the stores
-// route use). The shelves below cover the shapes the real scanner emits: a
-// minted/backed currency held across several accounts (one government account
-// with no single owner -> null holder), and a personal/credit currency held by
-// its own player. See ../docs/currency-holdings.md.
+// Same route and DTOs as the real mod with canned data, for developing the Python consumer without booting Eco.
+// Covers a backed currency across several accounts (one government account, null holder) and a personal currency.
 [ApiController]
 [Route("api/v1/currency-holdings")]
 public class MockCurrencyHoldingsController : ControllerBase
@@ -21,8 +16,7 @@ public class MockCurrencyHoldingsController : ControllerBase
         {
             new CurrencyHoldingsDto(
                 Currency: "Sirens Credit",
-                // The id the action exporter writes into CurrencyTrade rows —
-                // the join key eco-app#217 needs to attribute trades by name.
+                // Join key the action exporter writes into CurrencyTrade rows.
                 Id: "2533707",
                 Backed: true,
                 AccountsCounted: 4,

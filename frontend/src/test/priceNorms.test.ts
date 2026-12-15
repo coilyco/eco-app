@@ -4,9 +4,7 @@ import path from "node:path"
 import { fileURLToPath } from "node:url"
 import { describe, expect, it } from "vitest"
 
-// The static half of eco-app#8368's acceptance check: an item price can only
-// reach the page through components/ItemPrice, which always carries its norm.
-// The render half, against real annotated payloads, is priceNormsRender.test.tsx.
+// An item price can only reach the page through components/ItemPrice, which always carries its norm. The render half is priceNormsRender.test.tsx.
 
 const SRC = path.join(fileURLToPath(import.meta.url), "../..")
 const sources = (dir: string) =>

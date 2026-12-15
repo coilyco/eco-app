@@ -80,7 +80,7 @@ _INVENTORY: dict[str, list[str]] = {
     "WorldActivity": [
         "byCitizen",
         # One group per category (at most seven), each holding a players list that
-        # grows with the player count and that _bound_nested_rows bounds (COI-2048).
+        # grows with the player count and that _bound_nested_rows bounds.
         "byCitizenByCategory",
         "byObject",
         "byPolluter",

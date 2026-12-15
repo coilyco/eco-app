@@ -56,10 +56,6 @@ from typing import Any
 from .crafting import prettify_eco_name
 from .recipes import Recipe, RecipeIndex
 
-# ---------------------------------------------------------------------------
-# Parameters
-# ---------------------------------------------------------------------------
-
 
 @dataclass(frozen=True)
 class CostParams:
@@ -79,11 +75,6 @@ class CostParams:
 
     def to_dict(self) -> dict[str, Any]:
         return {"caloriePrice": self.calorie_cost, "minutePrice": self.minute_cost}
-
-
-# ---------------------------------------------------------------------------
-# Node-level roll-up result (internal + serialized)
-# ---------------------------------------------------------------------------
 
 
 @dataclass
@@ -138,8 +129,6 @@ class _Resolver:
         self._memo: dict[str, NodeCost] = {}
         self._stack: set[str] = set()
 
-    # -- price lookups --
-
     def _market_price(self, item: str) -> float | None:
         if item in self._exact:
             return self._exact[item]
@@ -151,8 +140,6 @@ class _Resolver:
 
     def _tag_members(self, tag: str) -> list[str]:
         return list(self._index.tags.get(tag, []))
-
-    # -- core recursion --
 
     def item_cost(self, item: str) -> NodeCost:
         """Cheapest resolved cost of one unit of `item` (make-or-buy)."""
@@ -260,11 +247,6 @@ def _dedupe(items: list[str]) -> list[str]:
     return out
 
 
-# ---------------------------------------------------------------------------
-# Recipe-level roll-up (the serialized `cost` field)
-# ---------------------------------------------------------------------------
-
-
 @dataclass
 class IngredientCost:
     """One ingredient line of a recipe's cost breakdown."""
@@ -315,7 +297,7 @@ class RecipeCost:
             "perUnitCost": self.per_unit_cost,
             # None when a leaf did not price, matching perUnitCost. A partial
             # sum is not a cost: it made the least-known recipe look cheapest.
-            # The priced part survives in ingredients[]. See #266.
+            # The priced part survives in ingredients[].
             "totalCost": self.total_cost if self.complete else None,
             "ingredientCost": self.ingredient_cost if self.complete else None,
             "laborCost": self.labor_cost,

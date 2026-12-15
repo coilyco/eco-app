@@ -13,12 +13,8 @@ import { orNull } from "../lib/reach"
 
 const ROWS = 40
 
-// "Buy low here, sell high there" (eco-app#99): the cross-store arbitrage
-// spreads from the logistics board, ranked by opportunity (spread × movable
-// volume). Reads the same /preview/logistics.json plane /trade does, which can
-// 404 on a reset-gated shelf, so the page degrades to a clear note.
+// Cross-store arbitrage spreads from the logistics board, ranked by opportunity (spread × movable volume). Reads the /preview/logistics.json plane /trade does, which can 404 on a reset-gated shelf, so the page degrades to a note.
 export default function UsesArbitrage() {
-  // Refresh contract lives in freshness.ts, not here (eco-app#201).
   const logisticsPlane = useFreshData("logistics", (signal) => fetchLogistics(signal).catch(orNull))
   const logistics = logisticsPlane.data
   const loaded = !logisticsPlane.loading

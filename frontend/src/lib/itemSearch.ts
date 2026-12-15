@@ -1,10 +1,5 @@
-// What the site's one search box knows (COI-4518): every item and tag in the
-// recipe graph the server serves, mods included, traded this cycle or not.
-//
-// This is deliberately not a second item parser. Plurals, shorthand such as au3,
-// bare metals and aliases belong to price_by_stage's resolver (lib/itemLookup.ts).
-// What lives here is what that resolver has no notion of: tags, and filtering a
-// list of names as someone types.
+// The site's one search box: every item and tag in the recipe graph the server serves, mods included, traded this cycle or not.
+// Not a second item parser: plurals, shorthand such as au3, bare metals and aliases belong to price_by_stage's resolver (lib/itemLookup.ts). This holds what that resolver lacks: tags, and filtering names as someone types.
 
 import { itemPageHref, itemPageId } from "./itemPage"
 import type { RecipeIndex } from "./recipesApi"
@@ -15,10 +10,8 @@ export interface CatalogItem {
 }
 
 export interface CatalogTag {
-  /** The game's tag id, such as `Wood` or `HewnLog`. */
   tag: string
   name: string
-  /** What players call it beside its name: "wood log" for Wood. */
   aliases: string[]
   members: CatalogItem[]
 }
@@ -38,7 +31,6 @@ export function hitHref(hit: SearchHit): string {
   return hit.kind === "tag" ? tagHref(hit.tag.tag) : itemPageHref(hit.item.id)
 }
 
-/** `HewnLog` reads "Hewn Log", and `Burnable Fuel` stays as it is. */
 export function spacedName(id: string): string {
   return id.replace(/(?<=[a-z0-9])(?=[A-Z])/g, " ")
 }
@@ -98,7 +90,6 @@ export interface Phrase {
   wantsTag: boolean
 }
 
-/** "how much is a wood log worth?" asks about "wood log". */
 export function stripAsking(query: string): Phrase {
   const words = query.replace(/[?!.,"'’]/g, "").split(/\s+/).filter(Boolean)
   let wantsTag = false
@@ -121,13 +112,12 @@ function singulars(text: string): string[] {
   return [k, k.replace(/ies$/, "y"), k.replace(/es$/, ""), k.replace(/s$/, "")]
 }
 
-// URL ids get typed by hand, so "crop" means Crop (COI-4532). The exact spelling
+// URL ids get typed by hand, so "crop" means Crop. The exact spelling
 // wins, so two ids differing only by case would each stay reachable.
 function canonical<T>(all: T[], id: string, of: (x: T) => string): T | null {
   return all.find((x) => of(x) === id) ?? all.find((x) => of(x).toLowerCase() === id.toLowerCase()) ?? null
 }
 
-/** The game's id for what a URL says: "wheat" and "Wheat" both mean WheatItem. */
 export function resolveId(ids: string[], typed: string): string | null {
   const low = typed.toLowerCase()
   return (
@@ -148,7 +138,6 @@ export function canonicalItemPageId(catalog: Catalog, pageId: string): string | 
   return hit ? itemPageId(hit.id) : null
 }
 
-/** An item's tags, the narrowest first: "Grain" says more than "Product". */
 export function tagsOfItem(catalog: Catalog, pageId: string): CatalogTag[] {
   return catalog.tags
     .filter((t) => t.members.some((m) => itemPageId(m.id) === pageId))
@@ -169,7 +158,6 @@ export function findTag(catalog: Catalog, text: string): CatalogTag | null {
   return null
 }
 
-/** The item whose name or id is exactly these words. Anything looser is the resolver's job. */
 export function findItem(catalog: Catalog, text: string): CatalogItem | null {
   const k = key(text)
   if (!k) return null
@@ -182,7 +170,6 @@ function holds(label: string, words: string[]): boolean {
   return words.every((w) => parts.some((p) => p.startsWith(w)))
 }
 
-/** Names to offer while someone types, and what to show when nothing matches exactly. */
 export function suggest(catalog: Catalog, query: string, limit = 8): SearchHit[] {
   const { text, wantsTag } = stripAsking(query)
   const words = text.toLowerCase().split(/\s+/).filter(Boolean)

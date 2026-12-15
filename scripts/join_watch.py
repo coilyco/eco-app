@@ -35,8 +35,7 @@ import httpx
 from eco_mcp_app.server import normalize_server_url
 
 # The resolved target can be the SSM-sourced tailnet FQDN, which
-# scripts/resolve-eco-target.sh deliberately keeps out of terminal output. The
-# port and path are the parts worth seeing, so only the host is masked.
+# scripts/resolve-eco-target.sh keeps out of terminal output, so only the host is masked.
 _PUBLIC_HOSTS = frozenset({"localhost", "127.0.0.1", "eco.coilysiren.me", "kai-server.local"})
 
 
@@ -133,9 +132,7 @@ class JoinWatch:
         elapsed = obs.at - self.started_at
 
         if obs.online is None:
-            # A failed fetch carries no information about presence. It must not
-            # advance drop detection, or one dropped packet mid-hold reports a
-            # crash that never happened.
+            # A failed fetch says nothing about presence, so it must not advance drop detection.
             self._consecutive_errors += 1
             if obs.error:
                 self._errors.append(obs.error)
@@ -236,7 +233,6 @@ async def poll_once(client: httpx.AsyncClient, url: str, at: float) -> Observati
         info: dict[str, Any] = resp.json()
     except Exception as exc:
         return Observation(at=at, online=None, error=f"{type(exc).__name__}: {exc}")
-    # Field reads match to_payload() in eco_mcp_app.server.
     names = info.get("OnlinePlayersNames") or []
     return Observation(
         at=at,

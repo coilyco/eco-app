@@ -107,18 +107,13 @@ def test_aggregate_world_rows_folds_construction() -> None:
     assert n == 3
     assert acc.total_events == 3
     assert acc.category_events["construction"] == 3
-    # Volume is the summed Count (12 + 8 + 5).
     assert acc.category_volume["construction"] == pytest.approx(25.0)
-    # Objects count touch *events*, not summed Count: StoneItem is placed in
-    # two rows → 2 touches (was 12 + 8 = 20 under the old volume bug, #82).
+    # Objects count touch *events*, not summed Count: StoneItem is placed in two rows → 2 touches.
     assert acc.by_object["StoneItem"] == 2
-    # Citizen keyed by raw numeric id; each row is one event.
     assert acc.by_citizen["129312"] == 1
     assert acc.by_citizen["130409"] == 1
-    # Timeline buckets by in-game day: 6519/7000 → day 0, 95000 → day 1.
     assert acc.timeline[0]["construction"] == 2
     assert acc.timeline[1]["construction"] == 1
-    # Hotspots bin x/z to the 64-grid: (418,_,460) → (384, 448).
     assert acc.hotspots[(384, 448)] == 2
 
 
@@ -127,16 +122,13 @@ def test_aggregate_world_rows_realigns_shifted_row() -> None:
     acc = WorldAccumulator()
     csv_text = (
         "Block,Citizen,ActionLocation,Count,Time\n"
-        # Aligned row.
         '"StoneItem",129312,"418,75,460",12.0,6519\n'
         # Shifted: an undeclared HandsItem column before ActionLocation.
         '"BrickItem",130409,"HandsItem","420,75,462",8.0,7000\n'
     )
     aggregate_world_rows("ConstructOrDeconstruct", "construction", _rows(csv_text), acc)
-    # Both rows fold with real Count and Citizen despite the shift.
     assert acc.category_volume["construction"] == pytest.approx(20.0)
     assert acc.by_citizen["130409"] == 1
-    # The position triple never becomes an object key.
     assert "420,75,462" not in acc.by_object
 
 
@@ -162,18 +154,15 @@ def test_finalize_ranks_and_round_trips() -> None:
     aggregate_world_rows("ConstructOrDeconstruct", "construction", _rows(_CONSTRUCT_CSV), acc)
     aggregate_world_rows("DigOrMine", "extraction", _rows(_DIG_CSV), acc)
     activity = finalize(acc, "t", BASE)
-    # Categories ordered by CATEGORY_ORDER, only non-empty ones present.
     keys = activity.category_keys
     assert "construction" in keys and "extraction" in keys
-    # Objects ranked by touch-event count (#82), not summed Count: StoneItem
-    # (2 place rows) and IronOreItem (2 dig rows) each score 2 touches and lead
-    # BrickItem's single touch — no more runaway summed-Count headline numbers.
+    # Objects rank by touch-event count, not summed Count: StoneItem and IronOreItem score 2
+    # touches and lead BrickItem's single touch.
     obj = dict(activity.by_object)
     assert obj["StoneItem"] == 2
     assert obj["IronOreItem"] == 2
     assert obj["BrickItem"] == 1
     assert activity.by_object[-1] == ("BrickItem", 1)
-    # to_dict / from_dict round-trip preserves the ranked shape.
     from eco_mcp_app.world import WorldActivity
 
     again = WorldActivity.from_dict(activity.to_dict())
@@ -303,7 +292,7 @@ async def test_list_tools_includes_get_world() -> None:
 
 
 # Roads: ekans tamps three times, coilysiren once, so ekans is the top road
-# builder even though coilysiren has more events overall (COI-2048).
+# builder even though coilysiren has more events overall.
 _ROADS_CSV = (
     "Block,Citizen,ActionLocation,Count,Time\n"
     '"DirtRoadItem",130409,"300,70,300",4.0,8000\n'
@@ -324,7 +313,6 @@ def test_fold_splits_events_per_player_by_category() -> None:
 
     assert acc.by_citizen_category["roads"] == {"130409": 3, "129312": 1}
     assert acc.by_citizen_category["construction"] == {"129312": 1, "130409": 1, "129580": 1}
-    # The split reconciles with the totals it came from.
     for category, players in acc.by_citizen_category.items():
         assert sum(players.values()) == acc.category_events[category]
     assert acc.by_citizen["130409"] == 4
@@ -352,7 +340,6 @@ def test_finalize_ranks_each_category_and_resolves_names() -> None:
     assert roads["events"] == 4
     assert roads["players"] == [["ekans", 3], ["Citizen #129312", 1]]
     assert "TampRoad" in payload["byCitizenByCategoryNote"]
-    # Keyed by the same category names the server-wide split already uses.
     assert {g["key"] for g in payload["byCitizenByCategory"]} <= {
         c["key"] for c in payload["categories"]
     }
@@ -370,7 +357,6 @@ def test_a_category_whose_actions_all_failed_is_null_not_empty() -> None:
     assert groups["roads"] == {"key": "roads", "label": "Roads", "events": None, "players": None}
     assert groups["pollution"]["players"] is None
     assert groups["construction"]["players"] is not None
-    # A fetched category with no rows is simply absent, as in categories.
     assert "garbage" not in groups
     assert "objects" not in groups
 
@@ -423,7 +409,6 @@ async def test_the_tool_names_the_top_road_builder_at_every_limit(
     assert one_roads["players"] == [["ekans", 3]]
     assert any(w.startswith("byCitizenByCategory.roads.players:") for w in one["warnings"])
     assert not any(w.startswith("byCitizenByCategory.") for w in full.get("warnings", []))
-    # Every group's list obeys limit, and the server-wide summary is whole.
     assert all(len(g["players"]) <= 1 for g in one["byCitizenByCategory"])
     assert one["perActionCounts"]["TampRoad"] == 4
     assert list(one).index("byCitizenByCategoryNote") < list(one).index("byCitizen")

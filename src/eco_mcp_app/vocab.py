@@ -4,7 +4,6 @@ A client that calls a tool without a model (Sirens Echo's direct tool reply,
 sirens-echo#8249) has to turn "where can I buy limestone" into `item=...`
 deterministically. These resources publish the closed sets to match against,
 and `_meta["coilyco/args"]` on each tool says which set feeds which argument.
-Contract: docs/dual-route-inventory.md#reply-templates.
 """
 
 from __future__ import annotations
@@ -24,18 +23,17 @@ WINDOWS_URI = "eco://vocab/windows"
 MAX_WINDOW_DAYS = 60
 ARGS_META_KEY = "coilyco/args"
 
-# Which vocabulary and which entry field each templated argument takes. The
-# field is what the tool's own handler accepts (see the contract doc).
-# Shop words are items too (Store), and in a trade question they mean the shop,
-# so the trade tools never take them as the item (sirens-echo#8249).
+# Which vocabulary and which entry field each templated argument takes. The field is what the tool's
+# own handler accepts (see the contract doc). Shop words are items too (Store), and in a trade
+# question they mean the shop, so the trade tools never take them as the item.
 SHOP_WORDS = ["store", "shop", "market"]
 TOOL_ARGS: dict[str, dict[str, dict[str, Any]]] = {
     # A store is named by its own words, which are often item words too ("Food Coming
     # Soon"). The harness spends the words a store name matched before it fills item.
     "find_trade": {
         # `evidence`: a hit is told to the caller's tool picker, since a store is often named
-        # without the word "store" ("stock check food coming soon"), and the picker reads that
-        # as a general question (COI-3279).
+        # without the word "store" ("stock check food coming soon"), and the picker reads that as a
+        # general question.
         "store": {
             "vocabulary": STORES_URI,
             "field": "name",
@@ -46,7 +44,7 @@ TOOL_ARGS: dict[str, dict[str, dict[str, Any]]] = {
     },
     # The store's given name, as in find_trade: the owner question ("who owns <store>").
     "get_stores": {"store": {"vocabulary": STORES_URI, "field": "name", "ignore": SHOP_WORDS}},
-    # What a named store sold, over an optional stretch of days (COI-3407).
+    # What a named store sold, over an optional stretch of days.
     "get_trades": {
         "store": {"vocabulary": STORES_URI, "field": "name", "ignore": SHOP_WORDS},
         "item": {"vocabulary": ITEMS_URI, "field": "name", "ignore": SHOP_WORDS},
@@ -62,8 +60,8 @@ TOOL_ARGS: dict[str, dict[str, dict[str, Any]]] = {
     "get_market": {"item": {"vocabulary": ITEMS_URI, "field": "id", "ignore": SHOP_WORDS}},
     "price_recipe": {"product": {"vocabulary": ITEMS_URI, "field": "id"}},
     "get_currency": {"currency": {"vocabulary": CURRENCIES_URI, "field": "name"}},
-    # Its own set: the items with trade history, plus "iron" for Iron Bar, exactly
-    # what the tool resolves (teable:coilyco/eco-app#8423).
+    # Its own set: the items with trade history, plus "iron" for Iron Bar, exactly what the tool
+    # resolves.
     "price_by_stage": {
         "item": {"vocabulary": PRICED_ITEMS_URI, "field": "name", "ignore": SHOP_WORDS},
         # "none" is a stage and an everyday word, so only BU0 fills it.

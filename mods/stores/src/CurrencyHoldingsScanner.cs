@@ -3,41 +3,16 @@ using static EcoStoreExporter.Reflect;
 
 namespace EcoStoreExporter;
 
-// Walks live economy state and, per currency, exports the top account balances -
-// the one piece of DiscordLink's `Currency <name>` that trade history cannot
-// reconstruct (eco-app#58). `PersonalWealthInDefaultCurrency` is a single
-// aggregate series and `CurrencyTrade` rows are flows, not balances; only the
-// in-process `CurrencyManager` carries per-account, per-currency holdings.
-//
-// Why almost-all reflection, unlike the typed CurrencyManager API? Same two
-// reasons StoreScanner documents, sharpened by the fact that this mod's ONLY CI
-// signal is the compile gate and its NuGet egress is flaky:
-//
-//  1. API drift. The Eco.Gameplay.Economy graph (CurrencyManager, Currency,
-//     BankAccount, CurrencyHolding) renames and moves members across beta
-//     releases. Reaching every economy member by name via Reflect.FindType /
-//     GetStaticMember / GetMember means the mod keeps COMPILING regardless of
-//     that drift - a wrong guess degrades to an empty response, it never breaks
-//     the build. Taking a compile-time dependency on, say, CurrencyManager.Currencies
-//     would fail the gate the day that member is renamed.
-//
-//  2. Dangling references. Orphaned accounts and currencies removed by a mod
-//     update can survive a save migration (the gaming-eco-investigation case
-//     library). Every hop is null- and exception-guarded and skips-and-continues.
-//
-// The ONE typed touchpoint is `UserManager` (Eco.Gameplay.Players) for the
-// id->name join, exactly as mods/jobs' CitizensApiController uses it and as
-// StoreScanner uses the stable `WorldObjectManager`. A partial holdings table is
-// the correct answer; a 500 is not. Contract: ../docs/currency-holdings.md.
+// Per-currency top account balances, reached by reflection so the mod keeps compiling when the
+// Eco.Gameplay.Economy graph renames members across releases (the compile gate is this mod's only CI signal):
+// a wrong guess degrades to an empty response. Orphaned accounts and removed currencies can survive save
+// migrations, so every hop is null- and exception-guarded. UserManager is the one typed touchpoint. A partial table is correct, a 500 is not.
 public static class CurrencyHoldingsScanner
 {
-    // Per-currency truncation. DiscordLink shows a handful; we export a deeper
-    // slice so the Python report can re-rank/re-cap. Totals below are over ALL
-    // accounts, so truncation here never distorts the money-supply figure.
+    // Per-currency truncation only: totals cover ALL accounts, so the money-supply figure is never distorted.
     private const int TopHoldersCap = 25;
 
-    // Fully-qualified economy type names, tried in order. The assembly they live
-    // in is not assumed - Reflect.FindType scans every loaded assembly.
+    // Tried in order. The assembly is not assumed - Reflect.FindType scans every loaded assembly.
     private static readonly string[] CurrencyManagerTypes =
     {
         "Eco.Gameplay.Economy.CurrencyManager",
@@ -62,19 +37,15 @@ public static class CurrencyHoldingsScanner
         {
             var names = BuildUserNameMap();
 
-            // Currency ref -> accumulator. Reference identity keys holdings back
-            // to the same Currency object the manager listed, even when two
-            // currencies share a display name.
+            // Reference identity keys holdings back to the manager's Currency object, even when two share a display name.
             var byCurrency = new Dictionary<object, CurrencyAcc>(ReferenceEqualityComparer.Instance);
 
-            // Seed from the manager's currency roster so a currency with zero
-            // holdings still appears (empty holder list, zero totals).
+            // Seed from the roster so a currency with zero holdings still appears.
             foreach (var currency in EnumerateCurrencies())
             {
                 Acc(byCurrency, currency);
             }
 
-            // Fold every account's holdings into the accumulators.
             foreach (var account in EnumerateAccounts())
             {
                 FoldAccount(account, names, byCurrency);
@@ -86,19 +57,16 @@ public static class CurrencyHoldingsScanner
                 result.Add(acc.Build(TopHoldersCap));
             }
 
-            // Richest currencies first, matching how the roster surfaces "top".
             result.Sort((a, b) => b.TotalHoldings.CompareTo(a.TotalHoldings));
             return result;
         }
         catch
         {
-            // CurrencyManager unready during early init, or the whole economy
-            // graph moved. Best-effort: an empty list, never a 500.
+            // Best-effort: manager unready or economy graph moved. Empty list, never a 500.
             return new List<CurrencyHoldingsDto>();
         }
     }
 
-    // --- currencies -----------------------------------------------------------
 
     private static IEnumerable<object> EnumerateCurrencies()
     {
@@ -113,8 +81,7 @@ public static class CurrencyHoldingsScanner
         {
             acc = new CurrencyAcc(
                 name: AsString(GetMember(currency, "Name", "MarkupName", "DisplayName")) ?? "Unknown Currency",
-                // The join key the action exporter writes into CurrencyTrade
-                // rows. See CurrencyHoldingsDto.Id and eco-app#217.
+                // Join key the action exporter writes into CurrencyTrade rows.
                 id: AsString(GetMember(currency, "Id", "CurrencyId", "ObjectId")),
                 backed: ReadBacked(currency));
             map[currency] = acc;
@@ -137,23 +104,20 @@ public static class CurrencyHoldingsScanner
             if (lowered.Contains("personal") || lowered.Contains("credit")) return false;
         }
 
-        // A backing item present at all means it is a backed currency.
         if (GetMember(currency, "BackingItem", "Backing") is not null) return true;
 
         return null;
     }
 
-    // --- accounts -------------------------------------------------------------
 
     private static IEnumerable<object> EnumerateAccounts()
     {
-        // Strategy 1: the currency manager itself may expose the account list.
+        // Fallback chain: currency manager, BankAccountManager singleton, then Registrars.Get<BankAccount>().
         var manager = FindType(CurrencyManagerTypes);
         var fromManager = GetStaticMember(manager, "Accounts", "AllAccounts", "BankAccounts");
         var seq = AsSequence(fromManager).ToList();
         if (seq.Count > 0) return seq;
 
-        // Strategy 2: a dedicated BankAccountManager singleton.
         var bamType = FindType(BankAccountManagerTypes);
         var bamObj = GetStaticMember(bamType, "Obj", "Instance", "Manager");
         var fromBam = GetMember(bamObj, "Accounts", "AllAccounts", "BankAccounts")
@@ -161,7 +125,6 @@ public static class CurrencyHoldingsScanner
         seq = AsSequence(fromBam).ToList();
         if (seq.Count > 0) return seq;
 
-        // Strategy 3: the generic registrar, Registrars.Get<BankAccount>().
         var registrars = FindType("Eco.Core.Systems.Registrars", "Eco.Shared.Systems.Registrars");
         var accountType = FindType(BankAccountTypes);
         var fromRegistrar = InvokeStaticGeneric(registrars, accountType, "Get", "All", "GetAll");
@@ -175,10 +138,8 @@ public static class CurrencyHoldingsScanner
             var accountName = AsString(GetMember(account, "Name", "MarkupName", "DisplayName")) ?? "Bank Account";
             var holder = ResolveHolder(account, names);
 
-            // BankAccount.CurrencyHoldings is a ControllerDictionary<Currency,
-            // CurrencyHolding>. Enumerating it directly yields KeyValuePairs, so
-            // prefer its `.Values` (the CurrencyHolding objects). Fall back to a
-            // plain-list accessor for any Eco version that exposes one instead.
+            // CurrencyHoldings is a ControllerDictionary, so enumerating it yields KeyValuePairs: prefer `.Values`,
+            // and fall back to a plain-list accessor on versions that expose one.
             var holdingsObj = GetMember(account, "CurrencyHoldings", "Holdings", "CurrencyHolding")
                               ?? Invoke(account, "GetCurrencyHoldings");
             var holdings = GetMember(holdingsObj, "Values") ?? holdingsObj;
@@ -187,8 +148,7 @@ public static class CurrencyHoldingsScanner
             {
                 try
                 {
-                    // A CurrencyHolding exposes `.Currency` directly; a dictionary
-                    // KeyValuePair (the fallback path) carries it under `.Value`.
+                    // A CurrencyHolding exposes .Currency directly; a KeyValuePair (fallback path) carries it under .Value.
                     var holding = GetMember(raw, "Currency") is not null ? raw : GetMember(raw, "Value") ?? raw;
 
                     var currency = GetMember(holding, "Currency");
@@ -211,13 +171,10 @@ public static class CurrencyHoldingsScanner
         }
     }
 
-    // The account's owning citizen name, joined via UserManager where the
-    // account only yields a numeric user id. Null for accounts with no single
-    // owner (government/company accounts) - the account name carries those.
+    // Owning citizen name via UserManager. Null for government/company accounts (the account name carries those).
     private static string? ResolveHolder(object account, Dictionary<int, string> names)
     {
-        // AccountOwner is Eco's single-owner accessor (null for government/company
-        // accounts); Creator/AnyUser are best-effort fallbacks.
+        // AccountOwner is Eco's single-owner accessor; Creator/AnyUser are best-effort fallbacks.
         var owner = GetMember(account, "AccountOwner", "Creator", "OwnerUser", "Owner", "AnyUser", "Player");
         if (owner is null) return null;
 
@@ -230,7 +187,6 @@ public static class CurrencyHoldingsScanner
         return null;
     }
 
-    // --- user id -> name join (the one typed touchpoint) ----------------------
 
     private static Dictionary<int, string> BuildUserNameMap()
     {
@@ -251,7 +207,6 @@ public static class CurrencyHoldingsScanner
         return map;
     }
 
-    // Mutable per-currency accumulator, materialized into a CurrencyHoldingsDto.
     private sealed class CurrencyAcc
     {
         private readonly string name;

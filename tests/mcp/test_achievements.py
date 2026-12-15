@@ -50,7 +50,6 @@ def test_parse_achievement_extracts_target_and_current() -> None:
     assert row["name"] == "Cultural Awakening"
     assert row["target"] == 250
     assert row["current"] == pytest.approx(57.6)
-    # 57.6 / 250 ~= 23.04%
     assert 23.0 <= row["pct"] <= 23.1
 
 
@@ -61,7 +60,6 @@ def test_parse_achievement_strips_all_eco_markup() -> None:
     assert "</style>" not in stripped
     assert "<icon" not in stripped
     assert "</icon>" not in stripped
-    # Content survives
     assert "22.72 Culture" in stripped
 
 

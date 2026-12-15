@@ -52,12 +52,12 @@ class BoundedServerInput(ServerInput):
     limit: int = Field(default=50, ge=0, description=LIMIT_DESCRIPTION)
 
 
-# A default get_stores call has to fit a 16 KB tool-result bound. Five rows with
-# two nested entries each measured 11.5 KB on Cycle 14 (teable:coilyco/eco-app#8354).
+# A default get_stores call has to fit a 16 KB tool-result bound: five rows with two nested entries
+# each measured 11.5 KB on Cycle 14.
 STORES_ROW_LIMIT = 5
 STORES_NESTED_LIMIT = 2
-# Whole filtered rows ran to 27 KB, so any bounded call is also held to this,
-# leaving room for the markdown block under 16 KB (teable:coilyco/eco-app#8359).
+# Whole filtered rows ran to 27 KB, so any bounded call is also held to this, leaving room for the
+# markdown block under 16 KB.
 STORES_MAX_JSON_BYTES = 13_000
 
 
@@ -161,8 +161,8 @@ class TradeInput(BoundedServerInput):
 class FindTradeInput(TradeInput):
     """`find_trade`'s filters: TradeInput plus the named-store query (COI-758)."""
 
-    # None lets the handler pick the default: a few overview rows when no filter
-    # is set, the ordinary slice otherwise (COI-3373).
+    # None lets the handler pick the default: a few overview rows when no filter is set, the
+    # ordinary slice otherwise.
     limit: int | None = Field(  # type: ignore[assignment]
         default=None,
         ge=0,

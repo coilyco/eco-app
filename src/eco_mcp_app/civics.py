@@ -60,12 +60,8 @@ from .crafting import (
     fetch_citizen_name_map,
 )
 
-# --- Civic action exporters (one CSV row per event) ------------------------
-#
-# Grouped by the surface they feed. Every name here is an action dataset on
-# the live server's `/datasets/flatlist`; the exporter endpoint streams the
-# row-level CSV. A disabled / missing action 401/404s and is skipped rather
-# than fatal — a partial civic picture is still useful.
+# Every name is an action dataset on the live server /datasets/flatlist. A missing or disabled
+# action 401/404s and is skipped, not fatal.
 ELECTION_ACTIONS: tuple[str, ...] = (
     "StartElection",
     "Vote",
@@ -87,13 +83,8 @@ SETTLEMENT_ACTIONS: tuple[str, ...] = (
 )
 CIVICS_ACTION_TYPES: tuple[str, ...] = ELECTION_ACTIONS + DEMOGRAPHIC_ACTIONS + SETTLEMENT_ACTIONS
 
-# --- Civics & people daily-count series (via /datasets/get) ----------------
-#
-# The trend half: daily counts of the civic actions above, giving turnout /
-# demographic / settlement movement *over time* for the charts. These names
-# resolve as datasets on the server (an action dataset also exposes a daily
-# count series). Fetched
-# best-effort — an unknown or empty series is skipped, never fatal.
+# Daily counts of the civic actions above, for the trend charts. Fetched best-effort: an unknown or
+# empty series is skipped.
 CIVICS_SERIES: tuple[str, ...] = (
     "Vote",
     "DidntVote",
@@ -109,17 +100,15 @@ CIVICS_SERIES: tuple[str, ...] = (
 
 DEFAULT_CACHE_TTL_S = float(os.environ.get("ECO_CIVICS_CACHE_TTL", "60"))
 
-# Per-action safety valve, same rationale as trades: 500k rows is well past
-# any realistic late-cycle civic log and still sub-second to fold.
+# Per-action safety valve, same rationale as trades: 500k rows is past any realistic civic log.
 MAX_ROWS_PER_ACTION = int(os.environ.get("ECO_CIVICS_MAX_ROWS", "500000"))
 
 # How many individual events we keep per surface for the browsable lists (the
 # aggregates always see every row; these caps only bound the shipped lists).
 MAX_EVENTS = int(os.environ.get("ECO_CIVICS_EVENTS", "400"))
 
-# Upper bound on the daily-series day range we request. Cycles seldom run past
-# a few hundred in-game days; 3650 (10 in-game years) is comfortably generous
-# and the endpoint just returns whatever data exists within it.
+# Upper bound on the daily-series day range requested (3650 = 10 in-game years). The endpoint
+# returns whatever exists.
 SERIES_DAY_END = int(os.environ.get("ECO_CIVICS_SERIES_DAY_END", "3650"))
 
 # In-game day length in real seconds — matches the species population CSV's
@@ -136,10 +125,8 @@ def _cache_key(base_url: str, api_key: str | None) -> str:
 
 # Per-action candidate columns for the "subject" of a civic event — the thing
 # the event is *about* (an election's name, a settlement's name, a demographic
-# label). The exact civic CSV headers weren't captured live this cycle
-# (eco-app#7), so we scan a generous candidate list header-keyed and take the
-# first that yields a real name. A miss just leaves the subject blank; the
-# citizen actor + per-type counts carry the report regardless.
+# label). The exact civic CSV headers were never captured live, so scan a generous candidate list
+# header-keyed and take the first real name. A miss leaves the subject blank.
 _SUBJECT_CANDIDATES: dict[str, tuple[str, ...]] = {
     "StartElection": ("ElectionName", "Election", "Name", "Title", "Proposition"),
     "Vote": ("ElectionName", "Election", "Name", "Title", "Proposition"),
@@ -179,58 +166,46 @@ class CivicsReport:
     fetched_at_iso: str
     source_base_url: str
     total_events: int = 0
-    # action -> rows folded (0 = fetched-but-empty).
     per_action_counts: dict[str, int] = field(default_factory=dict)
 
-    # --- Elections & turnout ---
     elections_started: int = 0
     elections_won: int = 0
     elections_lost: int = 0
     votes_cast: int = 0
     abstentions: int = 0
     # Votes whose actor id the citizens join could not name. Counted, never
-    # ranked — an unresolved id on the voter roll was an invented player (#223).
+    # ranked: an unresolved id on the voter roll was an invented player.
     unresolved_voter_ids: int = 0
-    # Recent StartElection events: {subject, proposer, day}.
     recent_elections: list[dict[str, Any]] = field(default_factory=list)
-    # Recent WonElection events: {subject, winner, day}.
     recent_outcomes: list[dict[str, Any]] = field(default_factory=list)
-    # (name, votes) most-active voters, heaviest first.
     top_voters: list[tuple[str, int]] = field(default_factory=list)
 
-    # --- Demographics ---
     # Event counts — these reconcile with perActionCounts. The civic exports
     # repeat whole runs of identical rows (a day-19 joined block appeared three
     # times verbatim), so an event count is not a headcount: Sirens reported
-    # citizensGained 371 on a server that has seen 165 distinct players ever
-    # (#224). The distinct counts below are the headcount.
+    # citizensGained 371 on a server that has seen 165 distinct players ever.
+    # The distinct counts below are the headcount.
     citizens_gained: int = 0
     citizens_lost: int = 0
     distinct_citizens_gained: int = 0
     distinct_citizens_lost: int = 0
-    # Exact-duplicate demographic rows dropped from `recent_demographics`.
     duplicate_demographic_events: int = 0
     residency_moves: int = 0
     demographic_changes: int = 0
-    # Recent BecomeCitizen / LeaveCitizenship events: {name, day, kind}.
     recent_demographics: list[dict[str, Any]] = field(default_factory=list)
 
-    # --- Settlements ---
     # A founding and a foundation placement are different events: the stake is
     # a precursor that may never become a settlement. Summing them reported 17
-    # settlements on a server with 5 (#225), so they are counted separately.
+    # settlements on a server with 5, so they are counted separately.
     settlements_founded: int = 0
     settlement_foundations_placed: int = 0
     homesteads_started: int = 0
-    # Recent settlement / homestead events: {subject, founder, day, kind}.
     recent_settlements: list[dict[str, Any]] = field(default_factory=list)
 
-    # --- Trend (daily-count series) ---
-    # series name -> [(day, value), ...] sorted by day. Empty series omitted.
     trend: dict[str, list[tuple[float, float]]] = field(default_factory=dict)
 
     # Actions whose exporter could not be read (401, 404, transport error).
-    # A scalar derived only from these is unmeasured, not zero (#259).
+    # A scalar derived only from these is unmeasured, not zero.
     unavailable_actions: list[str] = field(default_factory=list)
 
     warnings: list[str] = field(default_factory=list)
@@ -284,7 +259,7 @@ class CivicsReport:
             "perActionCounts": dict(self.per_action_counts),
             # Whether any civic exporter answered. Without this a rejected admin
             # key and a genuinely quiet server were indistinguishable, and the
-            # zeros below read as a measurement (#259).
+            # zeros below read as a measurement.
             "adminAvailable": self.admin_available,
             "unavailableActions": list(self.unavailable_actions),
             "measurementNote": (
@@ -307,8 +282,6 @@ class CivicsReport:
             "citizensGained": self._opt(self.citizens_gained, "BecomeCitizen"),
             "citizensLost": self._opt(self.citizens_lost, "LeaveCitizenship"),
             "netCitizens": self.net_citizens,
-            # People, not events. `citizensGained` counts BecomeCitizen rows,
-            # which the exporter repeats; these count who (#224).
             "distinctCitizensGained": self._opt(self.distinct_citizens_gained, "BecomeCitizen"),
             "distinctCitizensLost": self._opt(self.distinct_citizens_lost, "LeaveCitizenship"),
             "netDistinctCitizens": self.net_distinct_citizens,
@@ -385,7 +358,7 @@ def parse_civic_rows(
                 day=time_s / SECONDS_PER_DAY,
                 citizen_id=pick(row, idx, *_CITIZEN_CANDIDATES),
                 # Kept raw: these columns key by id on the live exports, and
-                # `_clean_name` blanked every one of them (#223). `_subject`
+                # `_clean_name` blanked every one of them. `_subject`
                 # resolves or reports the id at build time.
                 subject=pick(row, idx, *subject_cols),
                 location=pick(row, idx, "ActionLocation", "Position"),
@@ -428,7 +401,6 @@ def _subject(raw: str, name_map: dict[str, str]) -> tuple[str | None, str | None
     value = (raw or "").strip()
     if not value:
         return None, None
-    # A position triple is a genuine misalignment artifact; drop it.
     if "," in value and _NONSENSE_KEY_RE.match(value):
         return None, None
     return _actor(value, name_map)
@@ -443,17 +415,14 @@ def build_report(
     report.total_events = len(parsed)
 
     voter_counts: dict[str, int] = defaultdict(int)
-    # Distinct people behind the demographic event stream, and the exact
-    # duplicate rows we drop from the browsable list (#224).
     gained_people: set[str] = set()
     lost_people: set[str] = set()
     seen_demographics: set[tuple[str, int, bool, str]] = set()
-    # Newest first so the "recent" lists lead with the latest events.
     ordered = sorted(parsed, key=lambda e: e.time_s, reverse=True)
 
     for e in ordered:
         # An id the citizens join cannot name is reported as an id, never as a
-        # "Citizen #<id>" person (#223).
+        # "Citizen #<id>" person.
         name, actor_id = _actor(e.citizen_id, name_map)
         subject, subject_id = _subject(e.subject, name_map)
         day = int(e.day)
@@ -488,8 +457,6 @@ def build_report(
             if name:
                 voter_counts[name] += 1
             elif actor_id:
-                # Counted, but never ranked as a person — an unresolved id on
-                # the voter roll inflated turnout with a non-existent player.
                 report.unresolved_voter_ids += 1
         elif e.action == "DidntVote":
             report.abstentions += 1
@@ -503,7 +470,7 @@ def build_report(
                 lost_people.add(e.citizen_id or f"?{len(lost_people)}")
             # The exporter repeats whole runs of identical rows — a day-19
             # joined block appeared three times verbatim — so the same person,
-            # day and kind is one event to show, not three (#224).
+            # day and kind is one event to show, not three.
             row_key = (e.citizen_id, day, joined, e.subject)
             if row_key in seen_demographics:
                 report.duplicate_demographic_events += 1
@@ -576,8 +543,6 @@ class CivicsFetch:
     series: dict[str, list[tuple[float, float]]] = field(default_factory=dict)
     name_map: dict[str, str] = field(default_factory=dict)
     per_action_counts: dict[str, int] = field(default_factory=dict)
-    # Actions whose exporter could not be read at all, so a caller can tell an
-    # unmeasured scalar from a measured zero (#259).
     unavailable_actions: list[str] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
 
@@ -648,7 +613,6 @@ async def _fetch_series(
     except (httpx.HTTPError, ValueError):
         return []
     points = _parse_series_points(data)
-    # Times are seconds since cycle start (daily samples); collapse to day.
     return [(t / SECONDS_PER_DAY, v) for t, v in points]
 
 
@@ -696,7 +660,6 @@ async def fetch_civics_raw(
                     parse_civic_rows(
                         action, batch, parsed, per_action_counts, warnings, max_rows=remaining
                     )
-                # Record fetched-but-empty so the UI tells "empty" from "errored".
                 per_action_counts.setdefault(action, 0)
             except httpx.HTTPStatusError as e:
                 warnings.append(f"{action}: HTTP {e.response.status_code}")
@@ -705,8 +668,6 @@ async def fetch_civics_raw(
                 warnings.append(f"{action}: {type(e).__name__}: {e}")
                 unavailable_actions.append(action)
 
-        # Daily-count series for the trend charts, best-effort. Empty series are
-        # dropped so the payload only carries lines worth drawing.
         series: dict[str, list[tuple[float, float]]] = {}
         for name in CIVICS_SERIES:
             points = await _fetch_series(http, normalized, name, headers)
@@ -867,7 +828,6 @@ def civics_markdown(report: CivicsReport) -> str:
         )
     if report.citizens_gained or report.citizens_lost:
         lines.append(
-            # Lead with the headcount; the event totals repeat rows (#224).
             f"- Demographics: +{report.distinct_citizens_gained:,} / "
             f"-{report.distinct_citizens_lost:,} citizens "
             f"(net {report.net_distinct_citizens or 0:+,}) from "

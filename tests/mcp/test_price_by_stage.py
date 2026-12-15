@@ -62,7 +62,6 @@ def test_a_word_resolves_by_name_id_plural_or_metal(
 def test_nothing_is_guessed(real: norms.Norms, word: str) -> None:
     out = _stage(real, word)
     assert out["resolved"] is None
-    # An unresolved item carries no price field at all.
     assert set(out) == {"query", "resolved", "candidates", "reply"}
 
 
@@ -97,8 +96,8 @@ def test_iron_matches_the_prototype(real: norms.Norms) -> None:
 def test_acceptance_items_price_every_stage_from_their_floor(
     real: norms.Norms, word: str, floor: str
 ) -> None:
-    # Kai on #8423: a guess beats silence. Iron's floor is a Basic 1 trade in a
-    # non-primary currency, which crossCycle alone would miss.
+    # A guess beats silence. Iron's floor is a Basic 1 trade in a non-primary currency,
+    # which crossCycle alone would miss.
     out = _stage(real, word)
     assert out["firstTradedStage"] == floor
     start = norms.STAGES.index(floor)
@@ -112,7 +111,6 @@ def test_a_thin_stage_is_estimated_by_flat_carry_or_linear_interpolation(
     real: norms.Norms,
 ) -> None:
     hewn = {r["stage"]: r for r in _stage(real, "hewn logs")["stages"]}
-    # Below the lowest real stage: carried from Basic 1.
     none = hewn["none"]
     assert (none["median"], none["estimated"], none["n"]) == (0.52, True, 3)
     upgrade = {r["stage"]: r["median"] for r in _stage(real, "Basic Upgrade 4")["stages"]}
@@ -166,7 +164,7 @@ def test_an_upgrade_name_is_the_item_not_a_stage(real: norms.Norms) -> None:
 def test_a_cycle_missing_from_the_file_prices_a_typical_cycle_and_says_so(
     real: norms.Norms,
 ) -> None:
-    # Day 0 of a cycle has no trades to index, so a typical cycle stands in (COI-4517).
+    # Day 0 of a cycle has no trades to index, so a typical cycle stands in.
     out = real.price_by_stage("hewn log", norms.LiveContext(stage=None, cycle=99))
     rows = {r["stage"]: r["median"] for r in out["stages"]}
     assert rows["Basic 4"] == 0.24 and all(v is not None for v in rows.values())

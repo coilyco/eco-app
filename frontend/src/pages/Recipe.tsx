@@ -7,15 +7,11 @@ import { buildCatalog, canonicalItemPageId } from "../lib/itemSearch"
 import { fetchRecipeIndex } from "../lib/recipesApi"
 import { useFreshData } from "../lib/useFreshData"
 
-// Recipes no longer have a page of their own (eco-app#8383). A recipe is a card
-// on its primary product's item page, so /recipe?id=<name> resolves the name
-// against the graph and redirects to /item?id=<product>#recipe-<name>. The
-// route stays in the manifest so old links never 404.
+// A recipe is a card on its primary product's item page, so /recipe?id=<name> resolves the name against the graph and redirects to /item?id=<product>#recipe-<name>. The route stays in the manifest so old links never 404.
 export default function Recipe() {
   const [params] = useSearchParams()
   const id = params.get("id") ?? ""
 
-  // Refresh contract lives in freshness.ts, not here (eco-app#201).
   const recipesPlane = useFreshData("recipes", fetchRecipeIndex)
   const index = recipesPlane.data
 

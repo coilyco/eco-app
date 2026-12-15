@@ -2,14 +2,7 @@ import Card from "../components/Card"
 import { Link } from "react-router-dom"
 import Layout from "../components/Layout"
 
-// The /uses hub: a single directory of task-framed use-case pages. This is the
-// ONLY homepage card the whole use-case family gets (eco-app#99) — the
-// individual pages are URL-only, reached from here, mirroring how /item is only
-// reached from /items.
-//
-// The demand-side pages below read data eco-app already hydrates (the same
-// planes /trade renders). The recipe graph and profession-value board shipped
-// through eco-app#100-#103, so the hub links those existing product surfaces too.
+// The /uses hub: a single directory of task-framed use-case pages, and the ONLY homepage card the use-case family gets. The individual pages are URL-only, reached from here, mirroring how /item is only reached from /items.
 
 interface UseCard {
   to: string

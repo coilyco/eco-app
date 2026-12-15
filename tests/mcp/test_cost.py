@@ -157,7 +157,6 @@ def test_multi_level_tree(index: recipes_mod.RecipeIndex) -> None:
 
 
 def test_make_or_buy_prefers_cheaper_market(index: recipes_mod.RecipeIndex) -> None:
-    # When the bar trades below its craft cost, Steel buys it instead of crafting.
     prices = {**_PRICES, "IronBarItem": 3.0}
     cost = rollup_recipe(index, "SteelRecipe", prices)
     assert cost is not None
@@ -176,7 +175,6 @@ def test_unpriced_leaf_is_surfaced_not_zeroed(index: recipes_mod.RecipeIndex) ->
     water_line = next(line for line in cost.ingredients if line.item == "WaterItem")
     assert water_line.source == "unpriced"
     assert water_line.unit_cost is None and water_line.subtotal is None
-    # The priced part of the BOM still shows through.
     bar_line = next(line for line in cost.ingredients if line.item == "IronBarItem")
     assert bar_line.subtotal == pytest.approx(5.5)
 
@@ -274,7 +272,6 @@ def _make_client() -> TestClient:
 
 
 def test_preview_recipes_cost_off_by_default() -> None:
-    # No ?cost=1 → no market fetch, no cost field (the plain BOM plane).
     client = _make_client()
     r = client.get("/preview/recipes.json")
     assert r.status_code == 200
@@ -287,8 +284,6 @@ def test_preview_recipes_cost_on_with_mocked_market(monkeypatch: pytest.MonkeyPa
     async def _fake_price_map(*args: object, **kwargs: object) -> dict[str, float]:
         return {}
 
-    # The cost engine moved behind the price_recipe tool (eco-app#242), so the
-    # market read now happens in the market module the tool reaches through.
     monkeypatch.setattr("eco_mcp_app.market.fetch_price_map", _fake_price_map)
     client = _make_client()
     r = client.get("/preview/recipes.json", params={"cost": "1"})
@@ -339,7 +334,6 @@ def test_an_incomplete_rollup_reports_no_total_rather_than_zero() -> None:
     payload = rollup.to_dict()
     assert payload["totalCost"] is None
     assert payload["ingredientCost"] is None
-    # The evidence a caller needs to act is still there.
     assert payload["unpricedInputs"] == ["ScrapIronItem", "CharcoalItem"]
     assert payload["complete"] is False
 

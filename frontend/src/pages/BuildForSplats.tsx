@@ -3,21 +3,17 @@ import { Link } from "react-router-dom"
 import Layout from "../components/Layout"
 import { splatSpecs, stillFor } from "./Cycle14Index"
 
-// A player guide to building for a good Gaussian splat (COI-2618). The words are
+// A player guide to building for a good Gaussian splat. The words are
 // dev-advocate's v4 on that record, the facts game-dev's sheet, and the director's
 // merge criteria bind them: "45 degrees" stays Kai's rule of thumb, and point 3 stays
 // her observation with the camera-distance caveat, with no "sharpest" for BioDrive and no
 // "only" in point 2. Change a sentence there first.
-// docs/frontend/build-for-splats.md.
 interface Point {
   id: string
   heading: string
-  /** Kai's own words, quoted. */
   quote: string
   body: string[]
-  /** The splat page whose still goes under the point. */
   splat: string
-  /** One sentence on what to look at in the still, shown under it. */
   caption: string
   linkLabel: string
 }

@@ -99,8 +99,7 @@ def _route_action(action: str, csv_text: str, status: int = 200) -> None:
     respx.get(_action_url(action)).mock(return_value=httpx.Response(status, text=csv_text))
 
 
-# Representative exporter CSVs (columns keyed off the header, per the probe in
-# docs/datasets/currency.md). Two minted currencies, one personal.
+# Representative exporter CSVs (columns keyed off the header). Two minted currencies, one personal.
 _CREATE_CSV = "Time,Citizen,Currency\n0,101,Sirens\n3600,102,GoldNote\n7200,103,Kai\n"
 _MINT_CSV = (
     "Time,Citizen,Currency,Amount\n0,101,Sirens,1000\n3600,101,Sirens,500\n7200,102,GoldNote,250\n"
@@ -125,7 +124,7 @@ def _route_all_actions(
 
 _HOLDINGS_URL = f"{_DEFAULT_BASE}{CURRENCY_HOLDINGS_PATH}"
 
-# Representative holdings from the stores/economy exporter mod (eco-app#58):
+# Representative holdings from the stores/economy exporter mod:
 # Sirens held across a government account (no single owner) and two players.
 _HOLDINGS_JSON: list[dict[str, object]] = [
     {
@@ -149,9 +148,7 @@ def _route_holdings(payload: object = _HOLDINGS_JSON, status: int = 200) -> None
         respx.get(_HOLDINGS_URL).mock(return_value=httpx.Response(status, text=""))
 
 
-# ---------------------------------------------------------------------------
 # fetch_currency
-# ---------------------------------------------------------------------------
 
 
 @pytest.mark.asyncio
@@ -177,11 +174,9 @@ async def test_fetch_currency_aggregates_roster_and_series() -> None:
     )
 
     assert snap.admin_ok is True
-    # Series parsed.
     assert [v for _, v in snap.active_currencies_series] == [1.0, 2.0, 3.0]
     assert [v for _, v in snap.government_holdings_series] == [0.0, 1000.0, 1500.0]
 
-    # Roster: three currencies, minted classification + issuance + trade folds.
     assert set(snap.currencies) == {"Sirens", "GoldNote", "Kai"}
     sirens = snap.currencies["Sirens"]
     assert sirens.is_minted is True
@@ -202,11 +197,9 @@ async def test_fetch_currency_aggregates_roster_and_series() -> None:
     assert kai.trade_volume == 5.0
 
     assert snap.trade_currency_column_seen is True
-    # Catalog discovery filtered to currency-relevant names only.
     assert "IrrelevantStat" not in snap.available_currency_datasets
     assert "CurrencyTrade" in snap.available_currency_datasets
 
-    # Top holders from the exporter mod folded onto the existing Sirens record.
     assert snap.holders_reachable is True
     assert sirens.holders_reachable is True
     assert sirens.accounts_counted == 3
@@ -258,7 +251,6 @@ async def test_fetch_currency_degrades_without_token() -> None:
     assert snap.admin_ok is False
     assert snap.currencies == {}
     assert snap.active_currencies_series == []
-    # No exporter / datasets calls were issued.
     assert not respx.calls
 
 
@@ -311,9 +303,7 @@ async def test_fetch_currency_flags_missing_trade_currency_column() -> None:
     assert all(r.trade_count == 0 for r in snap.currencies.values())
 
 
-# ---------------------------------------------------------------------------
 # compute_currency_payload — classification + views
-# ---------------------------------------------------------------------------
 
 
 def _snapshot_with(records: list[CurrencyRecord], **kw: object) -> CurrencySnapshot:
@@ -359,7 +349,6 @@ def test_compute_list_view_splits_and_ranks() -> None:
 
     assert payload["mode"] == "list"
     assert payload["counts"] == {"total": 3, "minted": 2, "personal": 1}
-    # Ranked by trade volume desc.
     assert [c["name"] for c in payload["currencies"]] == ["Sirens", "GoldNote", "Kai"]
     assert [c["name"] for c in payload["minted"]] == ["Sirens", "GoldNote"]
     assert [c["name"] for c in payload["personal"]] == ["Kai"]
@@ -369,8 +358,6 @@ def test_compute_list_view_splits_and_ranks() -> None:
     assert money["totalSupply"] == 10500.0
     assert money["tradeValue7d"] == 1200.0
     assert money["hasSupplyData"] is True
-    # The ledger roster and the server's own active count agree here (both 3),
-    # so nothing needs reconciling and the note stays empty (#257).
     assert money["activeCurrenciesReported"] == 3
     assert money["currencyIdsSeenInLedger"] == 3
     assert money["activeCurrenciesSource"] == "ActiveCurrencies"
@@ -397,7 +384,6 @@ def test_split_source_currency_counts_are_labelled_not_blended() -> None:
     assert payload["counts"]["total"] == 6
     # The disagreement is stated rather than left for the reader to notice.
     assert "not reconcilable" in money["activeCurrenciesNote"]
-    # And the narrative no longer calls the ledger roster "active".
     assert "6 currencies in the trade ledger" in payload["narrative"]
     assert "2 reported active by the server" in payload["narrative"]
     assert "6 active" not in payload["narrative"]
@@ -440,13 +426,11 @@ def test_compute_list_view_carries_series_and_holders() -> None:
     snap.holders_reachable = True
     payload = compute_currency_payload(snap)
 
-    # Series ride along as [time, value] pairs for the trend charts.
     series = payload["series"]
     assert series["personalWealth"] == [[0.0, 8000.0], [86400.0, 9000.0]]
     assert series["trades7d"] == [[0.0, 500.0], [86400.0, 1200.0]]
     assert series["governmentHoldings"][-1] == [86400.0, 1500.0]
 
-    # Each roster entry carries its own holders block for wealth distribution.
     top = payload["currencies"][0]
     assert top["name"] == "Sirens"
     assert top["holders"]["reachable"] is True
@@ -457,7 +441,6 @@ def test_compute_list_view_carries_series_and_holders() -> None:
         "holder": None,
         "balance": 6000.0,
     }
-    # A currency the mod never reported degrades to reachable=False, not a fake list.
     kai = next(c for c in payload["currencies"] if c["name"] == "Kai")
     assert kai["holders"]["reachable"] is False
     assert kai["holders"]["list"] == []
@@ -535,9 +518,7 @@ def test_compute_empty_roster_narrative_without_token() -> None:
     assert "Admin token unavailable" in payload["narrative"]
 
 
-# ---------------------------------------------------------------------------
 # MCP tool wiring
-# ---------------------------------------------------------------------------
 
 
 @pytest.mark.asyncio
@@ -581,10 +562,8 @@ async def test_call_get_currency_returns_iframe_fragment() -> None:
     assert payload["mode"] == "list"
     assert payload["counts"]["total"] == 3
     assert payload["money"]["totalSupply"] == 10500.0
-    # _route_all_actions routes the holdings endpoint too, so the fold reached it.
     assert payload["holders_reachable"] is True
 
-    # Just-data per eco-app#87: get_currency no longer emits a widget.
     assert result.root.meta is None
 
 
@@ -607,13 +586,10 @@ async def test_call_get_currency_report_mode() -> None:
     assert payload["mode"] == "report"
     assert payload["selected"]["name"] == "Sirens"
     assert payload["selected"]["type"] == "minted"
-    # Live top holders from the exporter mod reached the report end-to-end.
     holders = payload["selected"]["holders"]
     assert holders["reachable"] is True
     assert holders["list"][0] == {"account": "Treasury", "holder": None, "balance": 6000.0}
-    # The report markdown renders the holder table, not a deferred note.
     assert "Treasury" in result.root.content[0].text
-    # Just-data per eco-app#87: get_currency no longer emits a widget.
     assert result.root.meta is None
 
 
@@ -630,7 +606,6 @@ async def test_call_get_currency_handles_info_failure() -> None:
     result = await handler(req)
     assert result.root.isError is True
     assert "unreachable" in result.root.content[0].text.lower()
-    # Just-data per eco-app#87: get_currency no longer emits a widget.
     assert result.root.meta is None
 
 
@@ -641,23 +616,19 @@ async def test_tool_declaration_uses_currency_uri() -> None:
     handler = mcp.request_handlers[mt.ListToolsRequest]
     result = await handler(mt.ListToolsRequest(method="tools/list"))
     tool = next(t for t in result.root.tools if t.name == "get_currency")
-    # Reply templates share _meta (docs/dual-route-inventory.md), so check the widget key only.
     assert "ui" not in (tool.meta or {})
 
 
 @pytest.mark.asyncio
 async def test_no_mcp_app_resources_registered() -> None:
-    # The argument vocabularies are resources too (sirens-echo#8249), so assert
-    # the widget half only: no ui:// resource, per eco-app#87's just-data rule.
+    # Argument vocabularies are resources too, so assert only the widget half: no ui:// resource.
     mcp = build_server()
     handler = mcp.request_handlers[mt.ListResourcesRequest]
     result = await handler(mt.ListResourcesRequest(method="resources/list"))
     assert not [r for r in result.root.resources if str(r.uri).startswith("ui://")]
 
 
-# ---------------------------------------------------------------------------
-# Response size — the `currency` filter has to actually narrow (eco-app#231)
-# ---------------------------------------------------------------------------
+# Response size — the `currency` filter has to actually narrow
 
 
 def _many_records(n: int = 185) -> list[CurrencyRecord]:
@@ -689,7 +660,6 @@ def test_naming_one_currency_drops_the_whole_roster() -> None:
     assert one["minted"] == []
     assert one["counts"]["total"] == 185
     assert one["money"] == full["money"]
-    # The filter now buys a real reduction rather than adding a block.
     assert len(json.dumps(one)) < len(json.dumps(full)) / 10
 
 
@@ -709,15 +679,12 @@ def test_the_holders_note_is_not_repeated_on_every_row() -> None:
     snap = _snapshot_with(_many_records())
     payload = compute_currency_payload(snap)
     body = json.dumps(payload)
-    # Exactly one copy: the hoisted top-level note.
     assert body.count(HOLDERS_UNAVAILABLE_NOTE) == 1
     assert payload["holders_unavailable_note"] == HOLDERS_UNAVAILABLE_NOTE
-    # Rows still say the holders are unreachable, just without the prose.
     assert payload["currencies"][0]["holders"]["reachable"] is False
 
 
 def test_the_selected_currency_keeps_its_own_holders_note() -> None:
-    # A report reader has no roster context to fall back on.
     snap = _snapshot_with(_many_records())
     one = compute_currency_payload(snap, currency="Spectres")
     assert one["selected"]["holders"]["note"] == HOLDERS_UNAVAILABLE_NOTE
@@ -905,7 +872,6 @@ async def test_the_roster_is_not_shipped_twice() -> None:
     for key in ("minted", "personal"):
         assert set(payload[key]) <= roster, f"{key} names a currency the roster dropped"
 
-    # And the counts still describe the whole population.
     assert payload["counts"]["minted"] == len(payload["minted"])
     assert payload["counts"]["personal"] == len(payload["personal"])
 
@@ -937,8 +903,7 @@ async def test_the_markdown_summarises_every_row_despite_limit() -> None:
     assert payload["counts"]["total"] >= len(payload["currencies"])
 
 
-# eco-app#6077: an unread dataset must report null, never zero. The money block
-# is the second instance found by the 25-tool sweep, after the holder block.
+# An unread dataset must report null, never zero.
 _MONEY_FIGURES = ("personalWealth", "governmentHoldings", "totalSupply", "tradeValue7d")
 
 

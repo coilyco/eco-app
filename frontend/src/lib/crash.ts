@@ -1,5 +1,4 @@
-// Sentry for crashes only (teable:coilyco/deploy#8347): uncaught errors and
-// render crashes, fully annotated, with user-data keys scrubbed.
+// Sentry for crashes only: uncaught errors and render crashes, fully annotated, with user-data keys scrubbed.
 import * as Sentry from "@sentry/react"
 import type { Breadcrumb, BrowserOptions, ErrorEvent } from "@sentry/react"
 
@@ -74,5 +73,4 @@ export function initCrashReporting(dsn: string | undefined): boolean {
   }
 }
 
-// React 19 root hook for render crashes. Errors a boundary catches are handled.
 export const onUncaughtError = Sentry.reactErrorHandler()

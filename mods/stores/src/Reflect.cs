@@ -3,15 +3,9 @@ using System.Reflection;
 
 namespace EcoStoreExporter;
 
-// Shared, null- and exception-tolerant reflection primitives for the live
-// exporters in this mod (StoreScanner, CurrencyHoldingsScanner). Both walk live
-// Eco game state that is not clean: the gaming-eco-investigation case library
-// records reproducible NREs in Eco's own trade/economy paths from orphaned
-// objects and items removed by a mod update surviving a save migration. So the
-// walks read members by name, guarded, and skip-and-continue rather than throw -
-// a partial answer is correct, a 500 is not. Reading by name also keeps the
-// exporters building across Eco.ReferenceAssemblies versions that rename or move
-// members. See the header of each scanner for the per-surface rationale.
+// Shared null- and exception-tolerant reflection for the live exporters (StoreScanner, CurrencyHoldingsScanner).
+// Orphaned objects surviving a save migration cause NREs in Eco's economy paths, so walks read members by name,
+// guarded, and skip-and-continue. By-name reads also survive members renamed across Eco.ReferenceAssemblies versions.
 public static class Reflect
 {
     public const BindingFlags Public = BindingFlags.Public | BindingFlags.Instance;
@@ -19,8 +13,7 @@ public static class Reflect
     // instance through a `Singleton<T>.Obj` static declared on the base class.
     private const BindingFlags PublicStatic = BindingFlags.Public | BindingFlags.Static | BindingFlags.FlattenHierarchy;
 
-    // First readable property/field among `names` on an instance. Null when the
-    // target is null, none exist, or every accessor threw (dangling reference).
+    // First readable property/field among `names`. Null when target is null, none exist, or every accessor threw.
     public static object? GetMember(object? target, params string[] names)
     {
         if (target is null) return null;
@@ -53,9 +46,7 @@ public static class Reflect
         return null;
     }
 
-    // First readable static property/field among `names` on a type. The economy
-    // walk reaches manager entry points (CurrencyManager.Currencies, etc.) this
-    // way without a compile-time dependency on the drifting member.
+    // First readable static property/field among `names` on a type, e.g. CurrencyManager.Currencies.
     public static object? GetStaticMember(Type? type, params string[] names)
     {
         if (type is null) return null;
@@ -87,7 +78,6 @@ public static class Reflect
         return null;
     }
 
-    // Invoke a parameterless instance method by name. Null on any failure.
     public static object? Invoke(object? target, string name)
     {
         if (target is null) return null;
@@ -102,10 +92,7 @@ public static class Reflect
         }
     }
 
-    // Resolve a type by full name across every loaded assembly. Used to reach
-    // the Eco economy types (Currency, BankAccount, their managers) without a
-    // compile-time reference, so the mod compiles even if a type moves. Returns
-    // the first match among `fullNames`, or null if none is loaded.
+    // Resolve a type by full name across every loaded assembly, with no compile-time reference. First match, or null.
     public static Type? FindType(params string[] fullNames)
     {
         var assemblies = AppDomain.CurrentDomain.GetAssemblies();
@@ -128,9 +115,7 @@ public static class Reflect
         return null;
     }
 
-    // Invoke a static, zero-argument generic method (e.g. Registrars.Get<T>())
-    // closed over `typeArg`. Used as one fallback for enumerating bank accounts.
-    // Null on any failure.
+    // Invoke a static zero-argument generic method (e.g. Registrars.Get<T>()) closed over `typeArg`. Null on failure.
     public static object? InvokeStaticGeneric(Type? declaring, Type? typeArg, params string[] methodNames)
     {
         if (declaring is null || typeArg is null) return null;
@@ -163,8 +148,7 @@ public static class Reflect
         return null;
     }
 
-    // Enumerate an object as a non-string IEnumerable, yielding non-null items.
-    // Anything that is not enumerable yields nothing.
+    // Non-string IEnumerable items, skipping nulls. Anything not enumerable yields nothing.
     public static IEnumerable<object> AsSequence(object? value)
     {
         if (value is IEnumerable seq and not string)

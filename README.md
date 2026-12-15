@@ -37,8 +37,7 @@ ZIPs as release assets on a `mods-<sha>` tag (COI-3122), per
 The privileged `/admin` MCP is gone (COI-763). Host-side file questions belong to
 the node-stats MCP, and the two things this app still reads from the host are a
 mods tree (`get_mods`) and one world-generator file (`get_world`), each behind an
-env var and each reporting an explicit unavailable state when unmounted. See
-[docs/mcp/FEATURES.md](docs/mcp/FEATURES.md#host-file-tools).
+env var and each reporting an explicit unavailable state when unmounted.
 
 ## Run it
 

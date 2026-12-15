@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# dev-base sets this to a root-owned location. eco-app targets Python 3.13, so
-# uv needs a user-writable managed-Python directory in agent containers.
+# dev-base sets this to a root-owned location, so uv needs a user-writable managed-Python
+# directory in agent containers.
 export UV_PYTHON_INSTALL_DIR="${HOME}/.cache/uv-python"
 
 usage_error() {

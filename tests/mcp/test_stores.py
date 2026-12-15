@@ -91,31 +91,26 @@ async def test_build_directory_store_profiles() -> None:
     directory = build_directory(fetch)
 
     assert directory.total_trades == 3
-    # Two distinct stores: ekans @ "1,2,3" and coilysiren @ "4,5,6".
     assert directory.total_stores == 2
     by_owner = {s.owner: s for s in directory.stores}
     ekans = by_owner["ekans"]
-    # ekans's store sold twice (owner == seller both rows), for 390 total.
     assert ekans.trade_count == 2
     assert ekans.sell_count == 2
     assert ekans.buy_count == 0
     assert ekans.total_volume == pytest.approx(390.0)
     assert ekans.store_object == "StoreItem"
     assert ekans.location == "1,2,3"
-    # Two distinct buyers -> two counterparties.
     assert ekans.unique_counterparties == 2
     # Top item is IronIngot with a mean unit price ((25 + 28) / 2 folded per-item).
     assert ekans.top_items[0]["item"] == "IronIngotItem"
     assert ekans.top_items[0]["pretty"] == "Iron Ingot"
     assert ekans.top_items[0]["tradeCount"] == 2
 
-    # coilysiren's store bought once (owner == buyer), counterparty is unmapped.
     coil = by_owner["coilysiren"]
     assert coil.buy_count == 1
     assert coil.sell_count == 0
     assert coil.top_counterparties == ["Citizen #129569"]
 
-    # Stores rank by value: ekans (390) ahead of coilysiren (225).
     assert directory.stores[0].owner == "ekans"
 
 
@@ -130,15 +125,12 @@ async def test_build_directory_trader_profiles() -> None:
     directory = build_directory(fetch)
 
     traders = {t.name: t for t in directory.traders}
-    # ekans sold 390 across two trades and operates one store.
     assert traders["ekans"].sell_volume == pytest.approx(390.0)
     assert traders["ekans"].buy_volume == pytest.approx(0.0)
     assert len(traders["ekans"].stores_operated) == 1
     assert traders["ekans"].stores_operated[0]["location"] == "1,2,3"
-    # coilysiren bought iron (250) and — as its own store — bought wheat (225).
     assert traders["coilysiren"].buy_volume == pytest.approx(475.0)
     assert len(traders["coilysiren"].stores_operated) == 1
-    # The unmapped seller on row 3 falls back rather than dropping.
     assert "Citizen #129569" in traders
     assert traders["Citizen #129569"].sell_volume == pytest.approx(225.0)
 
@@ -174,9 +166,7 @@ async def test_fetch_directory_end_to_end_and_cache() -> None:
     d1 = await fetch_directory(base_url=BASE, api_key="k", cache_ttl_s=60)
     d2 = await fetch_directory(base_url=BASE, api_key="k", cache_ttl_s=60)
     assert d1.total_stores == d2.total_stores == 2
-    # Second call served from cache — one upstream hit.
     assert route.call_count == 1
-    # to_dict is JSON-ready camelCase.
     payload = d1.to_dict()
     assert payload["view"] == "eco_stores"
     assert payload["stores"][0]["owner"] in {"ekans", "coilysiren"}
@@ -202,7 +192,6 @@ async def test_fetch_directory_empty_is_clean() -> None:
 @pytest.mark.asyncio
 @respx.mock
 async def test_fetch_directory_unknown_ids_fall_back() -> None:
-    # No citizens endpoint mocked -> id->name map empty -> Citizen #<id> labels.
     respx.get(CURRENCY_URL).mock(return_value=httpx.Response(200, text=_CURRENCY_CSV))
     respx.get(BARTER_URL).mock(return_value=httpx.Response(200, text=_BARTER_EMPTY))
     respx.get(CITIZENS_URL).mock(return_value=httpx.Response(404))
@@ -226,7 +215,6 @@ async def test_fetch_directory_tolerates_partial_failure() -> None:
 
 
 def test_directory_markdown_surfaces_owner() -> None:
-    # A store's markdown line names the owner — the DiscordLink gap this closes.
     from eco_mcp_app.stores import StoreDirectory, StoreProfile
 
     directory = StoreDirectory(fetched_at_iso="t", source_base_url="b")
@@ -277,7 +265,6 @@ async def test_tool_call_returns_text_blocks_and_fragment(
     assert len(blocks) == 2
     assert isinstance(blocks[0], mt.TextContent)
     assert "Store & trader directory" in blocks[0].text
-    # Just-data per eco-app#87: get_stores no longer emits a widget.
     assert result.root.meta is None
 
 
@@ -312,9 +299,7 @@ async def test_list_tools_includes_get_stores() -> None:
     assert "get_stores" in names
 
 
-# ---------------------------------------------------------------------------
-# Currency attribution on store profiles (eco-app#236)
-# ---------------------------------------------------------------------------
+# Currency attribution on store profiles
 
 
 def _currency_trade(owner: str, currency: str, amount: float) -> _ParsedTrade:
@@ -382,9 +367,7 @@ def test_a_single_currency_store_is_not_flagged_as_mixed() -> None:
     assert "per-currency breakout" in directory.to_dict()["volumeNote"]
 
 
-# ---------------------------------------------------------------------------
-# A default call fits the tool bound, and a filter returns whole rows (#8354)
-# ---------------------------------------------------------------------------
+# A default call fits the tool bound, and a filter returns whole rows
 
 
 def _directory_rows() -> dict[str, Any]:
@@ -457,5 +440,4 @@ def test_a_bounded_directory_drops_whole_rows_to_fit_and_says_so() -> None:
     assert len(json.dumps(payload)) <= 1200
     assert payload["stores"] or payload["traders"]
     assert any("to fit the response" in w for w in payload["warnings"])
-    # Rows that stay are whole.
     assert all(len(s["topItems"]) in (1, 4) for s in payload["stores"])

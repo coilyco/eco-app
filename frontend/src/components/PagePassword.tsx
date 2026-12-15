@@ -7,9 +7,9 @@ import Loading from "./Loading"
 // Password prompt for pages marked `gate: "password"` in spa_routes.json. Asks
 // `GET /page-auth` on every visit and verifies the answer server-side
 // (`POST /page-auth`) so the password never ships to the client. A server that
-// reports `unlocked` decides on its own (COI-4434). The localStorage flag only
+// reports `unlocked` decides on its own. The localStorage flag only
 // counts against one that doesn't. This component hides pages, not data.
-// A server that reports `discord` also offers the staff sign-in (COI-4486).
+// A server that reports `discord` also offers the staff sign-in.
 
 const STORAGE_KEY = "eco-app:page-unlocked"
 
@@ -30,7 +30,6 @@ export default function PagePassword({
   intro,
 }: {
   children: ReactNode
-  // Public content shown above the prompt, only while the page is locked.
   intro?: ReactNode
 }) {
   const [state, setState] = useState<GateState>("checking")

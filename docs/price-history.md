@@ -37,5 +37,3 @@ Members write `au3`, `SBU4`, `bu5` or `MU0` (teable:coilyco/eco-app#8425). `upgr
 - **Specialist modules are the 5 of their tier**, by the tier-4 module the Eco 0.14 recipe consumes. `upgrade_words.SPECIALISTS` holds the table. A bare `xu5` lists them.
 - **As a stage qualifier**, through `stage` or a token in the phrase (`iron at au3`). `xu0` is the stage before the tier and `xu5` is the tier's 4. The phrase is tried as an item first.
 - **The reply leads with the asked stage** and says it is the market median, not the crafting cost. `eco://vocab/stages` maps tokens to stages.
-
-See also: [trades.md](trades.md), [cost.md](cost.md).

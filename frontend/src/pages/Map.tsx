@@ -23,10 +23,7 @@ import {
 } from "../lib/format"
 import { fetchMap } from "../lib/mapApi"
 
-// ---------------------------------------------------------------------------
-// Donut geometry — shared with the in-chat MCP ecoregion card so the two
-// surfaces read identically. A stroke-dashed circle draws each slice.
-// ---------------------------------------------------------------------------
+// Donut geometry, shared with the in-chat MCP ecoregion card so the two surfaces read identically. A stroke-dashed circle draws each slice.
 const DONUT_R = 40
 const DONUT_C = 2 * Math.PI * DONUT_R
 const UNCLASSIFIED_COLOR = "#3a4a40"
@@ -40,9 +37,7 @@ interface Slice {
   offset: number
 }
 
-// Raw biome percents plus the unclassified remainder, so the donut sums to a
-// full 100% of world area. Water slices (eco-app#82) already ride in
-// snap.biomes, so they slot in alongside the named biomes automatically.
+// Raw biome percents plus the unclassified remainder, so the donut sums to 100% of world area. Water slices already ride in snap.biomes.
 function buildSlices(snap: EcoregionSnapshot): Slice[] {
   const slices: Slice[] = []
   let cursor = 0
@@ -96,7 +91,6 @@ function Donut({ snap }: { snap: EcoregionSnapshot }) {
   )
 }
 
-// Boom/bust column, unchanged from the old /ecoregion page.
 function DriftColumn({
   title,
   tone,
@@ -244,12 +238,7 @@ function SpeciesRiskSection({ risk }: { risk: SpeciesRisk }) {
   )
 }
 
-// ---------------------------------------------------------------------------
-// Atmosphere & climate — folded in from the former /climate page as the world
-// page's environmental overlay (eco-app#90). The map shows what the world *is*;
-// this shows what the air is doing to it. Same CO2 / temperature / sea-level
-// read and CO2 source/sink breakdown, condensed to sit inside the world page.
-// ---------------------------------------------------------------------------
+// Atmosphere & climate overlay on the world page: CO2 / temperature / sea-level read and the CO2 source/sink breakdown.
 
 // Signed integer ppm with thousands separators, e.g. "+12,687" / "−28,989".
 function signedPpm(n: number): string {
@@ -475,11 +464,7 @@ export default function MapPage() {
   const [hoveredBiome, setHoveredBiome] = useState<string | null>(null)
   const [pageLoadedAt] = useState(() => new Date())
 
-  // Three independent planes with three different refresh contracts
-  // (eco-app#201). Climate advances with the simulation and polls; the map
-  // rasters change with the terrain and do not; species populations are
-  // sampled slowly and refresh on demand. A failure in one degrades that
-  // section rather than the page.
+  // Three independent planes with three refresh contracts: climate polls with the simulation, map rasters do not change, species populations refresh on demand. A failure in one degrades that section rather than the page.
   const region = useFreshData("region", fetchEcoregion)
   const mapPlane = useFreshData("map", fetchMap)
   const climatePlane = useFreshData("climate", fetchClimateWithDevices)
@@ -489,7 +474,6 @@ export default function MapPage() {
   const climate = climatePlane.data
   const loading = region.loading && mapPlane.loading && climatePlane.loading
 
-  // Which biomes can actually highlight on the map (have a fetched raster).
   const highlightable = useMemo(
     () => new Set((map?.biomeLayers ?? []).map((b) => b.name)),
     [map],

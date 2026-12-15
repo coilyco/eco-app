@@ -79,7 +79,6 @@ def test_a_valid_modded_export_is_served_and_labelled(
     assert payload["exportedAtISO"]
     assert payload["version"] == 7
     assert any(r["name"] == "ModdedAlloy" for r in payload["recipes"])
-    # Nothing to apologise for when the real thing loaded.
     assert not any("vanilla" in w.lower() for w in payload["warnings"])
 
 
@@ -112,7 +111,6 @@ def test_a_bad_export_falls_back_and_says_why(
     assert "Serving the vanilla recipe seed" in warning
     assert expected in warning
     assert "NOT server-specific" in warning
-    # And it still serves recipes — degraded, not broken.
     assert result["counts"]["recipes"] > 0
 
 
@@ -256,7 +254,7 @@ def _counting_build(monkeypatch: pytest.MonkeyPatch) -> list[int]:
 def test_an_unchanged_modded_export_is_parsed_once(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # COI-2703: every load_recipe_index call used to re-read and re-parse the file.
+    # load_recipe_index must not re-read and re-parse the file on every call.
     path = _write(tmp_path, _export())
     monkeypatch.setenv(MODDED_EXPORT_ENV, str(path))
     builds = _counting_build(monkeypatch)

@@ -1,6 +1,6 @@
 import type { Recipe, RecipeIndex } from "./recipesApi"
 
-// One page per item (eco-app#8383). The page is keyed by the item id with its
+// One page per item. The page is keyed by the item id with its
 // `Item` suffix dropped, which is the token a recipe URL already uses in the
 // common case (`AcornPowder` makes `AcornPowderItem`). The same rule folds the
 // export's split spellings onto one page: byproducts arrive as `GoldScrap` and
@@ -26,14 +26,10 @@ export function recipeHref(recipe: Pick<Recipe, "name" | "product">): string {
 
 export interface ItemPageModel {
   pageId: string
-  /** Every concrete graph id this page covers, suffixed spelling first. */
   itemIds: string[]
   displayName: string | null
-  /** Recipes whose primary product is this item, the main recipe first. */
   makes: Recipe[]
-  /** Recipes that yield this item as a byproduct. */
   byproductOf: Recipe[]
-  /** Recipes that take this item as an ingredient, directly or through a tag. */
   usedIn: Recipe[]
 }
 

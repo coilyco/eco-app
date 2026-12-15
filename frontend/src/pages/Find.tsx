@@ -26,7 +26,7 @@ function Choice({ hit }: { hit: SearchHit }) {
   )
 }
 
-// Where the search box lands (COI-4518). One clear answer redirects, so "back"
+// Where the search box lands. One clear answer redirects, so "back"
 // returns to where the question was asked. Anything else is a short list.
 export default function Find() {
   const [params] = useSearchParams()

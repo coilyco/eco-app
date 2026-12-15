@@ -128,8 +128,7 @@ class MarketIntelligence:
     total_trades: int = 0
     markets: list[ItemMarket] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
-    # The ledger's own newest day, and what the top-N cap left out of `markets`
-    # (COI-2067). None = not measured.
+    # The ledger newest day, and what the top-N cap left out of `markets`. None = not measured.
     newest_trade_day: float | None = None
     markets_total: int | None = None
     newest_priced_day: int | None = None
@@ -434,11 +433,6 @@ async def fetch_price_map(
     return price_map(markets)
 
 
-# ---------------------------------------------------------------------------
-# Rendering
-# ---------------------------------------------------------------------------
-
-
 def market_template_context(
     intel: MarketIntelligence, *, top: int = 12, spark_points: int = 24
 ) -> dict[str, Any]:
@@ -453,7 +447,6 @@ def market_template_context(
         lo = min(vals) if vals else 0.0
         hi = max(vals) if vals else 0.0
         span = (hi - lo) or 1.0
-        # 0..100 height for a CSS bar; a flat line sits mid-height.
         return [
             {"day": b.day, "pct": ((b.median - lo) / span) * 100.0 if hi != lo else 50.0}
             for b in pts

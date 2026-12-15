@@ -82,28 +82,17 @@ TRADE_ACTION_TYPES = ("CurrencyTrade", "BarterTrade")
 
 DEFAULT_CACHE_TTL_S = float(os.environ.get("ECO_TRADES_CACHE_TTL", "60"))
 
-# Per-action safety valve, same rationale as crafting: 500k rows is ~50 MB of
-# CSV, well past the late-cycle estimate and still sub-second to fold.
 MAX_ROWS_PER_ACTION = int(os.environ.get("ECO_TRADES_MAX_ROWS", "500000"))
 
-# We keep the aggregates over every parsed row but only ship this many
-# individual rows to the client — the SPA table is browsable, not exhaustive.
-# Newest trades win the cap.
 MAX_LEDGER_ROWS = int(os.environ.get("ECO_TRADES_LEDGER_ROWS", "4000"))
 
-# How many top items get a price-over-time series (keeps the payload lean).
 TOP_PRICE_ITEMS = int(os.environ.get("ECO_TRADES_PRICE_ITEMS", "12"))
 
-# In-game day length in real seconds, matching the species population CSV's
-# `seconds / 86400` convention (species.py). The dataset survey's daily samples
-# sit 86400s apart, so this keeps the ledger's day index aligned with them.
 SECONDS_PER_DAY = 86400.0
 
-# BoughtOrSold is an undecoded enum from Eco's GameActions source. Live values
-# were 32 and 33; this is a best-effort decode (the Eco source wasn't reachable
-# from the build container to confirm the polarity). It only labels a secondary
-# "direction" chip — the authoritative buyer/seller comes from those columns —
-# so a wrong guess never corrupts the ledger. See eco-app#6.
+# BoughtOrSold is an undecoded enum from Eco's GameActions source (live values 32 and 33), so this
+# decode is best-effort. It only labels a secondary "direction" chip, so a wrong guess never
+# corrupts the ledger.
 BOUGHT_OR_SOLD = {"32": "buy", "33": "sell"}
 
 _trades_cache: TTLCache[str, dict[str, Any]] = TTLCache(maxsize=64, ttl=DEFAULT_CACHE_TTL_S)
@@ -123,26 +112,20 @@ class TradesLedger:
     # Actual trade events: detail rows count one, hourly rollup rows contribute
     # their merged Count. This is intentionally not the number of CSV rows.
     total_trades: int = 0
-    # Detail rows whose party/item/store fields remain attributable.
     detailed_trades: int = 0
     # Older hourly-rollup CSV rows and the merged events they represent. Their
     # currency totals are safe, but party/item/store attribution is not.
     rollup_rows: int = 0
     rollup_trades: int = 0
-    # Day of the newest exporter row, rollups included (None = no rows). The freshness
-    # check compares it with the cycle clock (ledger_freshness.py, COI-2067).
+    # Day of the newest exporter row, rollups included (None = no rows). The freshness check
+    # compares it with the cycle clock (ledger_freshness.py).
     newest_trade_day: float | None = None
     # CurrencyTrade / BarterTrade -> rows folded (0 = fetched-but-empty).
     per_type_counts: dict[str, int] = field(default_factory=dict)
-    # Individual trades, newest first, capped at MAX_LEDGER_ROWS. Each dict is
-    # already camelCase for the SPA (see `_row_dict`).
     trades: list[dict[str, Any]] = field(default_factory=list)
     total_currency_volume: float = 0.0
-    # (item_id, trade_count, currency_volume), heaviest currency first.
     by_item: list[tuple[str, int, float]] = field(default_factory=list)
-    # (currency_name, total_amount), heaviest first.
     by_currency: list[tuple[str, float]] = field(default_factory=list)
-    # (name, currency_spent) and (name, currency_earned), heaviest first.
     top_buyers: list[tuple[str, float]] = field(default_factory=list)
     top_sellers: list[tuple[str, float]] = field(default_factory=list)
     # Units rather than currency: a sum across currencies ranks Embers against Orteils.
@@ -150,16 +133,13 @@ class TradesLedger:
     by_item_units: list[tuple[str, float, int, float]] = field(default_factory=list)
     top_buyers_by_units: list[tuple[str, float]] = field(default_factory=list)
     top_sellers_by_units: list[tuple[str, float]] = field(default_factory=list)
-    # The stretch of trades every aggregate above describes (ledger_window.py), who it was
-    # narrowed to, and a sentence saying so. COI-3316.
+    # The stretch of trades every aggregate above describes (ledger_window.py), who it was narrowed
+    # to, and a sentence saying so.
     window: dict[str, Any] | None = None
     store_filter: dict[str, Any] | None = None
-    # One line for a single named store, sent only by get_trades' store call.
     reply: str | None = None
     aggregate_scope: str | None = None
-    # Detailed trades in the window and store before an item narrowed them. Not serialized.
     scoped_before_item: int | None = None
-    # item_id -> [(day, mean_unit_price)] sorted by day, for the top items.
     price_series: dict[str, list[tuple[float, float]]] = field(default_factory=dict)
     warnings: list[str] = field(default_factory=list)
 
@@ -195,8 +175,6 @@ class TradesLedger:
             "rollupTrades": self.rollup_trades,
             "newestTradeDay": self.newest_trade_day,
             "perTypeCounts": dict(self.per_type_counts),
-            # Every count in one place, each labelled with its unit, so a
-            # reader never has to guess which of four numbers to believe.
             "counts": {
                 "exporterRows": self.exporter_rows,
                 "tradeEvents": self.total_trades,
@@ -242,9 +220,9 @@ class _ParsedTrade:
     store: str
     location: str
     direction: str
-    # ``TradeAction`` rows with Count > 1 are server-side hourly rollups. The
-    # exported event count and aggregate-safe numeric totals remain useful,
-    # but labels describe only a representative event (eco-app#132).
+    # ``TradeAction`` rows with Count > 1 are server-side hourly rollups. The exported event count
+    # and aggregate-safe numeric totals remain useful, but labels describe only a representative
+    # event.
     event_count: int
     is_rollup: bool
 
@@ -262,8 +240,6 @@ def _clean_name(value: str | None) -> str:
     return v
 
 
-# A CurrencyTrade row's currency cell holds the Currency object's id, not its
-# name (eco-app#217).
 _NUMERIC_ID_RE = re.compile(r"^\d+$")
 
 
@@ -339,9 +315,9 @@ def parse_trade_rows(
             parsed = float(raw)
         except ValueError:
             return 0.0
-        # ``float("inf")`` / ``float("nan")`` parse without raising; a non-finite
-        # currency/quantity here feeds ``inf`` into the unit-price division and
-        # ultimately 500s ``JSONResponse`` (eco-app#83). Treat it as absent.
+        # ``float("inf")`` / ``float("nan")`` parse without raising; a non-finite currency/quantity
+        # would feed ``inf`` into the unit-price division and 500 ``JSONResponse``. Treat it as
+        # absent.
         return parsed if math.isfinite(parsed) else 0.0
 
     consumed = 0
@@ -358,9 +334,6 @@ def parse_trade_rows(
         time_s = pick_float(row, idx, "Time")
         quantity = pick_float(row, idx, "NumberOfItems")
         currency_amount = pick_float(row, idx, "CurrencyAmount")
-        # Count is the event count on an individual trade and the merged event
-        # count on an older hourly rollup. Some best-effort Barter exports omit
-        # it, where a CSV row still proves one event.
         event_count = max(int(pick_float(row, idx, "Count")), 1)
         is_rollup = event_count > 1
         unit_price = currency_amount / quantity if quantity > 0 and currency_amount else None
@@ -376,13 +349,9 @@ def parse_trade_rows(
                 shop_owner_id=pick(row, idx, "ShopOwner"),
                 item=_clean_name(pick(row, idx, "ItemUsed")),
                 quantity=quantity,
-                # The exporter writes the Currency object's *id* here, not its
-                # name. `_clean_name` treats a bare number as a misalignment
-                # artifact and blanks it, which is why every one of the 526
-                # detailed rows reported `currency: ""` while the payload also
-                # said the currency column was present (eco-app#217). Keep the
-                # raw value; `resolve_currency_names` turns it into a name once
-                # the id map is available.
+                # The exporter writes the Currency object's *id* here, not its name. `_clean_name`
+                # would blank a bare number as a misalignment artifact, so keep the raw value;
+                # `resolve_currency_names` turns it into a name once the id map is available.
                 currency=_currency_cell(pick(row, idx, "Currency")),
                 currency_amount=currency_amount,
                 unit_price=unit_price,
@@ -449,7 +418,6 @@ def build_ledger(
     item_units: dict[str, float] = defaultdict(float)
     buyer_units: dict[str, float] = defaultdict(float)
     seller_units: dict[str, float] = defaultdict(float)
-    # item -> day -> [unit prices], collapsed to a per-day mean below.
     price_points: dict[str, dict[int, list[float]]] = defaultdict(lambda: defaultdict(list))
 
     for t in parsed:
@@ -497,8 +465,6 @@ def build_ledger(
     ledger.top_buyers = sorted(buyers.items(), key=lambda kv: kv[1], reverse=True)
     ledger.top_sellers = sorted(sellers.items(), key=lambda kv: kv[1], reverse=True)
 
-    # Price-over-time for the busiest items only. Per (item, day) we take the
-    # mean unit price so a single outlier trade doesn't spike the line.
     top_items = [item for item, _, _ in ledger.by_item[:TOP_PRICE_ITEMS]]
     for item in top_items:
         days = price_points.get(item)
@@ -540,8 +506,8 @@ class ParsedTradeFetch:
     name_map: dict[str, str] = field(default_factory=dict)
     per_type_counts: dict[str, int] = field(default_factory=dict)
     warnings: list[str] = field(default_factory=list)
-    # Currency ids left unresolved because the exporter mod is absent or older
-    # than the id field. Reported, never guessed at. See eco-app#217.
+    # Currency ids left unresolved because the exporter mod is absent or older than the id field.
+    # Reported, never guessed at.
     unresolved_currency_rows: int = 0
 
 
@@ -560,8 +526,6 @@ async def fetch_parsed_trades(
     """
     normalized = _normalize_admin_base(base_url)
     headers = {"X-API-Key": api_key} if api_key else {}
-    # A throwaway ledger used only as the mutable sink `parse_trade_rows`
-    # expects (its per_type_counts + warnings); its aggregates are never built.
     scratch = TradesLedger(fetched_at_iso="", source_base_url=normalized)
     parsed: list[_ParsedTrade] = []
 
@@ -590,7 +554,6 @@ async def fetch_parsed_trades(
                         batch = [header]
                 if header is not None and len(batch) > 1 and remaining > 0:
                     parse_trade_rows(action, batch, scratch, parsed, max_rows=remaining)
-                # Record fetched-but-empty so the UI tells "empty" from "errored".
                 scratch.per_type_counts.setdefault(action, 0)
             except httpx.HTTPStatusError as e:
                 scratch.warnings.append(f"{action}: HTTP {e.response.status_code}")
@@ -601,11 +564,10 @@ async def fetch_parsed_trades(
         unresolved_currency_rows = 0
         if parsed:
             name_map = await fetch_citizen_name_map(http, normalized, headers, scratch.warnings)
-        # The exporter keys trades by Currency id; only the stores/economy
-        # exporter mod knows the names (eco-app#217). Resolve here, on the
-        # shared rows, so the ledger, the store directory and the market boards
-        # all inherit one join. Skipped entirely when no row carries an id —
-        # a server whose export already names currencies costs no extra call.
+        # The exporter keys trades by Currency id; only the stores/economy exporter mod knows the
+        # names. Resolve on the shared rows so the ledger, store directory and market boards inherit
+        # one join. Skipped when no row carries an id, so a server whose export already names
+        # currencies costs no extra call.
         if any(_NUMERIC_ID_RE.match(t.currency) for t in parsed if t.currency):
             from .currency import fetch_currency_id_map
 

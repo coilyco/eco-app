@@ -1,4 +1,4 @@
-// Turns a search box's words into a destination (COI-4518). Item words are
+// Turns a search box's words into a destination. Item words are
 // resolved by price_by_stage, the same resolver the MCP tool uses, so the site
 // and a Discord answer cannot disagree about what "au3" or "iron" means.
 
@@ -23,7 +23,6 @@ export const resolveWords: Resolver = async (words, signal) => {
 
 let cached: Promise<Catalog> | null = null
 
-/** The whole catalog, fetched once per tab and only when a search needs it. */
 export function loadCatalog(): Promise<Catalog> {
   if (!cached) {
     cached = fetchRecipeIndex().then(buildCatalog)
@@ -40,14 +39,10 @@ export function resetCatalog(): void {
 }
 
 export interface Lookup {
-  /** The words the answer is about, once the asking words are gone. */
   words: string
-  /** One page answers the question, so go there. */
   go: SearchHit | null
-  /** Otherwise these are the choices, best first. */
   choices: SearchHit[]
   note: string | null
-  /** The resolver did not answer, so only exact names and tags were tried. */
   resolverDown: boolean
 }
 

@@ -3,7 +3,7 @@
 Before this every route returned the same head: `og:title` "eco-app" and an
 `og:url` naming the home page, which contradicts the canonical Link header the
 same response carries. The body stays identical so the duplicate-content
-protection in docs/frontend/crawl-surface.md is unchanged.
+protection is unchanged.
 """
 
 from __future__ import annotations

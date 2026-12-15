@@ -1,4 +1,4 @@
-// A request that never reached the server is not an empty answer (COI-4533).
+// A request that never reached the server is not an empty answer.
 
 export class Unreachable extends Error {
   constructor() {

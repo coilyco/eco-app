@@ -77,11 +77,9 @@ def meaning(token: str) -> str | None:
     return None
 
 
-# Each specialist module's tier, read by game-dev from the Eco 0.14 source at
-# Kai's ask: a module's recipe consumes one tier-4 module, and that is its tier.
-# The name is not (Advanced Masonry is MU5). Table and source: the decision
-# comment on teable:coilyco/eco-app#8425. Refresh eco_autogen_data to 0.14 and
-# autogen.py can read it, but the server's own mods stay a hand entry here.
+# Each specialist module's tier, read from the Eco 0.14 source: a module's recipe consumes one
+# tier-4 module, and that is its tier. The name is not (Advanced Masonry is MU5). The server's own
+# mods stay a hand entry here.
 SPECIALISTS: dict[str, tuple[str, ...]] = {
     "Basic": (
         "Basic Engineering", "Blacksmith", "Butchery", "Campfire Cooking", "Carpentry Basic",

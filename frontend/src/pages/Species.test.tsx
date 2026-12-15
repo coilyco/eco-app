@@ -49,7 +49,7 @@ describe("Species page", () => {
     await waitFor(() => {
       expect(screen.getByTestId("species-population-curve")).toBeInTheDocument()
     })
-    // No photo on the page, so no ~285 KB inlined image (eco-app#230, #8385).
+    // No photo on the page, so no ~285 KB inlined image.
     expect(fetchMock).toHaveBeenCalledWith(
       "/preview/get_species.json?name=WolfSpecies&limit=0",
       expect.objectContaining({ signal: expect.any(AbortSignal) }),

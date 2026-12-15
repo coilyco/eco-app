@@ -1,13 +1,4 @@
-/* Eco theme over the coilyco kit (eco-app#8308).
-
-   ./vendor/coilyco-kit/ is a verbatim copy of coilyco/website
-   packages/kit/dist/coilyco-kit.css and packages/kit/vendor/fonts at 41eca17.
-   Never edit it here: refresh it by copying the files again. Walkthrough and
-   the derivation behind every value below: docs/frontend/kit-theme.md.
-
-   This block swaps primitives only. Every semantic token the kit derives from
-   them (--k-ground, --k-brand, --k-edge, the shadows, the planet texture on
-   .k-page) follows on its own. */
+/* Eco theme over the coilyco kit. ./vendor/coilyco-kit/ is a verbatim copy of coilyco/website packages/kit/dist/coilyco-kit.css and packages/kit/vendor/fonts at 41eca17. Never edit it here: refresh it by copying the files again. This block swaps primitives only, and every semantic token the kit derives follows on its own. */
 
 @import "./vendor/coilyco-kit/coilyco-kit.css";
 

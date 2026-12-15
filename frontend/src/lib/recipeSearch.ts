@@ -1,7 +1,7 @@
 import type { Recipe } from "./recipesApi"
 
-// A typed word means "show me how to make this" before "show me what takes it"
-// (COI-4723): alphabetically, the Iron Bar recipe sat at row 42 under its own
+// A typed word means "show me how to make this" before "show me what takes it":
+// alphabetically, the Iron Bar recipe sat at row 42 under its own
 // name, and Smelt Iron, which makes it, never showed at all.
 
 /** Lower sorts first: the recipe named so, then one making it, then near names. Null is no match on either. */
@@ -26,6 +26,5 @@ export function searchRecipes(recipes: Recipe[], query: string): { makes: Recipe
     if (rank !== null) ranked.push([rank, recipe])
     else if (recipe.ingredients.some((i) => i.displayName.toLowerCase().includes(needle))) uses.push(recipe)
   }
-  // Sorting is stable, so each rank keeps the list's own alphabetical order.
   return { makes: ranked.sort((a, b) => a[0] - b[0]).map(([, recipe]) => recipe), uses }
 }

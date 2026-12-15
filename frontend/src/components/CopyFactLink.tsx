@@ -4,11 +4,8 @@ import { holdInView } from "../lib/holdInView"
 
 interface Props {
   path: string
-  /** The query that names this page's one thing, such as `{ id: "BirchLog" }`. */
   params: Record<string, string>
-  /** The `show=` value that leads the link's preview with one fact (COI-4524). */
   show?: string
-  /** What the link is about, in the words the page uses: "the suggested price". */
   about: string
   /** Another `show=` value this page answers to and has no button for. */
   other?: string

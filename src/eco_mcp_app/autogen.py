@@ -253,9 +253,8 @@ def _parse_recipe(block: _ClassBlock, warnings: list[str]) -> _ParsedRecipe | No
         )
         for m in _INGREDIENT_RE.finditer(body)
     ]
-    # Eco models waste as GarbageOutput. It is a real output of the craft, so it
-    # rides along as a byproduct rather than being dropped — a cost engine that
-    # ignores slag understates what a craft actually puts into the world.
+    # Eco models waste as GarbageOutput. It is a real output of the craft, so it rides along as a
+    # byproduct, not dropped.
     garbage = [
         RecipeComponent(item=m.group("item"), quantity=_number(m.group("qty")))
         for m in _GARBAGE_RE.finditer(body)
@@ -303,7 +302,7 @@ def _parse_skill(block: _ClassBlock) -> dict[str, Any]:
         "maxLevel": int(max_level.group("value")) if max_level else 0,
         "tier": int(tier.group("value")) if tier else None,
         # A specialty's RequiresSkill points at its profession (BakingSkill ->
-        # ChefSkill), which is the profession axis eco-app#98 D needs.
+        # ChefSkill), the profession axis.
         "profession": parent.group("skill") if parent else None,
         "tags": sorted({m.group("value") for m in _TAG_RE.finditer(block.attributes)}),
     }

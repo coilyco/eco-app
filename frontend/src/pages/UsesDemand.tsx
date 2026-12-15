@@ -13,10 +13,7 @@ import { orNull } from "../lib/reach"
 
 const GAP_ROWS = 40
 
-// Supply-gap severity, encoded glyph + label + colour (never colour alone, per
-// the dataviz non-negotiables) — mirrors the /trade board: an unmet buy order is
-// the loudest (meteor amber), a lone monopolist is thin supply, a merely
-// over-priced shelf stays muted ink.
+// Severity is glyph + label + colour, never colour alone, mirroring the /trade board.
 const GAP: Record<GapReason, { glyph: string; label: string; color: string }> = {
   no_supply: { glyph: "✖", label: "out of stock", color: "var(--meteor)" },
   thin_supply: { glyph: "◐", label: "low stock", color: "var(--meteor-deep)" },
@@ -73,12 +70,8 @@ function DemandRow({ gap }: { gap: SupplyGap }) {
   )
 }
 
-// "What's in demand right now" — the supply-gap signal given its own focused
-// page (eco-app#99). Reads the same /preview/logistics.json plane /trade does;
-// the sibling can 404 on a reset-gated shelf, so fetchLogistics resolves to null
-// and the page degrades to a clear note.
+// The supply-gap signal given its own page. Reads the same /preview/logistics.json plane /trade does. The sibling can 404 on a reset-gated shelf, so fetchLogistics resolves to null and the page degrades to a note.
 export default function UsesDemand() {
-  // Refresh contract lives in freshness.ts, not here (eco-app#201).
   const logisticsPlane = useFreshData("logistics", (signal) => fetchLogistics(signal).catch(orNull))
   const logistics = logisticsPlane.data
   const loaded = !logisticsPlane.loading

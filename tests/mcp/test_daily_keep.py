@@ -108,12 +108,10 @@ def test_a_closed_day_keeps_every_row_the_server_later_merged(world: World, tmp_
     world.read(tmp_path)
     assert not daily.saved_path(16, 1, tmp_path).exists()
 
-    # The first two crafts merge into one row, and two new ones arrive.
     world.crafts = [Craft(11, "AdobeItem", 2), Craft(50, "AdobeItem", 1), Craft(51, "RopeItem", 1)]
     world.wanted = []
     world.read(tmp_path)
 
-    # The day closes after its trades have merged too.
     world.days_running = 1
     world.trades = [trade(20, "HewnLogItem", count=2)]
     world.crafts = [Craft(51, "AdobeItem", 4)]
@@ -178,7 +176,6 @@ def test_a_row_seen_twice_is_one_row_and_keeps_its_currency_name() -> None:
     named = trade(10, "HewnLogItem")
     unnamed = trade(10, "HewnLogItem", currency="42")
     assert [t.currency for t in daily_keep.union_trades([named], [unnamed])] == ["Ann Credit"]
-    # Two identical trades in one read are two trades.
     assert len(daily_keep.union_trades([named], [unnamed, unnamed])) == 2
 
 

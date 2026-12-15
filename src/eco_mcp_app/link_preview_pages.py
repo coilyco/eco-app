@@ -51,9 +51,6 @@ def _whole(fetch: Fetch) -> Fetch:
     return read
 
 
-# ---------- overviews ----------
-
-
 def _cycle_name(status: dict[str, Any]) -> str:
     found = re.search(r"\bcycle\s+(\d+)\b", str(status["server"].get("description")), re.I)
     return f"cycle {found[1]}" if found else "this cycle"
@@ -597,8 +594,6 @@ async def species_index_preview(fetch: Fetch) -> Preview | None:
         rows=tuple(tuple(s.rsplit(" ", 1)) for s in said[:8]),  # type: ignore[misc]
     )
 
-
-# ---------- routing ----------
 
 Overview = Callable[[Fetch], Awaitable["Preview | None"]]
 Entity = Callable[[Fetch, str, str], Awaitable["Preview | None"]]

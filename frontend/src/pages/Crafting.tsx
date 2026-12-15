@@ -23,8 +23,6 @@ interface RankTableProps {
   onPick: (name: string) => void
 }
 
-// Ranked bar list. Concrete item names open their pivots; the explicit Filter
-// control retains the atlas's existing in-page drill-down interaction.
 function RankTable({ rows, filter, emptyNote, onPick }: RankTableProps) {
   const needle = filter.trim().toLowerCase()
   const matches = needle
@@ -60,7 +58,6 @@ function RankTable({ rows, filter, emptyNote, onPick }: RankTableProps) {
 }
 
 export default function Crafting() {
-  // Refresh contract lives in freshness.ts, not here (eco-app#201).
   const craftingPlane = useFreshData("crafting", fetchCraftingAtlas)
   const atlas = craftingPlane.data
   const error = craftingPlane.error

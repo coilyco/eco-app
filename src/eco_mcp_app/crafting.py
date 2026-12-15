@@ -39,10 +39,8 @@ from urllib.parse import urlparse
 
 import httpx
 
-# Action types we aggregate. ItemCraftedAction is the canonical "crafted",
-# others flesh out the full production picture for the sankey / leaderboard.
-# If an admin disables one via a mod, the 401/404 on that endpoint is skipped
-# rather than fatal — partial data is still useful.
+# Action types we aggregate. ItemCraftedAction is the canonical "crafted". A 401/404 on one
+# endpoint is skipped rather than fatal.
 CRAFT_ACTION_TYPES = (
     "ItemCraftedAction",
     "HarvestOrHunt",
@@ -58,19 +56,17 @@ CRAFT_ACTION_TYPES = (
 # — i.e. on a Count>1 row those labels are an arbitrary representative, not an
 # attribution ("Theo crafted 32 stump latrines" was 32 iterations of anything
 # in one hour, 2 of them latrines). Citizen is the aggregation key, so citizen
-# attribution stays valid on rollups. See eco-app#131.
+# attribution stays valid on rollups.
 #
 # For the gather actions (HarvestOrHunt / ChopTree / DigOrMine) the Count column
 # is a harvest *magnitude* — biomass / weight, hundreds-of-thousands per chop —
 # not a unit count, so summing it across action types buries real crafting under
 # plant biomass. We therefore keep two separate item boards: crafted counts
-# iterations from per-event rows, gathered counts *events*. See eco-app#70.
+# iterations from per-event rows, gathered counts *events*.
 CRAFTED_ACTION_TYPE = "ItemCraftedAction"
 MINING_ACTION_TYPE = "DigOrMine"
 
-# Rides the payload as a `*Note` key, so caveats_first fronts it ahead of the
-# bulk arrays. The scientist's probe saw `byCitizenIterations` read as a mining
-# count because nothing beside it said which actions it totals (COI-2049).
+# Rides the payload as a `*Note` key so caveats_first fronts it ahead of the bulk arrays.
 BY_MINER_NOTE = (
     "byMiner ranks players by DigOrMine exporter rows, one per dig or mine event "
     "(not blocks removed, not the Count magnitude), and is the board to read for "
@@ -92,7 +88,7 @@ MAX_ROWS_PER_ACTION = int(os.environ.get("ECO_CRAFTING_MAX_ROWS", "500000"))
 # every later field. `_corrected_index` detects and absorbs that column so
 # header-keyed picks land on the right value; keys that still parse as a
 # position triple / bare number are never legitimate items/stations, so they
-# are dropped at fold time. See eco-app#5.
+# are dropped at fold time.
 _NONSENSE_KEY_RE = re.compile(r"^-?\d+(?:\.\d+)?(?:,-?\d+(?:\.\d+)?)*$")
 
 # Citizen is a numeric in-game user id in the exporter CSV; names come from a
@@ -106,7 +102,7 @@ CITIZEN_NAMES_UNAVAILABLE_WARNING = (
 _POSITION_RE = re.compile(r"^-?\d+,-?\d+,-?\d+$")
 # `BasicUpgradeLvl1Item`, `ScholarsAdvancedUpgradeLvl3Item`. Level 5 specialist
 # modules are not on the ladder and are left out on purpose. The atlas keeps a
-# first-craft time for these items only (COI-2601), and tech_progression reads it.
+# first-craft time for these items only, and tech_progression reads it.
 UPGRADE_ITEM_RE = re.compile(r"^(Scholars)?(Basic|Advanced|Modern)UpgradeLvl([1-4])Item$")
 _INT_RE = re.compile(r"^-?\d+$")
 
@@ -129,8 +125,7 @@ def _looks_like_name(v: str) -> bool:
 # candidate insertion point by how well the shifted columns match these shapes
 # and keep the best fit. Both typed columns (numbers/positions) and name
 # columns are validated so a shift that pushes a name into a numeric slot (or
-# vice-versa) scores worse. Names span every action shape we aggregate plus the
-# economy actions the same realign path will serve later.
+# vice-versa) scores worse.
 _COLUMN_SHAPE: dict[str, Any] = {
     "Count": _is_float,
     "Time": lambda v: bool(_INT_RE.match(v)),
@@ -140,12 +135,10 @@ _COLUMN_SHAPE: dict[str, Any] = {
     "Buyer": lambda v: bool(_INT_RE.match(v)),
     "Seller": lambda v: bool(_INT_RE.match(v)),
     "ShopOwner": lambda v: bool(_INT_RE.match(v)),
-    # Currency-trade numerics — let the trades ledger share this realign path.
     "CurrencyAmount": _is_float,
     "NumberOfItems": _is_float,
     "BoughtOrSold": lambda v: bool(_INT_RE.match(v)),
-    # Social-action numerics — let the social surface share this realign path
-    # (ReputationTransfer parties + amount; see social.py, eco-app#63).
+    # Social-action numerics (ReputationTransfer parties + amount).
     "Receiver": lambda v: bool(_INT_RE.match(v)),
     "ReceiverCitizen": lambda v: bool(_INT_RE.match(v)),
     "Giver": lambda v: bool(_INT_RE.match(v)),
@@ -158,9 +151,8 @@ _COLUMN_SHAPE: dict[str, Any] = {
     "Currency": _looks_like_name,
     "BlockItemOnDestroy": _looks_like_name,
     "BlockDestroyed": _looks_like_name,
-    # World/industry action name columns — let the world-mutation timeline share
-    # this realign path (eco-app#62). Construction/road/object rows carry a
-    # block or world-object id where these validate as names.
+    # World/industry action name columns. Construction/road/object rows carry a block or world-
+    # object id where these validate as names.
     "Block": _looks_like_name,
     "Item": _looks_like_name,
 }
@@ -214,48 +206,43 @@ class CraftingAtlas:
     # Crafted items: confirmed crafting iterations per item. A per-event row
     # (Count == 1) is one iteration; an hourly-rollup row (Count > 1) counts
     # exactly 1 - its labels come from the first merged event, so one iteration
-    # of the label item is proven and the rest are unattributable (eco-app#131).
+    # of the label item is proven and the rest are unattributable.
     # These are floors, not totals, once history rolls up.
     by_crafted: list[tuple[str, float]] = field(default_factory=list)
     # Gathered resources: gather *events* per species/block from HarvestOrHunt /
     # ChopTree / DigOrMine. Their Count is a biomass magnitude, not a unit count,
     # so we count events (comparable across resources) rather than sum it.
-    # See eco-app#70.
     by_gathered: list[tuple[str, int]] = field(default_factory=list)
     by_station: list[tuple[str, int]] = field(default_factory=list)
     # Production *events* per citizen — one per exporter row, the same unit
     # `get_world.byCitizen` uses. The two tools share the field name, so they
-    # have to share the unit: this used to carry craft iterations, which made
-    # one citizen's value 15x the server's whole `totalEvents` under an
-    # event-shaped name (eco-app#222).
+    # have to share the unit.
     by_citizen: list[tuple[str, int]] = field(default_factory=list)
     # Craft iterations per citizen — the Count-weighted board. On a rollup row
     # Count is the merged event total keyed by that citizen, so unlike the item
-    # boards this one stays correct across all history (eco-app#131). Gathers
+    # boards this one stays correct across all history. Gathers
     # stay event-weighted here too, so a plant harvester's biomass cannot
-    # dominate the ranking (eco-app#70).
+    # dominate the ranking.
     by_citizen_iterations: list[tuple[str, int]] = field(default_factory=list)
     # DigOrMine exporter rows per citizen: one per dig or mine event, never the
     # Count magnitude. The only board that answers "busiest miner" - the two
-    # boards above total every action type (COI-2049).
+    # boards above total every action type.
     by_miner: list[tuple[str, int]] = field(default_factory=list)
     # Sankey edges: (source_station, target_item, event_count). Event-weighted
     # for the same reason — a single 200k-biomass chop would otherwise swamp the
-    # diagram. See eco-app#70.
+    # diagram.
     flows: list[tuple[str, str, float]] = field(default_factory=list)
-    # Per-action-type row count, so the UI can say "4 types fed the atlas".
     per_action_counts: dict[str, int] = field(default_factory=dict)
     # Hourly-rollup craft rows seen, and the iterations on them beyond the one
     # attributable representative each — surfaced so the UI can say how much
-    # history has no per-item detail (eco-app#131).
+    # history has no per-item detail.
     rollup_events: int = 0
     rollup_iterations: float = 0.0
     # Earliest `Time` (seconds since cycle start) of a craft row, for ladder
     # upgrade items only so the map stays a few dozen keys on the biggest CSV
-    # stream (COI-2601). A rollup row's Time is its merged window, so this is the
+    # stream. A rollup row Time is its merged window, so this is the
     # earliest confirmed row, a ceiling on the true first craft.
     first_craft_s: dict[str, float] = field(default_factory=dict)
-    # Non-fatal fetch problems — shown as a hint under the card.
     warnings: list[str] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
@@ -269,7 +256,7 @@ class CraftingAtlas:
             "byCitizen": [[n, c] for n, c in self.by_citizen],
             "byCitizenIterations": [[n, c] for n, c in self.by_citizen_iterations],
             # null, never [], when the DigOrMine exporter was not fetched, so a
-            # failed fetch cannot read as "nobody mines" (COI-2049).
+            # failed fetch cannot read as "nobody mines".
             "byMiner": (
                 [[n, c] for n, c in self.by_miner]
                 if MINING_ACTION_TYPE in self.per_action_counts
@@ -361,7 +348,6 @@ def _cache_put(base_url: str, api_key: str | None, atlas: CraftingAtlas) -> None
         finally:
             conn.close()
     except sqlite3.DatabaseError:
-        # A disk-full or permission error on the cache shouldn't fail the tool.
         return
 
 
@@ -398,8 +384,6 @@ async def _stream_csv_rows(
         pending: list[str] = []
         async for line in _line_iter():
             pending.append(line)
-            # Flush every 4 KB worth of rows to the csv parser so we don't
-            # build up more than a few-hundred-line buffer.
             if len(pending) >= 256:
                 for row in csv.reader(pending):
                     yield row
@@ -458,13 +442,11 @@ def aggregate_rows(
                     return v
         return None
 
-    # Accumulators live on the atlas's per-pass dicts; we store them on the
-    # call-side via closure-like bags so each call can fold into shared totals.
     by_crafted: dict[str, float] = dict(atlas.by_crafted)
     by_gathered: dict[str, int] = dict(atlas.by_gathered)
     by_station: dict[str, int] = dict(atlas.by_station)
     # Both citizen boards hold raw numeric ids here; fetch_atlas resolves them
-    # to names once, after every action has folded. See eco-app#5.
+    # to names once, after every action has folded.
     by_citizen: dict[str, int] = dict(atlas.by_citizen)
     by_citizen_iterations: dict[str, int] = dict(atlas.by_citizen_iterations)
     by_miner: dict[str, int] = dict(atlas.by_miner)
@@ -472,7 +454,7 @@ def aggregate_rows(
     first_craft_s = atlas.first_craft_s
 
     # Only crafts contribute a meaningful unit Count; everything else is
-    # event-counted so biomass magnitude can't swamp the boards (eco-app#70).
+    # event-counted so biomass magnitude cannot swamp the boards.
     is_crafted = action_name == CRAFTED_ACTION_TYPE
 
     consumed = 0
@@ -484,7 +466,6 @@ def aggregate_rows(
                 f"{action_name}: truncated at {max_rows} rows (late-cycle size cap)"
             )
             break
-        # Absorb any undeclared extra column so header-keyed picks stay aligned.
         idx = _corrected_index(header, row)
         try:
             count = float(pick(row, idx, "Count") or "0")
@@ -492,7 +473,7 @@ def aggregate_rows(
             count = 0.0
         # A craft row with Count > 1 is a server-side hourly rollup: its item /
         # station / location are one merged event's values, not an attribution.
-        # Only its citizen + Count survive as signal. See eco-app#131.
+        # Only its citizen + Count survive as signal.
         is_rollup = is_crafted and count > 1.0
         # Item: for crafts the output is ItemUsed; for harvests/chops the
         # Species IS the produced stack; for mining the block destroyed.
@@ -515,7 +496,7 @@ def aggregate_rows(
         citizen = pick(row, idx, "Citizen")
 
         # Rows that still put positions/numbers where names belong - drop those
-        # keys rather than render them. See eco-app#5.
+        # keys rather than render them.
         if item and _NONSENSE_KEY_RE.match(item):
             item = ""
         if station and _NONSENSE_KEY_RE.match(station):
@@ -524,7 +505,7 @@ def aggregate_rows(
         if is_rollup:
             # The aggregator keeps the FIRST merged event as the row's labels,
             # so exactly one iteration of the label item/station is proven; the
-            # remaining count-1 iterations have no item detail (eco-app#131).
+            # remaining count-1 iterations have no item detail.
             atlas.rollup_events += 1
             atlas.rollup_iterations += count - 1.0
         if item:
@@ -547,8 +528,7 @@ def aggregate_rows(
             # One row, one event — the unit `get_world.byCitizen` reports.
             by_citizen[citizen] = by_citizen.get(citizen, 0) + 1
             # The iteration board weighs crafts by Count (valid on rollups
-            # too); gathers stay event-weighted so biomass can't dominate
-            # (eco-app#70).
+            # too), gathers stay event-weighted so biomass cannot dominate.
             weight = int(max(count, 1.0)) if is_crafted else 1
             by_citizen_iterations[citizen] = by_citizen_iterations.get(citizen, 0) + weight
             if action_name == MINING_ACTION_TYPE:
@@ -696,9 +676,8 @@ async def fetch_atlas(
         for action in CRAFT_ACTION_TYPES:
             url = f"{normalized}/api/v1/exporter/actions?actionName={action}"
             try:
-                # Batch-fold every N rows so we never hold more than that many
-                # in Python-land at once; pass a shrinking `remaining` budget
-                # so the per-action cap is respected across batches.
+                # Batch-fold every N rows, passing a shrinking `remaining` budget so the per-action
+                # cap holds across batches.
                 remaining = MAX_ROWS_PER_ACTION
                 header: list[str] | None = None
                 batch: list[list[str]] = []
@@ -733,7 +712,7 @@ async def fetch_atlas(
             )
 
         # Join the accumulated numeric Citizen ids to display names once every
-        # action has folded. Skipped when no citizen rows survived. See eco-app#5.
+        # action has folded. Skipped when no citizen rows survived.
         if atlas.by_citizen or atlas.by_citizen_iterations:
             name_map = await _fetch_citizen_names(http, normalized, headers, atlas)
             _apply_citizen_names(atlas, name_map)
@@ -765,8 +744,6 @@ def prettify_eco_name(name: str) -> str:
         if stem.endswith(suffix) and len(stem) > len(suffix):
             stem = stem[: -len(suffix)]
             break
-    # Split camel case — insert a space between a lowercase letter or digit
-    # and an uppercase letter.
     out = []
     for i, ch in enumerate(stem):
         if i > 0 and ch.isupper() and (stem[i - 1].islower() or stem[i - 1].isdigit()):
@@ -801,7 +778,7 @@ def atlas_markdown(atlas: CraftingAtlas) -> str:
     if atlas.by_citizen_iterations:
         # Name the unit. This board weighs crafts by iteration count, so its
         # values legitimately exceed totalEvents — unlabelled, that read as a
-        # broken event count (eco-app#222).
+        # broken event count.
         lines.extend(["", "**Top crafters** (craft iterations + gather events):"])
         for index, (name, count) in enumerate(atlas.by_citizen_iterations[:10], 1):
             lines.append(f"{index}. {name} — {count:,.0f}")
@@ -820,7 +797,6 @@ def atlas_template_context(
     crafted = atlas.by_crafted[:top_items]
     gathered = atlas.by_gathered[:top_items]
     stations = atlas.by_station[:top_stations]
-    # The card's crafter board is the iteration-weighted one; see eco-app#222.
     citizens = atlas.by_citizen_iterations[:top_citizens]
     flows = atlas.flows[:top_flows]
 
@@ -895,8 +871,6 @@ def _build_sankey_layout(
     if not flows:
         return {}
 
-    # Sum per-source and per-target weights; rank from heaviest down so the
-    # thickest edges sit at the top of each column.
     src_weight: dict[str, float] = defaultdict(float)
     tgt_weight: dict[str, float] = defaultdict(float)
     for s, t, c in flows:
@@ -912,7 +886,6 @@ def _build_sankey_layout(
     left_x = 0
     right_x = width - node_w
 
-    # Vertical layout: pad-separated bars whose height is proportional to weight.
     def _lay(col: list[tuple[str, float]]) -> dict[str, tuple[float, float]]:
         avail = height - pad * (len(col) + 1)
         pos: dict[str, tuple[float, float]] = {}
@@ -926,8 +899,6 @@ def _build_sankey_layout(
     left = _lay(sources)
     right = _lay(targets)
 
-    # Edge paths — cubic bezier from right-edge of source bar to left-edge of
-    # target bar. Stroke width proportional to edge count.
     max_edge = max((c for _, _, c in flows), default=1.0) or 1.0
     edges = []
     # Running consumption of each node's bar so parallel edges stack.

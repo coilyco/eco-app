@@ -52,7 +52,6 @@ def test_segment_finds_the_currency_turnover_and_snaps_to_the_gap() -> None:
 
 
 def test_a_currency_change_inside_one_cycle_is_not_a_boundary() -> None:
-    # A second currency joins mid-cycle while the first keeps trading.
     obs = [_o(d, "Lumber", 2.0, "Souls") for d in range(60) for _ in range(10)]
     obs += [_o(d, "Brick", 3.0, "Sparks") for d in range(30, 60) for _ in range(10)]
     assert len(segment(obs, latest_cycle=14)) == 1
@@ -68,7 +67,6 @@ def test_stage_is_the_highest_upgrade_traded_so_far_and_never_falls() -> None:
     assert "Basic 1" not in lumber
     onset = out["cycles"][0]["stageOnsetDay"]
     assert onset == {"Basic 2": 9.5}
-    # The next cycle starts over with no upgrade traded.
     assert set(out["items"]["Lumber"]["cycles"]["14"]["stages"]) == {"none"}
 
 
@@ -77,12 +75,10 @@ def test_the_cross_cycle_view_cancels_the_currency_level() -> None:
     by_cycle = {c["cycle"]: c for c in out["cycles"]}
     assert by_cycle[13]["primaryCurrency"] == "Souls"
     assert by_cycle[14]["primaryCurrency"] == "Sparks"
-    # Sparks prices are ten times Souls prices, so the index says so.
     ratio = by_cycle[14]["basketIndex"] / by_cycle[13]["basketIndex"]
     assert ratio == pytest.approx(10.0, rel=1e-3)
     cross = out["items"]["Lumber"]["crossCycle"]["none"]
     assert cross["cycles"] == 2
-    # Both cycles agree once each is divided by its own basket level.
     per = out["items"]["Lumber"]["cycles"]
     assert per["13"]["byCurrency"]["Souls"]["median"] == 2.0
     assert per["14"]["byCurrency"]["Sparks"]["median"] == 20.0

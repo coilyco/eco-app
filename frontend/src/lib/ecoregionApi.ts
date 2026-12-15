@@ -1,12 +1,5 @@
 import { request } from "./reach"
-// Typed client for the biodiversity + ecoregion match card
-// (/preview/get_region.json).
-//
-// The endpoint returns ecoregion.build_payload() from
-// eco_mcp_app/ecoregion.py: the 12 biome layers with raw + normalized share,
-// the top-3 real-world ecoregion matches by cosine similarity, and the
-// per-species boom/bust drift strip. Biome colors are chosen server-side so
-// the SPA donut and the in-chat MCP card read identically.
+// Typed client for the biodiversity + ecoregion match card (/preview/get_region.json): ecoregion.build_payload() from eco_mcp_app/ecoregion.py. Biome colors are chosen server-side so the SPA donut and the in-chat MCP card read identically.
 
 export interface Biome {
   name: string
@@ -16,16 +9,13 @@ export interface Biome {
   // Share of *classified* biome area; the donut slices sum these to 100%.
   sharePercent: number
   color: string
-  // True for the two derived water slices (coastal/shallow sea, fresh water)
-  // appended server-side to reclassify the old grey gap (eco-app#82). They're
-  // not real biome layers, so they carry no raster and don't hover-highlight.
+  // True for the two derived water slices (coastal/shallow sea, fresh water) appended server-side. Not real biome layers, so they carry no raster and do not hover-highlight.
   isWater?: boolean
 }
 
 export interface EcoregionMatch {
   name: string
   description: string
-  // Cosine similarity 0..1 against the normalized world biome vector.
   similarity: number
 }
 
@@ -50,9 +40,7 @@ export type SpeciesRiskState =
   | "at_risk"
   | "declining"
   | "recovering"
-  // Recent window up past the same 15% band `declining` uses. Growth used to
-  // land in `declining` because the classifier tested the absolute value
-  // (eco-app#220).
+  // Recent window up past the same 15% band `declining` uses.
   | "growing"
   | "stable"
   | "naturally_sparse"

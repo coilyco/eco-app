@@ -50,7 +50,6 @@ async def test_get_recipes_is_summary_first() -> None:
     payload = await _call("get_recipes", {})
     assert payload["recipesReturned"] <= DEFAULT_RECIPE_LIMIT
     assert payload["recipesMatched"] > DEFAULT_RECIPE_LIMIT
-    # The truncation announces itself rather than looking like the whole graph.
     assert any("showing" in w for w in payload["warnings"])
 
 
@@ -91,13 +90,11 @@ async def test_a_filtered_call_does_not_ship_the_whole_graph_index() -> None:
     payload = await _call("get_recipes", {"product": product})
 
     assert payload["recipesMatched"] >= 1
-    # Every index map is restricted to the recipes actually returned.
     returned = {r["name"] for r in payload["recipes"]}
     for key in ("byProduct", "bySkill", "byStation"):
         for names in payload[key].values():
             assert set(names) <= returned, key
     assert payload["indexScope"] == "filtered"
-    # And the whole thing now fits comfortably inside a client response cap.
     assert len(json.dumps(payload)) < 25_000
 
 
@@ -149,7 +146,6 @@ async def test_price_recipe_costs_a_product() -> None:
     payload = await _call("price_recipe", {"product": product})
     rows = payload["recipes"]
     assert rows, "no recipe matched a product taken from the index itself"
-    # The cost engine ran: every row carries a breakdown, priced or not.
     assert all("cost" in row for row in rows)
 
 
@@ -159,11 +155,9 @@ def test_the_spa_recipe_route_keeps_its_contract() -> None:
     r = client.get("/preview/recipes.json", params={"limit": 0})
     assert r.status_code == 200
     payload = r.json()
-    # The shape the recipes page reads.
     for key in ("recipes", "byProduct", "bySkill", "byStation", "skills", "tags", "source"):
         assert key in payload, key
 
-    # And the filters still filter.
     filtered = client.get(
         "/preview/recipes.json", params={"skill": "__no_such_skill__", "limit": 0}
     )

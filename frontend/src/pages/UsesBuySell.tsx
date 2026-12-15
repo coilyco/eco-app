@@ -79,13 +79,8 @@ function OfferTable({
   )
 }
 
-// "Where to buy X cheapest / sell X highest" (eco-app#99). The item is picked
-// via ?item=<id> (deep-linkable). Cheapest sells come off the logistics
-// `cheapest` board (lowest sell price), best buys off `resale` (highest buy
-// price) — both from the same /preview/logistics.json plane /trade reads, which
-// can 404 on a reset-gated shelf, so the page degrades to a clear note.
+// Where to buy X cheapest / sell X highest, picked via ?item=<id>. Cheapest sells come off the logistics `cheapest` board, best buys off `resale`, both from the /preview/logistics.json plane /trade reads, which can 404 on a reset-gated shelf, so the page degrades to a note.
 export default function UsesBuySell() {
-  // Refresh contract lives in freshness.ts, not here (eco-app#201).
   const logisticsPlane = useFreshData("logistics", (signal) => fetchLogistics(signal).catch(orNull))
   const logistics = logisticsPlane.data
   const loaded = !logisticsPlane.loading

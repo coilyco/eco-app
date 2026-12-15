@@ -94,7 +94,6 @@ function closeFrame(stack: Frame[], key: number) {
   stack.at(-1)!.children.push(node)
 }
 
-/** Render Eco/Unity color markup without injecting HTML or accepting CSS. */
 export default function EcoRichText({ text }: { text: string }) {
   const stack: Frame[] = [{ children: [] }]
   let cursor = 0

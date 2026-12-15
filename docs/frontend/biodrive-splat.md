@@ -1,6 +1,6 @@
 # The BioDrive splat page
 
-`/cycle-14/biodrive` shows Scuba Steve's BioDrive station in Phantom Springs: a still, a live view of a Gaussian splat, and the facts of the capture (COI-2368). It is the castle page without the flythroughs, so the markup, states and styles are [the castle page's](castle-splat.md). The page is `frontend/src/pages/BioDriveSplat.tsx`, a config for the shared `frontend/src/pages/SplatPage.tsx`.
+`/cycle-14/biodrive` shows Scuba Steve's BioDrive station in Phantom Springs: a still, a live view of a Gaussian splat, and the facts of the capture (COI-2368). It is the castle page without the flythroughs, so the markup, states and styles are the castle page's. The page is `frontend/src/pages/BioDriveSplat.tsx`, a config for the shared `frontend/src/pages/SplatPage.tsx`.
 
 ## Add another build
 

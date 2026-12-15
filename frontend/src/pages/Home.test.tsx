@@ -40,23 +40,18 @@ describe("Home", () => {
     expect(
       screen.getByText(/Tools for playing Eco on this server/i),
     ).toHaveTextContent("what happened while you were away")
-    // /info folded into this page (eco-app#8385), so it has no card.
     expect(screen.queryByTestId("dir-info")).not.toBeInTheDocument()
     expect(screen.getByTestId("dir-jobs")).toHaveAttribute("href", "/jobs")
     expect(screen.getByTestId("dir-wiki")).toHaveAttribute("href", "/wiki")
-    // The eco-gnome calculator is a homepage card that links out to the gnome
-    // service, not a /calculator route anymore (eco-app#90).
+    // The eco-gnome calculator is a card that links out to the gnome service, not a /calculator route.
     expect(screen.getByTestId("dir-gnome")).toHaveAttribute(
       "href",
       "https://eco-gnome.coilysiren.me/",
     )
-    // /economy is gone entirely (eco-app#90) — no economy card. The standalone
-    // trades and climate cards folded into Trade and World respectively.
     expect(screen.queryByTestId("dir-economy")).not.toBeInTheDocument()
     expect(screen.queryByTestId("dir-trades")).not.toBeInTheDocument()
     expect(screen.queryByTestId("dir-climate")).not.toBeInTheDocument()
 
-    // The world totals that lived on /info.
     await waitFor(() => {
       expect(screen.getByTestId("world-facts")).toHaveTextContent("Online now")
     })
@@ -97,8 +92,7 @@ describe("Home", () => {
       expect(screen.getByTestId("world-facts")).toBeInTheDocument()
     })
 
-    // axe landmark-unique: the world totals sit inside the "world at a glance"
-    // region and used to carry the same name (eco-app#8584).
+    // axe landmark-unique: the world totals sit inside the "world at a glance" region, so they must not carry the same name.
     const names = screen.getAllByRole("region").map((region) => region.getAttribute("aria-label"))
     const labelled = names.filter((name): name is string => Boolean(name))
     expect(new Set(labelled).size).toBe(labelled.length)
@@ -149,7 +143,7 @@ describe("Home", () => {
 
     renderHome()
 
-    // Trade + trades ledger are one card now (eco-app#90): volume and the trade
+    // Trade + trades ledger are one card now: volume and the trade
     // count come from the ledger's totalCurrencyVolume / totalTrades, and
     // markets falls back to a graceful 0 when the market plane is empty.
     await waitFor(() => {
@@ -160,9 +154,7 @@ describe("Home", () => {
     expect(screen.getByTestId("trade-badges")).toHaveTextContent("top seller: Bun Wulf Raw Meat")
     expect(screen.getByTestId("crafting-badges")).toHaveTextContent("512 crafts")
     expect(screen.getByTestId("crafting-badges")).toHaveTextContent("top: Wooden Chair")
-    // World + ecoregion merged into the one /map card (eco-app#82) and climate
-    // folded in (eco-app#90): its badge strip carries world events, the busiest
-    // category, the dominant biome, and the climate headline + CO₂.
+    // World, ecoregion and climate merged into the one /map card: its badge strip carries world events, the busiest category, the dominant biome, and the climate headline + CO₂.
     expect(screen.getByTestId("world-badges")).toHaveTextContent("421 events")
     expect(screen.getByTestId("world-badges")).toHaveTextContent("Construction")
     expect(screen.getByTestId("world-badges")).toHaveTextContent("Grassland")

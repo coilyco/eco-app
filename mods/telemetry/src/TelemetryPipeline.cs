@@ -95,7 +95,7 @@ internal sealed class TelemetryPipeline : IDisposable
             .AddMeter("OpenTelemetry.Instrumentation.Runtime")
             .AddRuntimeInstrumentation();
 
-        // Diagnostic prints while #5 is open. See ../docs/internals.md.
+        // Diagnostic prints. See ../docs/internals.md.
         Console.Error.WriteLine($"[EcoTelemetry] StartMetrics: ResolvedMetricsEndpoint=[{this.config.ResolvedMetricsEndpoint}] OtlpMetricsEndpoint=[{this.config.OtlpMetricsEndpoint}] OtlpEndpoint=[{this.config.OtlpEndpoint}] EmitConsoleAlongsideOtlp={this.config.EmitConsoleAlongsideOtlp}");
 
         if (string.IsNullOrWhiteSpace(this.config.ResolvedMetricsEndpoint))
@@ -106,7 +106,7 @@ internal sealed class TelemetryPipeline : IDisposable
         else
         {
             Console.Error.WriteLine($"[EcoTelemetry] StartMetrics: attaching OTLP exporter to {this.config.ResolvedMetricsEndpoint}");
-            // Manual exporter + reader: AddOtlpExporter added no reader. Refs #5.
+            // Manual exporter + reader: AddOtlpExporter added no reader.
             var otlpOptions = new OtlpExporterOptions();
             ConfigureOtlp(
                 otlpOptions,
@@ -123,7 +123,7 @@ internal sealed class TelemetryPipeline : IDisposable
             builder.AddReader(otlpReader);
             Console.Error.WriteLine("[EcoTelemetry] StartMetrics: manual OTLP reader added");
 
-            // Synchronous smoke probe, persisted to a file. Refs #5.
+            // Synchronous smoke probe, persisted to a file.
             var smokePath = "Logs/EcoTelemetry/smoke-probe.txt";
             try
             {
@@ -145,7 +145,7 @@ internal sealed class TelemetryPipeline : IDisposable
                 try { System.IO.File.WriteAllText(smokePath, msg + Environment.NewLine); } catch { }
             }
 
-            // Diagnostic console export alongside OTLP. Refs #5.
+            // Diagnostic console export alongside OTLP.
             if (this.config.EmitConsoleAlongsideOtlp)
             {
                 Console.Error.WriteLine("[EcoTelemetry] StartMetrics: also attaching Console exporter (EmitConsoleAlongsideOtlp=true)");

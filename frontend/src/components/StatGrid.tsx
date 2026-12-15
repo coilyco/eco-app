@@ -24,9 +24,7 @@ export default function StatGrid({ status }: { status: EcoStatus }) {
     {
       label: "Total culture",
       value: formatCount(status.world.totalCulture),
-      // The server's own counter is unreliable per server; when it reads 0
-      // against real milestone progress we show the milestone floor and say so
-      // (eco-app#237).
+      // The server's own counter is unreliable per server. When it reads 0 against real milestone progress we show the milestone floor and say so.
       detail:
         status.world.totalCultureSource === "milestones"
           ? "At least this much, counted from milestones. The server's own count says 0."

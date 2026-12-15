@@ -5,24 +5,18 @@ interface Props {
   price: number | null | undefined
   /** Required, so a price rendered without its norm fails the type check. */
   norm: PriceNorm | null | undefined
-  /** The price's currency as the page has it, name or bare ledger id. */
   currency?: string | null
-  /** Print the currency after the number. */
   showCurrency?: boolean
-  /** Words before the number, such as "@ " or "from ". */
   prefix?: string
-  /** Words after the number and currency, such as "/unit". */
   suffix?: string
   /** "stack" puts the norm on its own line (cells, tiles). "inline" and "clause"
    * add it after a comma, since the note carries its own "(N sales)". */
   layout?: "stack" | "inline" | "clause"
-  /** The short norm with the full sentence for assistive tech and hover. */
   compact?: boolean
   "data-testid"?: string
 }
 
-// Every item price on eco-app renders through this, so the historical norm sits
-// beside it in one form everywhere (eco-app#8368). docs/frontend/price-norms.md.
+// Every item price renders through this, so the historical norm sits beside it in one form everywhere.
 export default function ItemPrice({
   price,
   norm,

@@ -5,15 +5,9 @@ import Layout from "../components/Layout"
 import Loading from "../components/Loading"
 import type { SplatViewer, ViewSpec } from "../lib/splatViewer"
 
-// One Gaussian splat of a cycle 14 build: a still on the stage, a live view over it,
-// and the facts of the capture. The splat is too big to commit (the repo caps files at
-// 2 MB), so it loads from the files host. A new build is a config and a one-line page,
-// like BioDriveSplat. docs/frontend/biodrive-splat.md. The markup and styles are the
-// castle page's, docs/frontend/castle-splat.md.
+// One Gaussian splat of a cycle 14 build: a still on the stage, a live view over it, and the facts of the capture. The splat is too big to commit (the repo caps files at 2 MB), so it loads from the files host. Markup and styles are the castle page's.
 export interface SplatConfig {
-  /** Names the test ids and the viewer's asset, like `biodrive`. */
   slug: string
-  /** What the page and the loading line call it, like `the BioDrive station`. */
   subject: string
   title: string
   caption: string

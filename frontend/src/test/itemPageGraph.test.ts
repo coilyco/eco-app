@@ -14,10 +14,7 @@ import {
 } from "../lib/itemPage"
 import type { RecipeIndex } from "../lib/recipesApi"
 
-// eco-app#8383's acceptance check over the whole recipe graph the service ships
-// (data/eco_autogen_data.json.gz, already in the RecipeIndex shape the page
-// receives): every recipe and every item it touches resolves to one item page,
-// and that page carries the recipe.
+// Acceptance check over the whole recipe graph the service ships (data/eco_autogen_data.json.gz, already in the RecipeIndex shape the page receives): every recipe and every item it touches resolves to one item page, and that page carries the recipe.
 
 const GRAPH = path.join(fileURLToPath(import.meta.url), "../../../../data/eco_autogen_data.json.gz")
 const index = JSON.parse(gunzipSync(readFileSync(GRAPH)).toString("utf8")) as RecipeIndex

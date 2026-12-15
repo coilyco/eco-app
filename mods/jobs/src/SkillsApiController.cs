@@ -27,19 +27,9 @@ public class SkillsApiController : ControllerBase
                     skill.MaxLevel))
                 .ToArray();
 
-            // Anchor "last seen" to wall-clock. Eco stores per-user times in
-            // WorldTime seconds (the TimeUtil.Seconds domain), so convert the
-            // elapsed game-seconds back to real time. The active-in-N-days bucket
-            // the Python tracker derives absorbs the sub-day rounding.
-            //
-            // Use LastOnlineTime, which Eco persists across server restarts, as
-            // the anchor. LogoutTime is only populated for a logout that happened
-            // in the current server session, so after a restart it reads 0 for
-            // every player not currently connected - which collapsed all offline
-            // players to "never seen" and left only currently-online players
-            // counting as active. That is the "online, not active" bug in
-            // eco-app#76. LogoutTime stays as a secondary anchor in case a build
-            // reports it but not LastOnlineTime; we take whichever is newer.
+            // Anchor last seen to wall-clock: Eco stores per-user times in WorldTime seconds (the TimeUtil.Seconds domain).
+            // Use LastOnlineTime (persisted across restarts) as the anchor. LogoutTime is only set for a logout in the current
+            // server session, so after a restart it reads 0 for offline players. It stays as a secondary anchor: take whichever is newer.
             string? lastSeen = null;
             if (user.LoggedIn)
             {

@@ -207,7 +207,7 @@ async def test_wave1_routes_share_success_payloads(name: str, path: str) -> None
         "find_trade",
     ):
         # Detail arrays are bounded by default so a no-argument call stays
-        # inside an MCP client's response cap (eco-app#256).
+        # inside an MCP client's response cap.
         arguments = resolved = {"server": "eco.test:3001", "limit": 50}
     else:
         arguments = resolved = {"server": "eco.test:3001"}
@@ -432,6 +432,6 @@ async def test_wave1_unexpected_failure_stays_public_safe() -> None:
 
 
 def test_wave1_inventory_matches_registered_names() -> None:
-    # get_progression and get_currency are registered MCP-only (COI-2095), so they
+    # get_progression and get_currency are registered MCP-only, so they
     # have no REST path to list.
     assert set(WAVE1_PATHS) | {"get_progression", "get_currency"} == WAVE1_TOOL_NAMES
