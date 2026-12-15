@@ -20,7 +20,7 @@
         { "label": "Game speed", "value": "Slow" },
         { "label": "Exhaustion", "value": "Off, play as long as you like" },
         { "label": "Animals", "value": "Defensive only, they fight back but never start it" },
-        { "label": "Structural integrity", "value": "Breaking. Unsupported builds and objects come down, and natural blocks need support too (vanilla leaves those standing)" }
+        { "label": "Structural integrity", "value": "On. Unsupported built and natural blocks crack and fall (vanilla leaves natural ones standing). Placed objects such as stores, tables and machines stay put when the ground under them goes" }
       ]
     },
     {
@@ -191,7 +191,7 @@
     },
     {
       "title": "Plan your supports",
-      "body": "Structural integrity is on Breaking. Unsupported blocks and objects come down, natural blocks included, so brace overhangs, bridges and mine ceilings before you dig under them."
+      "body": "Structural integrity is on. Unsupported blocks come down, natural blocks included, so brace overhangs, bridges and mine ceilings before you dig under them. Placed objects such as stores stay put when the ground under them goes."
     },
     {
       "title": "Specialize on purpose",
