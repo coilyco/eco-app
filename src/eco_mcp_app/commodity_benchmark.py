@@ -44,7 +44,7 @@ FRED_BASE_URL = "https://api.stlouisfed.org/fred"
 
 # Eco item -> FRED series. `display_unit` is what FRED's observations are denominated in.
 # `proxy_note` is set where the series is a stand-in for the good, so the field says so
-# instead of letting a reader take an ore price for an ingot price (#234).
+# instead of letting a reader take an ore price for an ingot price.
 ITEM_MAP: dict[str, dict[str, str]] = {
     "Copper": {
         "series_id": "PCOPPUSDM",

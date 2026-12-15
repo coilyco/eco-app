@@ -55,10 +55,7 @@ from urllib.parse import urlparse
 import httpx
 from cachetools import TTLCache
 
-# ---------------------------------------------------------------------------
-# Dataset + action names (confirmed live on Eco 0.13.0.4 via the public
-# /datasets/flatlist catalog).
-# ---------------------------------------------------------------------------
+# Dataset + action names (Eco 0.13.0.4 /datasets/flatlist).
 
 # ContinuousValue series pulled from /datasets/get. Each is absence-tolerant.
 ACTIVE_CURRENCIES_DATASET = "ActiveCurrencies"
@@ -95,10 +92,10 @@ _AMOUNT_KEYS: tuple[str, ...] = (
 _CREATOR_KEYS: tuple[str, ...] = ("Citizen", "Creator", "Founder", "Player", "User")
 
 # A CurrencyTrade row's currency cell holds the Currency object's id, not its
-# name (eco-app#217). A bare integer in a name column is that id.
+# name. A bare integer in a name column is that id.
 _NUMERIC_ID_RE = re.compile(r"^\d+$")
 
-# The stores/economy exporter mod (mods/stores, eco-app#58) serves per-account
+# The stores/economy exporter mod (mods/stores) serves per-account
 # currency balances live from CurrencyManager at this path, under the same
 # admin-token surface as the action exporter. Best-effort: an absent mod (DLL
 # not yet deployed) 404s and the report degrades to HOLDERS_UNAVAILABLE_NOTE.
@@ -121,7 +118,6 @@ HOLDERS_UNAVAILABLE_NOTE = (
 _CACHE_TTL_S = float(os.environ.get("ECO_CURRENCY_CACHE_TTL", "45"))
 _currency_cache: TTLCache[str, CurrencySnapshot] = TTLCache(maxsize=64, ttl=_CACHE_TTL_S)
 
-# Action exporter row cap - same defensive bound crafting.py / climate.py use.
 _MAX_ROWS_PER_ACTION = int(os.environ.get("ECO_CURRENCY_MAX_ROWS", "200000"))
 
 
@@ -151,12 +147,12 @@ class CurrencyRecord:
     trade_volume: float = 0.0
     created_by: str | None = None
     # The in-game Currency id, from the exporter mod's holdings surface. The
-    # action exporter keys CurrencyTrade rows by this, not by name (eco-app#217).
+    # action exporter keys CurrencyTrade rows by this, not by name.
     currency_id: str | None = None
     # True while this record exists only because a trade row named an id no
     # roster entry claims — an id, not a currency name, and labelled as such.
     unresolved_id: bool = False
-    # Top-holder balances from the exporter mod (eco-app#58). ``holders_reachable``
+    # Top-holder balances from the exporter mod. ``holders_reachable``
     # stays False until the endpoint answers for this currency, so the report can
     # tell "no holders yet" apart from "mod not deployed".
     holders_reachable: bool = False
@@ -175,28 +171,24 @@ class CurrencySnapshot:
     days_elapsed: int
     admin_ok: bool
     # A refused read is not an absent feature. 404/405 mean the server does not
-    # expose an action; 401 means our token was rejected. See #266.
+    # expose an action, 401 means our token was rejected.
     admin_reads_refused: bool = False
-    # Money-supply series (each [(t, v), ...], possibly empty).
     active_currencies_series: list[tuple[float, float]] = field(default_factory=list)
     trades_7d_series: list[tuple[float, float]] = field(default_factory=list)
     personal_wealth_series: list[tuple[float, float]] = field(default_factory=list)
     government_holdings_series: list[tuple[float, float]] = field(default_factory=list)
-    # Per-currency roster, keyed by currency name.
     currencies: dict[str, CurrencyRecord] = field(default_factory=dict)
     # Currency id -> display name, from the exporter mod's holdings surface.
-    # The action exporter keys CurrencyTrade rows by id (eco-app#217).
     currency_id_to_name: dict[str, str] = field(default_factory=dict)
     # Whether each action's currency column was present (so an empty roster can
     # be explained: "the exporter didn't carry a Currency column" vs "no events").
     trade_rows_total: int = 0
     trade_currency_column_seen: bool = False
     # Whether the stores/economy exporter's holdings endpoint answered at all
-    # (eco-app#58). False means the mod is not deployed on this server, so the
+    # False means the mod is not deployed on this server, so the
     # per-currency report shows HOLDERS_UNAVAILABLE_NOTE instead of a list.
     holders_reachable: bool = False
-    # Currency-relevant dataset names the catalog exposes - surfaced so an
-    # empty card is debuggable without server logs.
+    # Currency-relevant dataset names the catalog exposes, for debugging an empty card.
     available_currency_datasets: list[str] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
 
@@ -263,10 +255,7 @@ def _admin_base(server: str | None, default_base: str) -> str:
     return f"{parsed.scheme or 'http'}://{host}:{port}".rstrip("/")
 
 
-# ---------------------------------------------------------------------------
-# Series fetch (/datasets/get) - shares the parsing shapes with climate.py but
-# is duplicated here to keep this module free of a climate dependency.
-# ---------------------------------------------------------------------------
+# Series fetch (/datasets/get). Duplicated from climate.py to avoid a climate dependency.
 
 _DATASET_TIME_KEYS: tuple[str, ...] = ("Time", "time", "_id", "Id", "T")
 
@@ -394,11 +383,6 @@ async def _fetch_dataset_flatlist(
     return out
 
 
-# ---------------------------------------------------------------------------
-# Action exporter (CSV) - roster, issuance, trade volume.
-# ---------------------------------------------------------------------------
-
-
 async def _stream_csv_rows(
     client: httpx.AsyncClient, url: str, headers: dict[str, str]
 ) -> AsyncIterator[list[str]]:
@@ -495,10 +479,7 @@ async def _aggregate_currency_action(
         return 0, f"{action_name}: {type(e).__name__}"
 
 
-# ---------------------------------------------------------------------------
-# Top holders (stores/economy exporter mod) - the one Currency <name> piece the
-# action exporters cannot reconstruct. See eco-app#58 and mods/stores.
-# ---------------------------------------------------------------------------
+# Top holders: the one piece the action exporters cannot reconstruct.
 
 
 async def _fetch_currency_holdings(
@@ -535,9 +516,8 @@ async def _fetch_currency_holdings(
         if not name:
             continue
         rec = snapshot.record(str(name))
-        # The join key CurrencyTrade rows carry (eco-app#217). Recording it here
-        # is what lets `_resolve_currency_ids` fold id-keyed trade totals onto
-        # the named currency after every action has folded.
+        # The join key CurrencyTrade rows carry. `_resolve_currency_ids` folds id-keyed trade
+        # totals onto the named currency after every action has folded.
         currency_id = entry.get("id")
         if currency_id not in (None, ""):
             rec.currency_id = str(currency_id)
@@ -563,7 +543,7 @@ async def _fetch_currency_holdings(
         holders.sort(key=lambda x: x.balance, reverse=True)
         rec.top_holders = holders[:_MAX_HOLDERS]
         # Say so. accountsCounted keeps the real total either way, but a list of
-        # 15 beside a count of 22 is silent truncation. See eco-app#6076.
+        # 15 beside a count of 22 is silent truncation.
         if len(holders) > _MAX_HOLDERS:
             snapshot.warnings.append(
                 f"{rec.name}: showing {_MAX_HOLDERS:,} of {len(holders):,} holder "
@@ -701,7 +681,6 @@ async def fetch_currency(
 
     headers = {"X-API-Key": admin_token}
     async with httpx.AsyncClient(timeout=httpx.Timeout(30.0, connect=5.0)) as client:
-        # Money-supply series fan out in parallel; each is 200/500-tolerant.
         (
             snapshot.active_currencies_series,
             snapshot.trades_7d_series,
@@ -733,7 +712,7 @@ async def fetch_currency(
                 # Refused, not absent. Recorded rather than surfaced: a partial
                 # 401 with a roster built from the other actions is not worth a
                 # warning, but a server that refused everything must not be
-                # described as having no currencies. See #266.
+                # described as having no currencies.
                 snapshot.admin_reads_refused = True
             elif warn and not any(code in warn for code in ("404", "405")):
                 snapshot.warnings.append(warn)
@@ -745,7 +724,7 @@ async def fetch_currency(
 
     # The holdings surface is also where the currency id -> name map comes
     # from, so id-keyed trade totals can only be folded onto their real
-    # currency once it has answered (eco-app#217).
+    # currency once it has answered.
     _resolve_currency_ids(snapshot)
 
     _currency_cache[cache_key] = snapshot
@@ -758,9 +737,7 @@ def _now_iso() -> str:
     return datetime.now(UTC).isoformat()
 
 
-# ---------------------------------------------------------------------------
-# Payload computation - server.py renders the card from this shape. Pure, no IO.
-# ---------------------------------------------------------------------------
+# Payload computation. Pure, no IO.
 
 
 def _series_last(pts: list[tuple[float, float]]) -> float | None:
@@ -791,7 +768,7 @@ def _currency_view(rec: CurrencyRecord) -> dict[str, Any]:
     return {
         "name": rec.name,
         # A trade-only record whose "name" is really an unjoined Currency id
-        # (eco-app#217). Consumers must not caption these as currencies.
+        # Consumers must not caption these as currencies.
         "currencyId": rec.currency_id or (rec.name if rec.unresolved_id else None),
         "unresolvedId": rec.unresolved_id,
         "type": _classify(rec),
@@ -819,7 +796,7 @@ def _holders_view(rec: CurrencyRecord, *, include_note: bool = True) -> dict[str
             "reachable": False,
             "note": HOLDERS_UNAVAILABLE_NOTE if include_note else "",
             # null, never 0: the ledger was unread, so no count was observed.
-            # A 0 here reads as "nobody holds it". See eco-app#6077.
+            # A 0 here reads as "nobody holds it".
             "accountsCounted": None,
             "totalHoldings": None,
             "list": [],
@@ -870,11 +847,9 @@ def compute_currency_payload(
     info = snapshot.info or {}
     records = sorted(snapshot.currencies.values(), key=_rank_key, reverse=True)
 
-    # Two different measurements that were both being called "active
-    # currencies", an order of magnitude apart, with nothing reconciling them
-    # (#257). The server's own ActiveCurrencies dataset counts currencies the
-    # game considers live; the ledger count is distinct currency ids that have
-    # ever appeared in a trade. Keep both, name both, and never blend them.
+    # Two different measurements, so keep both, name both, never blend them. The server
+    # ActiveCurrencies dataset counts currencies the game considers live, the ledger count is
+    # distinct currency ids that ever appeared in a trade.
     reported_active_raw = _series_last(snapshot.active_currencies_series)
     reported_active = int(reported_active_raw) if reported_active_raw is not None else 0
     ledger_ids = len(records)
@@ -912,8 +887,8 @@ def compute_currency_payload(
     money = {
         "activeCurrencies": active_now,
         "activeCurrenciesSource": active_source,
-        # Named distinctly so a consumer reading `money` and a consumer reading
-        # `counts` stop coming away with different pictures of the economy.
+        # Named distinctly so a consumer reading `money` and one reading `counts` do not come away
+        # with different pictures.
         "activeCurrenciesReported": reported_active or None,
         "currencyIdsSeenInLedger": ledger_ids,
         "activeCurrenciesNote": (
@@ -959,20 +934,16 @@ def compute_currency_payload(
             money=money,
             available=snapshot.available_currency_datasets,
         ),
-        # Money-supply + trade-volume series over in-game time, so the website
-        # can chart the trend rather than only the latest reading. Each is a
-        # list of [time, value]; empty when the admin token / dataset is absent.
+        # Money-supply + trade-volume series over in-game time, each [time, value], empty when the
+        # admin token / dataset is absent.
         "series": {
             "personalWealth": [[t, v] for t, v in snapshot.personal_wealth_series],
             "governmentHoldings": [[t, v] for t, v in snapshot.government_holdings_series],
             "activeCurrencies": [[t, v] for t, v in snapshot.active_currencies_series],
             "trades7d": [[t, v] for t, v in snapshot.trades_7d_series],
         },
-        # Report mode answers about one currency, so it ships `selected` and
-        # the summary totals and drops the full roster. Shipping all 185 rows
-        # (65 KB of `currencies` plus another 65 KB of `personal`) meant asking
-        # about one currency failed exactly the way asking about all of them
-        # did — and a miss returned the entire corpus too (#231).
+        # Report mode answers about one currency, so it ships `selected` and the summary totals and
+        # drops the full roster (185 rows was 130 KB, and a miss returned the entire corpus too).
         "currencies": [] if currency else [_currency_view_full(r) for r in records],
         "minted": [] if currency else [_currency_view_full(r) for r in minted],
         "personal": [] if currency else [_currency_view_full(r) for r in personal],
@@ -1059,7 +1030,7 @@ def _narrative(
     minted = sum(1 for r in records if r.is_minted)
     personal = len(records) - minted
     # The roster size is currency ids seen in the ledger, which is not the
-    # server's active-currency count and must not borrow the word (#257).
+    # server active-currency count and must not borrow the word.
     noun = "currency" if len(records) == 1 else "currencies"
     bits = [f"{len(records)} {noun} in the trade ledger"]
     reported = money.get("activeCurrenciesReported")

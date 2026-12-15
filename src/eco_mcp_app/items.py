@@ -53,20 +53,16 @@ from .trades import SECONDS_PER_DAY, _label, fetch_ledger, fetch_parsed_trades
 
 DEFAULT_CACHE_TTL_S = float(os.environ.get("ECO_ITEMS_CACHE_TTL", "60"))
 
-# Per-leg caps: how many raw trade / craft rows we carry before merging. Raised
-# from 500 (eco-app#92) so the compressed feed below is comprehensive enough for
-# real pagination rather than a client-side slice of the first 200 rows. The
-# summary counts still cover *every* row (they're computed pre-cap).
+# Per-leg caps: how many raw trade / craft rows we carry before merging. The summary counts still
+# cover *every* row (computed pre-cap).
 MAX_PIVOT_TRADES = int(os.environ.get("ECO_ITEMS_PIVOT_TRADES", "2000"))
 MAX_PIVOT_CRAFTS = int(os.environ.get("ECO_ITEMS_PIVOT_CRAFTS", "2000"))
 
-# The merged reverse-chrono feed is compressed (runs of identical rows collapse
-# to one counted row, eco-app#92), so it stays small even for an item crafted
-# tens of thousands of times. This caps the compressed row count the payload
-# ships; a truncation warning keeps any drop visible rather than silent.
+# The merged reverse-chrono feed is compressed (runs of identical rows collapse to one counted
+# row), so it stays small. This caps the compressed row count shipped, a truncation warning keeps
+# any drop visible.
 MAX_FEED_ROWS = int(os.environ.get("ECO_ITEMS_FEED_ROWS", "1000"))
 
-# Per-summary detail caps — the actionable top-of-page card stays lean.
 TOP_CRAFTERS = int(os.environ.get("ECO_ITEMS_TOP_CRAFTERS", "12"))
 TOP_SUPPLY_OFFERS = int(os.environ.get("ECO_ITEMS_TOP_OFFERS", "8"))
 
@@ -84,7 +80,6 @@ class ItemIndex:
 
     fetched_at_iso: str
     source_base_url: str
-    # Each dict is {item, tradeCount, tradeVolume, craftCount}, already camelCase.
     items: list[dict[str, Any]] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
 
@@ -117,18 +112,13 @@ class ItemPivot:
     fetched_at_iso: str
     source_base_url: str
     item: str
-    # Individual trade rows for this item, newest first, capped. Same camelCase
-    # shape as a trades-ledger row (see trades._row_dict).
     trades: list[dict[str, Any]] = field(default_factory=list)
-    # Individual crafting events for this item, newest first, capped.
     crafts: list[dict[str, Any]] = field(default_factory=list)
-    # Merged reverse-chrono timeline (crafts + trades interleaved), with runs of
-    # identical consecutive rows collapsed to one counted row. This is the SPA's
-    # primary surface; `trades` / `crafts` above stay for other consumers.
+    # Merged reverse-chrono timeline (crafts + trades), runs of identical consecutive rows
+    # collapsed to one counted row. The SPA primary surface.
     feed: list[dict[str, Any]] = field(default_factory=list)
     feed_truncated: bool = False
-    # Actionable top-of-page summary: who makes it, what's for sale now, who's
-    # buying. Pulled off the trades + logistics spine. See `_build_summary`.
+    # Actionable top-of-page summary (makers, for sale now, buyers). See `_build_summary`.
     summary: dict[str, Any] = field(default_factory=dict)
     # The world clock (`TimeSinceStart`, in-game seconds) so the SPA can render
     # "X ago" against real "now" rather than the newest event on the page. None
@@ -222,9 +212,9 @@ async def fetch_item_index(
         fetch_ledger(base_url=base_url, api_key=api_key, client=client),
         fetch_atlas(base_url=base_url, api_key=api_key, client=client),
     )
-    # The atlas splits production into crafted units (by_crafted) and gathered
-    # events (by_gathered) since eco-app#70; the item directory unions both — an
-    # item is "produced" whether it was bench-crafted or harvested/mined.
+    # The atlas splits production into crafted units (by_crafted) and gathered events
+    # (by_gathered), the directory unions both: an item is produced whether crafted or
+    # harvested/mined.
     craft_totals: dict[str, float] = {}
     for name, value in (*atlas.by_crafted, *atlas.by_gathered):
         craft_totals[name] = craft_totals.get(name, 0.0) + value
@@ -290,7 +280,7 @@ def parse_craft_events(
         # come from the FIRST merged event, so exactly one iteration of this
         # item is proven - clamp to 1 rather than report the merged total, so
         # the pivot never re-manufactures "Theo crafted 32 stump latrines"
-        # (eco-app#131). Gather rows keep their Count (biomass magnitude).
+        # (Gather rows keep their Count, a biomass magnitude).
         if action_name == CRAFTED_ACTION_TYPE and quantity > 1.0:
             quantity = 1.0
         station = pick(row, idx, "WorldObjectItem", "ToolUsed") or "(hand)"
@@ -367,11 +357,6 @@ def _craft_row_dict(e: _CraftEvent, name_map: dict[str, str]) -> dict[str, Any]:
     }
 
 
-# ---------------------------------------------------------------------------
-# Merged, compressed, reverse-chrono feed (eco-app#92).
-# ---------------------------------------------------------------------------
-
-
 def _craft_feed_row(c: dict[str, Any]) -> dict[str, Any]:
     """Normalize one craft row into a feed row (a single-count run to start)."""
     return {
@@ -382,7 +367,6 @@ def _craft_feed_row(c: dict[str, Any]) -> dict[str, Any]:
         "actionType": c.get("actionType") or "",
         "station": c.get("station") or "",
         "quantity": float(c.get("quantity") or 0.0),
-        # Trade-only fields, present-but-empty so the row shape is uniform.
         "buyer": "",
         "seller": "",
         "currency": "",
@@ -446,8 +430,8 @@ def build_item_feed(
     rows = [_trade_feed_row(t) for t in trade_rows]
     rows.extend(_craft_feed_row(c) for c in craft_rows)
     # Newest first. `sorted` is stable, so equal-time crafts and trades keep a
-    # deterministic order (crafts were appended after trades) — matters only for
-    # the rare exact-second tie and keeps the output reproducible for tests.
+    # deterministic order (crafts were appended after trades), only matters for the exact-second
+    # tie.
     rows.sort(key=lambda r: r["time"], reverse=True)
 
     feed: list[dict[str, Any]] = []
@@ -455,8 +439,8 @@ def build_item_feed(
     for row in rows:
         prev = feed[-1] if feed else None
         if prev is not None and _feed_signature(prev) == _feed_signature(row):
-            # Fold into the open run. `prev.time` is the newest (we're descending),
-            # so the incoming row is older or equal — it extends the span's tail.
+            # Fold into the open run. `prev.time` is the newest (we are descending), so the
+            # incoming row extends the span tail.
             prev["runCount"] += 1
             prev["quantity"] += row["quantity"]
             prev["currencyAmount"] += row["currencyAmount"]
@@ -526,7 +510,6 @@ def _shelf_side(report: Any, board: str, *, top: int) -> dict[str, Any]:
             )
             total_qty += float(o.get("quantity") or 0.0)
             store_keys.add(o.get("storeKey") or o.get("store") or "")
-    # Sellers cheapest first, buyers best-paid first.
     offers.sort(key=lambda o: o.get("price") or 0.0, reverse=(board == "resale"))
     return {
         "storeCount": len(store_keys),
@@ -587,7 +570,7 @@ async def fetch_item_pivot(
 
     # Older TradeAction rollups carry a representative ItemUsed value, not an
     # item attribution. Keep this pivot consistent with the ledger/market and
-    # never make an old merged row look like a real item trade (eco-app#132).
+    # never make an old merged row look like a real item trade.
     item_trades = [t for t in fetch.parsed if not t.is_rollup and t.item == item]
     item_trades.sort(key=lambda t: t.time_s, reverse=True)
     pivot.trade_count = len(item_trades)
@@ -596,7 +579,6 @@ async def fetch_item_pivot(
     pivot.trades = all_trade_rows[:MAX_PIVOT_TRADES]
     pivot.warnings.extend(fetch.warnings)
 
-    # Craft leg: re-stream the production CSVs for this one item.
     owns_client = client is None
     http = client or httpx.AsyncClient(timeout=httpx.Timeout(30.0, connect=5.0))
     all_craft_rows: list[dict[str, Any]] = []
@@ -618,7 +600,6 @@ async def fetch_item_pivot(
         crafters = _crafter_ranks(events, name_map)
         pivot.warnings.extend(craft_warnings)
 
-        # World clock — best-effort, so "X ago" reads against real "now".
         pivot.world_clock_s = await _fetch_world_clock(http, normalized, headers)
 
         # Supply / demand — fold the item-filtered logistics boards (the same
