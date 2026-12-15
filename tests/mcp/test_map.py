@@ -93,7 +93,6 @@ def test_build_map_payload_is_the_raster_plane_only() -> None:
     assert payload["sourceUrl"] == "http://eco.example.com:3001"
     assert payload["worldDim"] == {"x": 720, "y": 200, "z": 720}
     assert payload["renderSize"] == eco_map.MAP_RENDER_SIZE
-    # GIF bytes round-trip into a data URI.
     assert payload["gifDataUri"].startswith("data:image/gif;base64,")
     assert payload["pollutionDataUri"] is None
     assert payload["biomeLayers"] == []

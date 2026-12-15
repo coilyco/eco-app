@@ -203,7 +203,7 @@ async def test_a_tools_largest_response_leads_with_its_caveats(
 
     monkeypatch.setattr(holder, fetcher, _fetch)
     if tool == "get_progression":
-        # techProgression reads the crafting atlas too (COI-2090).
+        # techProgression reads the crafting atlas too.
         async def _atlas(**_: Any) -> Any:
             return _crafting()
 

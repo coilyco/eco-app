@@ -18,12 +18,12 @@ from eco_mcp_app.wave2_routes import WAVE2_PATHS, WAVE2_TOOL_NAMES, register_wav
 WAVE2_ARGUMENTS: dict[str, dict[str, Any]] = {
     # include_image is spelled out because it defaults to False and the
     # registry passes the resolved model through — inlined images are opt-in so
-    # an MCP caller stays under its response cap (eco-app#230).
+    # an MCP caller stays under its response cap.
     "get_species": {"name": "Bison", "include_image": False, "limit": 120},
     "explain_item": {"name": "Iron", "category": "material", "include_image": False},
     # limit is spelled out because it defaults to a bounded slice and the
     # registry passes the resolved model through — detail arrays are capped so
-    # an MCP caller stays under its response cap (eco-app#256).
+    # an MCP caller stays under its response cap.
     "get_crafting_atlas": {"server": "eco.test:3001", "limit": 50},
     "get_trades": {"server": "eco.test:3001", "limit": 50},
     "price_by_stage": {"item": "iron", "server": "eco.test:3001"},

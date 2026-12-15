@@ -247,7 +247,6 @@ def test_the_template_fills_item_and_stage_and_fits_the_cap(real: norms.Norms) -
     assert both is not None
     assert both == payload["reply"] and both.startswith("Iron Bar at Advanced 3 (AU3): 0.97")
     assert len(both) <= MAX_REPLY_CHARS
-    # With only the item the same payload still renders: the stage template needs both args.
     assert render_reply(templates, payload, {"item": "Iron Bar"}) == payload["reply"]
 
 

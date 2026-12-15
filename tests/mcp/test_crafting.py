@@ -43,7 +43,6 @@ CITIZENS_URL = "http://eco.example.com:3001/api/v1/citizens"
 
 BASE = "http://eco.example.com:3001"
 
-# id -> name join the crafting atlas fetches from the jobs mod (eco-app#5).
 _CITIZENS_JSON = [
     {"id": 129312, "name": "coilysiren"},
     {"id": 130409, "name": "ekans"},
@@ -56,9 +55,8 @@ _CITIZENS_JSON = [
 _CRAFT_CSV = (
     "ActionLocation,WorldObjectItem,Citizen,ItemUsed,"
     "OverrideHierarchyActionsToConsumer,Count,Time\n"
-    # Three per-event rows (Count == 1, one crafting iteration each) plus two
-    # server-side hourly rollups (Count > 1) whose item/station labels are one
-    # arbitrary merged event's values (eco-app#131).
+    # Three per-event rows (Count == 1) plus two server-side hourly rollups (Count > 1)
+    # whose item/station labels are one arbitrary merged event's values.
     '"418,75,460","CampfireItem",129312,"CharredMushroomsItem",false,1.0,6519\n'
     '"289,89,310","WorkbenchItem",130409,"AdobeItem",false,1.0,7118\n'
     '"99,89,123","WorkbenchItem",129580,"AdobeItem",false,1.0,7197\n'
@@ -117,42 +115,35 @@ def test_aggregate_rows_folds_craft_csv() -> None:
     atlas = CraftingAtlas(fetched_at_iso="t", source_base_url="b")
     n = aggregate_rows("ItemCraftedAction", _rows(_CRAFT_CSV), atlas)
     assert n == 5
-    # Every craft row contributes exactly 1 confirmed iteration to the item
-    # board: per-event rows are one iteration, and a rollup's labels come from
-    # its first merged event, so one iteration is proven and the remaining
-    # count-1 land in the rollup tallies (eco-app#131).
+    # Per-event rows are one iteration and a rollup's labels come from its first merged
+    # event, so one iteration is proven and the remaining count-1 land in the rollup tallies.
     by_crafted = dict(atlas.by_crafted)
     assert by_crafted["AdobeItem"] == pytest.approx(2.0)
     assert by_crafted["BeetCampfireSaladItem"] == pytest.approx(1.0)
     assert by_crafted["DendrologyResearchPaperBasicItem"] == pytest.approx(1.0)
     assert atlas.rollup_events == 2
     assert atlas.rollup_iterations == pytest.approx(200.0)  # (189-1) + (13-1)
-    # No gather rows here, so the gathered board stays empty.
     assert atlas.by_gathered == []
     by_station = dict(atlas.by_station)
     assert by_station["CampfireItem"] == 2
     assert by_station["WorkbenchItem"] == 2
     assert by_station["ResearchTableItem"] == 1
-    # aggregate_rows keys both citizen boards by the raw numeric id; name
-    # resolution happens later in fetch_atlas (eco-app#5).
-    #
-    # by_citizen counts rows — the unit get_world.byCitizen uses (eco-app#222).
+    # aggregate_rows keys both citizen boards by raw numeric id; names resolve later in
+    # fetch_atlas. by_citizen counts rows, the unit get_world.byCitizen uses.
     by_citizen = dict(atlas.by_citizen)
     assert by_citizen["129312"] == 1
     assert by_citizen["129580"] == 1
     assert by_citizen["4478"] == 1
     assert by_citizen["129558"] == 1
-    # Nothing under an event-shaped name may exceed the atlas event total.
     assert max(by_citizen.values()) <= atlas.total_events
     # by_citizen_iterations weighs crafts by Count, which is 1 on per-event
-    # rows and the true merged-iteration total on rollups (eco-app#131), so
+    # rows and the true merged-iteration total on rollups, so
     # citizen credit survives server-side aggregation.
     by_iterations = dict(atlas.by_citizen_iterations)
     assert by_iterations["129312"] == 1
     assert by_iterations["129580"] == 1
     assert by_iterations["4478"] == 189
     assert by_iterations["129558"] == 13
-    # Flow edges carry one confirmed iteration per row, rollups included.
     flow_keys = {(s, t) for s, t, _ in atlas.flows}
     assert ("CampfireItem", "CharredMushroomsItem") in flow_keys
     assert ("WorkbenchItem", "AdobeItem") in flow_keys
@@ -186,7 +177,6 @@ def test_corrected_index_absorbs_extra_tool_column() -> None:
         "3599",
     ]
     idx = _corrected_index(header, row)
-    # Citizen must land on the numeric id, Count on the numeric weight.
     assert row[idx[header.index("Citizen")]] == "129312"
     assert row[idx[header.index("Count")]] == "173.0"
     assert row[idx[header.index("Position")]] == "254,86,313"
@@ -198,23 +188,20 @@ def test_aggregate_rows_realigns_shifted_rows() -> None:
     csv_text = (
         "Species,DamagedOrDestroyed,DestroyedByBlock,CaloriesToConsume,"
         "Position,Citizen,ActionLocation,Count,Time\n"
-        # Aligned row.
         '"HuckleberrySpecies",87,false,0.0,"495,77,549",129569,"495,77,549",113.0,3598\n'
         # Shifted row: extra HandsItem column before Position.
         '"BunchgrassSpecies",88,true,0.0,"HandsItem","419,75,458",129312,'
         '"419,75,458",173.0,3599\n'
     )
     aggregate_rows("HarvestOrHunt", _rows(csv_text), atlas)
-    # Harvest rows fold into by_gathered as one event each (not summed biomass);
-    # the realign still has to land the right species on the right row so the
-    # shifted row isn't dropped (before the fix it read Count as a position).
+    # Harvest rows fold into by_gathered as one event each (not summed biomass); the realign
+    # must still land the right species on the right row.
     by_gathered = dict(atlas.by_gathered)
     assert by_gathered["HuckleberrySpecies"] == 1
     assert by_gathered["BunchgrassSpecies"] == 1
     by_citizen = dict(atlas.by_citizen)
     assert by_citizen["129312"] == 1
     assert by_citizen["129569"] == 1
-    # The position triple never becomes a citizen id.
     assert "419,75,458" not in by_citizen
 
 
@@ -241,7 +228,7 @@ def test_aggregate_rows_handles_harvest_and_chop_shapes() -> None:
     aggregate_rows("ChopTree", _rows(_CHOP_CSV), atlas)
     by_gathered = dict(atlas.by_gathered)
     # Harvest/chop: species becomes the gathered resource, counted by event (its
-    # biomass Count is never summed — eco-app#70).
+    # biomass Count is never summed).
     assert by_gathered["BunchgrassSpecies"] == 1
     assert by_gathered["FirSpecies"] == 1
     # Chop uses ToolUsed as station since no WorldObjectItem column.
@@ -260,7 +247,6 @@ def test_aggregate_rows_empty_csv_stays_empty() -> None:
 
 def test_aggregate_rows_respects_max_rows_cap() -> None:
     atlas = CraftingAtlas(fetched_at_iso="t", source_base_url="b")
-    # 3 data rows, cap at 2 → one warning emitted.
     n = aggregate_rows(
         "ItemCraftedAction",
         _rows(_CRAFT_CSV),
@@ -282,9 +268,6 @@ async def test_fetch_atlas_merges_multiple_actions() -> None:
 
     atlas = await fetch_atlas(base_url=BASE, api_key="secret", cache_ttl_s=0)
     assert atlas.total_events == 5 + 2 + 2 + 0
-    # Crafts land on the crafted board as confirmed iterations (rollup rows
-    # count their one proven representative, eco-app#131); harvests/chops on
-    # the gathered board by event count (eco-app#70).
     by_crafted = dict(atlas.by_crafted)
     assert by_crafted["AdobeItem"] == pytest.approx(2.0)
     assert by_crafted["BeetCampfireSaladItem"] == pytest.approx(1.0)
@@ -297,24 +280,20 @@ async def test_fetch_atlas_merges_multiple_actions() -> None:
         "ChopTree": 2,
         "DigOrMine": 0,
     }
-    # Citizen ids resolved to names via the /api/v1/citizens join — both boards
-    # get relabelled (eco-app#5, eco-app#222). coilysiren (129312) has 1 craft
-    # + 1 harvest + 1 chop = 3 events, and the same 3 iterations.
+    # Citizen ids resolve to names via the /api/v1/citizens join on both boards. coilysiren
+    # (129312) has 1 craft + 1 harvest + 1 chop = 3 events, and the same 3 iterations.
     by_citizen = dict(atlas.by_citizen)
     assert by_citizen["coilysiren"] == 3
     # hammerhand's rollup is one row: one event, 189 iterations.
     assert by_citizen["hammerhand"] == 1
     assert by_citizen["salt"] == 1
-    # An id with no mapping falls back to a "Citizen #<id>" label, not dropped.
     assert by_citizen["Citizen #129569"] == 1
 
     by_iterations = dict(atlas.by_citizen_iterations)
     assert by_iterations["coilysiren"] == 3
-    # Full credit for the 189-iteration rollup (eco-app#131).
     assert by_iterations["hammerhand"] == 189
     assert by_iterations["salt"] == 13
     assert by_iterations["Citizen #129569"] == 1
-    # The only warning is the rollup floor note.
     assert len(atlas.warnings) == 1
     assert "rollups" in atlas.warnings[0]
     assert "200" in atlas.warnings[0]
@@ -330,9 +309,7 @@ async def test_fetch_atlas_tolerates_partial_failures() -> None:
     respx.get(CITIZENS_URL).mock(return_value=httpx.Response(200, json=_CITIZENS_JSON))
 
     atlas = await fetch_atlas(base_url=BASE, api_key=None, cache_ttl_s=0)
-    # Still got the craft rows.
     assert atlas.per_action_counts["ItemCraftedAction"] == 5
-    # Two warnings — one per failing action.
     assert any("HarvestOrHunt" in w and "401" in w for w in atlas.warnings)
     assert any("ChopTree" in w for w in atlas.warnings)
 
@@ -349,7 +326,6 @@ async def test_fetch_atlas_shows_ids_when_citizen_join_unavailable() -> None:
 
     atlas = await fetch_atlas(base_url=BASE, api_key=None, cache_ttl_s=0)
     by_citizen = dict(atlas.by_citizen)
-    # One craft event for 129312 (event-counted, eco-app#70).
     assert by_citizen["Citizen #129312"] == 1
     assert CITIZEN_NAMES_UNAVAILABLE_WARNING in atlas.warnings
 
@@ -369,7 +345,6 @@ async def test_fetch_atlas_cache_hits_within_ttl() -> None:
     a2 = await fetch_atlas(base_url=BASE, api_key="k", cache_ttl_s=60)
     assert a2.first_craft_s == {"BasicUpgradeLvl1Item": 86400.0}
     assert a1.total_events == a2.total_events
-    # Exactly one upstream hit — second call served from SQLite.
     assert craft_route.call_count == 1
 
 
@@ -425,10 +400,8 @@ def test_atlas_template_context_ranks_and_percents() -> None:
     aggregate_rows("ItemCraftedAction", _rows(_CRAFT_CSV), atlas)
     ctx = atlas_template_context(atlas)
     assert ctx["empty"] is False
-    # Top crafted item is AdobeItem with 2 iterations, percent must be 100.
     assert ctx["top_crafted"][0]["name"] == "AdobeItem"
     assert ctx["top_crafted"][0]["pct"] == pytest.approx(100.0)
-    # Sankey has nodes for both columns.
     assert ctx["sankey"] is not None
     assert ctx["sankey"]["edges"], "expected at least one flow edge"
 
@@ -461,7 +434,6 @@ async def test_tool_call_returns_three_text_blocks(
     md = blocks[0].text
     assert "Crafting atlas" in md
     assert "Adobe" in md  # prettified AdobeItem
-    # Just-data per eco-app#87: get_crafting_atlas no longer emits a widget.
     assert result.root.meta is None
 
 
@@ -493,7 +465,6 @@ def test_by_citizen_never_exceeds_total_events() -> None:
     assert atlas.total_events == 2
     assert dict(atlas.by_citizen)["4478"] == 2
     assert dict(atlas.by_citizen_iterations)["4478"] == 501
-    # The invariant the sweep's cross-check would have caught.
     assert all(count <= atlas.total_events for _, count in atlas.by_citizen)
 
 
@@ -547,7 +518,6 @@ async def test_the_atlas_bounds_every_array_not_only_flows(monkeypatch) -> None:
             f"{key} truncated without saying so"
         )
 
-    # Rule 5: the summary still describes the whole population.
     assert payload["totalEvents"] == 900
 
 
@@ -571,7 +541,6 @@ def test_aggregate_rows_counts_dig_events_per_miner_not_count_magnitude() -> Non
 
     assert dict(atlas.by_miner) == {"129580": 3, "129312": 2, "4478": 1}
     assert atlas.by_miner[0] == ("129580", 3)
-    # The per-miner events reconcile with the server-wide count in the payload.
     assert sum(c for _, c in atlas.by_miner) == atlas.per_action_counts["DigOrMine"]
 
 
@@ -582,7 +551,6 @@ def test_other_actions_never_feed_the_miner_board() -> None:
     aggregate_rows("HarvestOrHunt", _rows(_HARVEST_CSV), atlas)
 
     assert atlas.by_miner == []
-    # Those rows still land on the all-actions boards that were being misread.
     assert atlas.by_citizen and atlas.by_citizen_iterations
 
 

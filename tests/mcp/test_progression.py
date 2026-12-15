@@ -119,7 +119,6 @@ def _mock_all_actions(respx_router: respx.Router) -> respx.Route:
     )
     respx_router.get(_url("EnrollAction")).mock(return_value=httpx.Response(200, text=_ENROLL_CSV))
     respx_router.get(CITIZENS_URL).mock(return_value=httpx.Response(200, json=_CITIZENS_JSON))
-    # Flatlist discovery defaults to empty (no daily series) unless overridden.
     respx_router.get(FLATLIST_URL).mock(return_value=httpx.Response(200, json=[]))
     return gain_specialty
 
@@ -135,7 +134,6 @@ def test_parse_progression_rows_folds_gain_specialty() -> None:
     assert first.skill == "BlacksmithSkill"
     assert first.level == pytest.approx(1.0)
     assert first.kind == "specialty"
-    # Time → in-game day via the species /86400 convention.
     assert first.day == pytest.approx(100000 / SECONDS_PER_DAY)
 
 
@@ -155,15 +153,12 @@ def test_build_history_rolls_up_trajectory_and_resolves_names() -> None:
     assert history.total_events == 13
     cards = {c["name"]: c for c in history.citizens}
     coily = cards["coilysiren"]
-    # Engineer profession gained.
     assert [p["name"] for p in coily["professions"]] == ["Engineer"]
     # Blacksmith held (leveled to 3); Mining gained then LOST → not current.
     held = {s["name"]: s["level"] for s in coily["specialties"]}
     assert held == {"BlacksmithSkill": pytest.approx(3.0)}
-    # Character level-ups (2) + specialty level-ups (2) = 4.
     assert coily["levelUpCount"] == 4
     assert coily["characterLevel"] == pytest.approx(3.0)
-    # Leaderboards.
     by_spec = dict(history.by_specialty)
     assert by_spec["BlacksmithSkill"] == 1
     assert by_spec["MiningSkill"] == 1
@@ -251,7 +246,6 @@ async def test_fetch_history_merges_actions_and_joins_names() -> None:
 @respx.mock
 async def test_fetch_history_citizen_fallback_on_missing_name() -> None:
     _mock_all_actions(respx.mock)
-    # Drop ekans from the citizens join → id 130409 falls back to Citizen #<id>.
     respx.get(CITIZENS_URL).mock(
         return_value=httpx.Response(200, json=[{"id": 129312, "name": "coilysiren"}])
     )
@@ -340,7 +334,7 @@ async def test_tool_call_returns_text_blocks_and_fragment(
     monkeypatch.setenv("ECO_ADMIN_API_KEY", "k")
     monkeypatch.setenv("ECO_CACHE_DIR", str(tmp_path))
     _mock_all_actions(respx.mock)
-    # techProgression reads the crafted-upgrade board from the atlas (COI-2090).
+    # techProgression reads the crafted-upgrade board from the atlas.
     for action in ("ItemCraftedAction", "HarvestOrHunt", "ChopTree", "DigOrMine"):
         respx.get(_url(action)).mock(return_value=httpx.Response(200, text="Citizen,Time\n"))
     mcp = build_server()
@@ -357,7 +351,6 @@ async def test_tool_call_returns_text_blocks_and_fragment(
     assert len(blocks) == 2
     assert isinstance(blocks[0], mt.TextContent)
     assert "Progression history" in blocks[0].text
-    # Just-data per eco-app#87: get_progression no longer emits a widget.
     assert result.root.meta is None
 
 
@@ -370,9 +363,7 @@ async def test_list_tools_includes_get_progression() -> None:
     assert "get_progression" in names
 
 
-# ---------------------------------------------------------------------------
-# Response size — summary-first, timelines opt-in (eco-app#232)
-# ---------------------------------------------------------------------------
+# Response size — summary-first, timelines opt-in
 
 
 def _history_with_timelines(citizens: int = 80, events: int = 60) -> ProgressionHistory:
@@ -408,7 +399,6 @@ def test_progression_defaults_to_the_summary_layer() -> None:
     summary = history.to_dict(include_citizens=False)
 
     assert summary["citizens"] == []
-    # The summary layer survives intact.
     assert summary["bySpecialty"] == full["bySpecialty"]
     assert summary["topLevelers"] == full["topLevelers"]
     assert summary["totalEvents"] == full["totalEvents"]

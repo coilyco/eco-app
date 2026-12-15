@@ -73,8 +73,7 @@ def _page(before: str | None) -> list[dict]:
             body = json.loads(cp.stdout)
         except ValueError:
             body = None
-        # An isError envelope is a dict with no "result" list, and iterating it once
-        # wrote its keys into the dump as if they were messages.
+        # An isError envelope is a dict with no "result" list; iterating it wrote its keys as messages.
         if isinstance(body, dict) and isinstance(body.get("result"), list):
             return body["result"]
         if isinstance(body, list):
@@ -284,7 +283,7 @@ def main() -> None:
 
 def _write(path: Path, out: dict) -> None:
     body = json.dumps(out, separators=(",", ":"), ensure_ascii=False).encode()
-    # Gzipped like eco_autogen_data.json.gz: 3.9 MB of generated JSON nobody reads by hand.
+    # Gzipped: 3.9 MB of generated JSON.
     if path.suffix == ".gz":
         body = gzip.compress(body, compresslevel=9, mtime=0)
     path.write_bytes(body)

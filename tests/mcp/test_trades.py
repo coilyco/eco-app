@@ -69,7 +69,7 @@ _BARTER_EMPTY = "Buyer,Seller,ItemUsed,NumberOfItems,Count,Time\n"
 
 # An old hourly CurrencyTrade rollup. CurrencyAmount and NumberOfItems are
 # summed, but the buyer/seller/item/store fields are a representative event and
-# therefore must not enter any attribution or price calculation (eco-app#132).
+# therefore must not enter any attribution or price calculation.
 _CURRENCY_ROLLUP = (
     '"old account",Credit,900.0,90,33,130409,129312,130409,StoreItem,'
     'BogusRepresentativeItem,129312,"1,2,3",4,400000\n'
@@ -104,10 +104,9 @@ def test_parse_trade_rows_folds_currency_csv() -> None:
     assert first.currency == "Credit"
     assert first.currency_amount == pytest.approx(250.0)
     assert first.unit_price == pytest.approx(25.0)
-    # BoughtOrSold 33 decodes to "sell"; 32 to "buy" (heuristic, eco-app#6).
+    # BoughtOrSold 33 decodes to "sell"; 32 to "buy" (heuristic).
     assert first.direction == "sell"
     assert parsed[2].direction == "buy"
-    # Time → in-game day via the species /86400 convention.
     assert first.day == pytest.approx(300000 / SECONDS_PER_DAY)
 
 
@@ -138,14 +137,11 @@ def test_build_ledger_aggregates_and_resolves_names() -> None:
 
     assert ledger.total_trades == 3
     assert ledger.total_currency_volume == pytest.approx(615.0)
-    # by_item: iron (2 trades, 390 volume) ahead of wheat (1, 225).
     by_item = {item: (count, vol) for item, count, vol in ledger.by_item}
     assert by_item["IronIngotItem"] == (2, pytest.approx(390.0))
     assert by_item["WheatItem"] == (1, pytest.approx(225.0))
     assert ledger.by_item[0][0] == "IronIngotItem"
-    # Currency volume.
     assert dict(ledger.by_currency) == {"Credit": pytest.approx(615.0)}
-    # Sellers earn: ekans 390, coilysiren 225.
     top_sellers = dict(ledger.top_sellers)
     assert top_sellers["ekans"] == pytest.approx(390.0)
     assert top_sellers["coilysiren"] == pytest.approx(225.0)
@@ -160,7 +156,6 @@ def test_build_ledger_aggregates_and_resolves_names() -> None:
         (pytest.approx(2.0), pytest.approx(28.0)),
         (pytest.approx(3.0), pytest.approx(25.0)),
     ]
-    # Row-level ledger is newest-first (highest Time first).
     assert [r["time"] for r in ledger.trades] == [300000.0, 200000.0, 100000.0]
     assert ledger.trades[0]["seller"] == "ekans"
     assert ledger.trades[2]["buyer"] == "Citizen #129569"
@@ -172,7 +167,6 @@ def test_build_ledger_excludes_hourly_rollups_from_attribution() -> None:
     parse_trade_rows("CurrencyTrade", _rows(_CURRENCY_CSV + _CURRENCY_ROLLUP), ledger, parsed)
     build_ledger(parsed, ledger, {"129312": "coilysiren", "130409": "ekans"})
 
-    # Count is the real merged-event total, unlike the single CSV rollup row.
     assert ledger.total_trades == 7
     assert ledger.detailed_trades == 3
     assert ledger.rollup_rows == 1
@@ -203,7 +197,6 @@ def test_parse_trade_rows_realigns_shifted_row() -> None:
     )
     parse_trade_rows("CurrencyTrade", _rows(csv_text), ledger, parsed)
     t = parsed[0]
-    # Buyer/Seller land on the numeric ids, amount/item on their real columns.
     assert t.buyer_id == "129312"
     assert t.seller_id == "130409"
     assert t.currency_amount == pytest.approx(250.0)
@@ -231,7 +224,6 @@ async def test_fetch_ledger_merges_actions_and_joins_names() -> None:
     assert ledger.per_type_counts == {"CurrencyTrade": 3, "BarterTrade": 0}
     assert ledger.trades[0]["seller"] == "ekans"
     assert ledger.trades[0]["buyer"] == "coilysiren"
-    # Unmapped id falls back rather than dropping.
     assert ledger.trades[2]["buyer"] == "Citizen #129569"
     assert ledger.warnings == []
 
@@ -273,7 +265,6 @@ async def test_fetch_ledger_cache_hits_within_ttl() -> None:
     a1 = await fetch_ledger(base_url=BASE, api_key="k", cache_ttl_s=60)
     a2 = await fetch_ledger(base_url=BASE, api_key="k", cache_ttl_s=60)
     assert a1.total_trades == a2.total_trades == 3
-    # Second call served from cache — exactly one upstream hit.
     assert route.call_count == 1
 
 
@@ -313,7 +304,6 @@ async def test_tool_call_returns_text_blocks_and_fragment(
     assert len(blocks) == 2
     assert isinstance(blocks[0], mt.TextContent)
     assert "Trades ledger" in blocks[0].text
-    # Just-data per eco-app#87: get_trades no longer emits a widget.
     assert result.root.meta is None
 
 
@@ -342,15 +332,10 @@ def test_counts_block_reconciles_every_trade_number() -> None:
     ledger.per_type_counts = {"CurrencyTrade": 3668, "BarterTrade": 4}
 
     counts = ledger.to_dict()["counts"]
-    # perTypeCounts is a row count, and the block says so with a number that
-    # actually matches it.
     assert counts["exporterRows"] == sum(ledger.per_type_counts.values())
     assert counts["exporterRows"] == counts["detailedRows"] + counts["rollupRows"]
-    # And the event count reconciles the other way.
     assert counts["tradeEvents"] == counts["detailedRows"] + counts["rollupTrades"]
     assert "exporter rows, not trades" in counts["note"]
-    # The /info counter is named as a separate population rather than left to
-    # look like a contradiction.
     assert "economy line of get_server_status" in counts["note"]
 
 
@@ -365,7 +350,7 @@ def test_ledger_markdown_names_both_units() -> None:
     assert "3,672 exporter rows" in headline
 
 
-# --- response-cap bounding reaches the tool handler (#256) -------------------
+# --- response-cap bounding reaches the tool handler -------------------
 
 
 @pytest.mark.asyncio
@@ -404,7 +389,6 @@ async def test_get_trades_bounds_its_ledger_rows(monkeypatch: pytest.MonkeyPatch
     bounded = await call({})
     assert len(bounded["trades"]) == 50
     assert any("showing 50 of 528 rows" in w for w in bounded["warnings"])
-    # The aggregate layer still describes every row.
     assert bounded["totalTrades"] == 528
 
     unbounded = await call({"limit": 0})

@@ -224,13 +224,12 @@ async def test_the_two_newly_bounded_tools_actually_bound(
     payload = json.loads(result.root.content[-1].text)
 
     assert len(payload[key]) == 5
-    # find_trade says so once in `coverageNote` (COI-3440), the rest per list in `warnings`.
+    # find_trade says so once in `coverageNote`, the rest per list in `warnings`.
     assert "coverageNote" in payload or any(w.startswith(f"{key}:") for w in payload["warnings"])
 
 
-# COI-1649: the arrays the #6076 sweep recorded as small enough to leave alone.
-# Measured on Sirens 2026-10-09: settlements 5, titles 5, onlineNames 0 with a
-# peakActive of 33. Bounded anyway so the rule holds without today's population.
+# Arrays swept as small enough to leave alone: settlements 5, titles 5, onlineNames 0 with a
+# peakActive of 33 (Sirens, 2026-10-09). Bounded anyway so the rule holds at any population.
 
 
 async def _call(tool: str, arguments: dict[str, Any]) -> dict[str, Any]:

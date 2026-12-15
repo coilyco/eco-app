@@ -71,9 +71,7 @@ def _clear_cache() -> Iterator[None]:
     trades_mod._trades_cache.clear()
 
 
-# ---------------------------------------------------------------------------
 # Cheapest source / best resale
-# ---------------------------------------------------------------------------
 
 
 def test_cheapest_source_ranks_sellers_ascending() -> None:
@@ -88,7 +86,6 @@ def test_cheapest_source_ranks_sellers_ascending() -> None:
     assert row["item"] == "IronIngotItem"
     assert row["cheapest"] == pytest.approx(2.50)
     assert row["sellerCount"] == 3
-    # Offers are cheapest-first, so the cheapest store leads.
     assert row["offers"][0]["store"] == "StoreB"
     assert [o["price"] for o in row["offers"]] == [2.50, 3.10, 4.00]
 
@@ -123,7 +120,6 @@ def test_cheapest_skips_zero_stock_offer_at_equal_price() -> None:
     assert first["currency"] == "Spectres"
     assert first["offers"][0]["store"] == "Lumberaholics"
     assert first["offers"][0]["quantity"] > 0
-    # The sold-out market is still reported, after the buyable one, with null.
     sold_out = report.cheapest[1]
     assert sold_out["currency"] == "Barter"
     assert sold_out["cheapest"] is None
@@ -217,9 +213,7 @@ def test_market_summaries_preserve_stock_demand_and_provenance() -> None:
     ]
 
 
-# ---------------------------------------------------------------------------
 # Arbitrage spread detection + depth honesty
-# ---------------------------------------------------------------------------
 
 
 def test_arbitrage_detects_cross_store_spread() -> None:
@@ -261,7 +255,6 @@ def test_arbitrage_absolute_gate_blocks_cheap_items() -> None:
 
 
 def test_arbitrage_same_store_is_not_a_spread() -> None:
-    # A single store quoting a buy under its own sell is not arbitrage.
     offers = [
         _offer("StoreA", "IronIngotItem", "sell", 3.0),
         _offer("StoreA", "IronIngotItem", "buy", 2.0),
@@ -277,9 +270,7 @@ def test_single_store_reports_not_enough_depth() -> None:
     ]
     report = build_logistics(offers)
     assert report.arbitrage == []
-    # Cheapest-source still shows even with one store...
     assert report.cheapest
-    # ...but the honest depth warning fires.
     assert any("not enough market depth" in w for w in report.warnings)
 
 
@@ -290,13 +281,10 @@ def test_empty_reports_nothing_to_route() -> None:
     assert any("nothing to route" in w for w in report.warnings)
 
 
-# ---------------------------------------------------------------------------
 # Supply gap classifier
-# ---------------------------------------------------------------------------
 
 
 def test_supply_gap_no_supply() -> None:
-    # Demand (a buy order) with zero sellers → no-supply gap.
     offers = [_offer("StoreA", "NailItem", "buy", 1.0, quantity=500)]
     report = build_logistics(offers)
     assert len(report.supply_gaps) == 1
@@ -308,8 +296,6 @@ def test_supply_gap_no_supply() -> None:
 
 
 def test_supply_gap_names_who_needs_it() -> None:
-    # A supply gap folds its buy-side orders into per-citizen demand rows,
-    # biggest want first, so the SPA can answer "who needs it" (eco-app#77).
     offers = [
         _offer("StoreA", "NailItem", "buy", 1.0, quantity=100, owner="geodude"),
         _offer("StoreB", "NailItem", "buy", 1.2, quantity=250, owner="onix"),
@@ -326,7 +312,6 @@ def test_supply_gap_names_who_needs_it() -> None:
 
 
 def test_supply_gap_thin_supply() -> None:
-    # Demand with a single monopolist seller → thin-supply gap (seed max = 1).
     offers = [
         _offer("StoreA", "NailItem", "buy", 1.0, quantity=500),
         _offer("StoreB", "NailItem", "sell", 2.0, quantity=50),
@@ -336,7 +321,6 @@ def test_supply_gap_thin_supply() -> None:
 
 
 def test_supply_gap_overpriced_vs_median() -> None:
-    # Well-supplied (two sellers) but cheapest sits 50% over the in-game median.
     offers = [
         _offer("StoreA", "IronIngotItem", "sell", 3.0),
         _offer("StoreB", "IronIngotItem", "sell", 3.2),
@@ -350,8 +334,7 @@ def test_supply_gap_overpriced_vs_median() -> None:
 
 
 def test_supply_gap_board_surfaces_twenty_plus(monkeypatch: pytest.MonkeyPatch) -> None:
-    # Kai wants the gap board in the 20+ range (eco-app#95): with enough
-    # demanded-but-unsupplied items, the board must not clip to the old ~8.
+    # With enough demanded-but-unsupplied items the gap board must not clip to ~8.
     offers = [_offer("StoreA", f"Item{i:02d}", "buy", 1.0, quantity=100) for i in range(25)]
     report = build_logistics(offers)
     assert len(report.supply_gaps) == 25
@@ -369,9 +352,7 @@ def test_healthy_market_has_no_gap() -> None:
     assert report.supply_gaps == []
 
 
-# ---------------------------------------------------------------------------
 # Filters
-# ---------------------------------------------------------------------------
 
 
 def test_item_filter_normalizes() -> None:
@@ -394,9 +375,7 @@ def test_currency_filter() -> None:
     assert report.cheapest[0]["currency"] == "Gold"
 
 
-# ---------------------------------------------------------------------------
 # Live shelf parsing + merge precedence
-# ---------------------------------------------------------------------------
 
 
 def _live_offer(
@@ -437,7 +416,7 @@ _LIVE_STORES: list[dict[str, Any]] = [
 def test_parse_live_stores_tolerates_nulls_and_keeps_barter_lines() -> None:
     offers = parse_live_stores(_LIVE_STORES)
     # Corn is a 0-price barter shelf. It stays so a named store can list it, and the price
-    # boards leave it out (build_logistics, COI-3319). Lumber (sell) + Log (buy) are paid.
+    # boards leave it out (build_logistics). Lumber (sell) + Log (buy) are paid.
     assert len(offers) == 3
     by_item = {o.item: o for o in offers}
     assert by_item["CornItem"].price == 0
@@ -470,9 +449,7 @@ def test_merge_live_overrides_history() -> None:
     assert merged[0].price == pytest.approx(3.0)
 
 
-# ---------------------------------------------------------------------------
 # fetch_logistics via respx (folds the trades ledger + best-effort live shelf)
-# ---------------------------------------------------------------------------
 
 BASE = "http://eco.example.com:3001"
 CURRENCY_URL = f"{BASE}/api/v1/exporter/actions?actionName=CurrencyTrade"
@@ -506,7 +483,6 @@ async def test_fetch_logistics_history_only_when_live_absent() -> None:
 
     report = await fetch_logistics(base_url=BASE, api_key="k")
     assert report.live is False
-    # Two history-derived shelf lines: iron ingot sell, iron ore buy.
     assert report.total_offers == 2
     assert report.total_stores == 1
     sell = {r["item"]: r for r in report.cheapest}
@@ -515,7 +491,6 @@ async def test_fetch_logistics_history_only_when_live_absent() -> None:
     assert sell["IronIngotItem"]["offers"][0]["store"] == "salt's Store"
     resale = {r["item"]: r for r in report.resale}
     assert resale["IronOreItem"]["best"] == pytest.approx(0.9)
-    # Single store → no arbitrage, honest depth warning.
     assert report.arbitrage == []
     assert any("not enough market depth" in w for w in report.warnings)
 
@@ -561,16 +536,13 @@ async def test_fetch_logistics_live_shelf_sharpens_and_adds_depth() -> None:
     report = await fetch_logistics(base_url=BASE, api_key="k")
     assert report.live is True
     assert report.total_stores == 2
-    # Iron ingot: buy from salt's history sell (3.0) → sell to the live buyer (5.0).
     iron = [a for a in report.arbitrage if a["item"] == "IronIngotItem"]
     assert len(iron) == 1
     assert iron[0]["spread"] == pytest.approx(2.0)
     assert iron[0]["sellTo"]["source"] == "live"
 
 
-# ---------------------------------------------------------------------------
 # Rendering / empty states
-# ---------------------------------------------------------------------------
 
 
 def test_logistics_markdown_and_context_empty() -> None:
@@ -589,8 +561,6 @@ def test_logistics_markdown_populated() -> None:
     ]
     report = build_logistics(offers)
     md = logistics_markdown(report)
-    # The "Cheapest source" board was dropped as noise (eco-app#95); resale and
-    # arbitrage remain.
     assert "Cheapest source" not in md
     assert "Best resale" in md
     assert "Arbitrage" in md
@@ -600,9 +570,7 @@ def test_logistics_markdown_populated() -> None:
     assert "cheapest" not in ctx
 
 
-# ---------------------------------------------------------------------------
-# Named-store shelf (COI-758)
-# ---------------------------------------------------------------------------
+# Named-store shelf
 
 _SHELF_STORES: list[dict[str, Any]] = [
     {
@@ -685,9 +653,7 @@ def test_store_shelf_lists_every_line_with_stock_and_price() -> None:
     assert lines[("CornItem", "sell")]["quantity"] == 185
     assert lines[("CornItem", "sell")]["price"] == pytest.approx(0.7)
     assert lines[("WheatItem", "buy")]["quantity"] == 30
-    # A named store with 0 of something is an answer, so the line stays.
     assert lines[("CharredCornItem", "sell")]["quantity"] == 0
-    # Sell lines lead the buy lines.
     assert [o["side"] for o in shelf["shelf"]] == ["sell", "sell", "buy"]
     assert report.total_offers == 3
 
@@ -698,7 +664,6 @@ def test_store_filter_no_match_is_an_explicit_miss_not_an_empty_store() -> None:
     assert report.stores_matched == 0  # 0 is a miss, None is "no store asked"
     assert report.store_query == "nobody home"
     assert any("no store matched" in w and "lookup miss" in w for w in report.warnings)
-    # The miss names real stores so the caller can retry.
     assert any("Lumberaholics" in w for w in report.warnings)
     md = logistics_markdown(report)
     assert "no offers for store 'nobody home'" in md
@@ -807,9 +772,7 @@ async def test_find_trade_store_over_the_live_exporter(monkeypatch: pytest.Monke
     assert "no offers for store 'no such shop'" in text
 
 
-# ---------------------------------------------------------------------------
 # Tool wiring
-# ---------------------------------------------------------------------------
 
 
 @pytest.mark.asyncio
@@ -849,7 +812,6 @@ async def test_find_trade_tool_returns_blocks_and_fragment(
     payload = _json.loads(blocks[1].text)
     assert payload["view"] == "logistics"
     assert payload["cheapest"][0]["item"] == "IronIngotItem"
-    # Just-data per eco-app#87: find_trade no longer emits a widget.
     assert result.root.meta is None
 
 
@@ -902,9 +864,7 @@ def test_preview_logistics_json_route(monkeypatch: pytest.MonkeyPatch) -> None:
     assert payload["cheapest"][0]["item"] == "IronIngotItem"
 
 
-# ---------------------------------------------------------------------------
-# The item filter meets human phrasing (eco-app#247)
-# ---------------------------------------------------------------------------
+# The item filter meets human phrasing
 
 
 def _plank_offer(side: str = "sell", price: float = 1.0) -> ShelfOffer:
@@ -955,7 +915,6 @@ def test_an_unmatched_filter_says_lookup_miss_not_empty_market() -> None:
     warning = " ".join(report.warnings)
     assert "not recognized" in warning
     assert "not an empty market" in warning
-    # The old text asserted something about the world, not about the query.
     assert "nothing to route" not in warning
 
 

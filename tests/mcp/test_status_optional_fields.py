@@ -48,8 +48,7 @@ def test_absent_numeric_fields_are_null_not_zero() -> None:
 
 
 def test_time_since_start_is_null_when_upstream_omits_it() -> None:
-    # Eco 0.13's /info carries no Time* key at all — the field this issue was
-    # filed against.
+    # Eco 0.13's /info carries no Time* key at all.
     assert to_payload(_INFO_WITHOUT_NUMBERS)["cycle"]["timeSinceStartS"] is None
 
 
@@ -72,7 +71,6 @@ def test_unparseable_numeric_reads_as_unreported() -> None:
 def test_markdown_names_the_absent_case_instead_of_printing_zero() -> None:
     markdown = _format_markdown(to_payload(_INFO_WITHOUT_NUMBERS))
     assert "not reported" in markdown
-    # A bare "0" for an unreported count is exactly the wrong answer.
     assert "**0 / 0**" not in markdown
     assert "culture 0.0" not in markdown
 
@@ -90,7 +88,7 @@ def test_markdown_still_renders_real_numbers() -> None:
         TotalCulture=171.0,
         DaysRunning=40,
         # The countdown is only reported when a meteor is actually coming
-        # (eco-app#237).
+        #.
         HasMeteor=True,
         DaysUntilMeteor=20,
     )

@@ -61,7 +61,7 @@ _CURRENCY_ROLLUP = (
 # ItemUsed the produced item, Count is 1 per event row. The final row is a
 # server-side hourly rollup (Count > 1): its labels come from its first merged
 # event, so it counts as exactly 1 proven IronIngot iteration, never the
-# merged 810 (eco-app#131).
+# merged 810.
 _CRAFT_CSV = (
     "ActionLocation,WorldObjectItem,Citizen,ItemUsed,"
     "OverrideHierarchyActionsToConsumer,Count,Time\n"
@@ -103,9 +103,6 @@ def _mock_all(currency_csv: str = _CURRENCY_CSV) -> None:
     respx.get(CHOP_URL).mock(return_value=httpx.Response(200, text=_CHOP_EMPTY))
     respx.get(DIG_URL).mock(return_value=httpx.Response(200, text=_DIG_EMPTY))
     respx.get(CITIZENS_URL).mock(return_value=httpx.Response(200, json=_CITIZENS_JSON))
-    # The pivot now folds a supply/demand summary off the logistics spine (the
-    # live shelf is reset-gated, so a 404 degrades to history) and reads the
-    # world clock off /info.
     respx.get(STORES_URL).mock(return_value=httpx.Response(404))
     respx.get(INFO_URL).mock(return_value=httpx.Response(200, json={"TimeSinceStart": 305000}))
 
@@ -119,7 +116,6 @@ def test_build_item_index_merges_trade_and_craft_namespaces() -> None:
     )
     by_id = {r["item"]: r for r in index.items}
     assert index.to_dict()["totalItems"] == 3
-    # Harvest-only item shows up with zero trades.
     assert by_id["OakSpecies"] == {
         "item": "OakSpecies",
         "tradeCount": 0,
@@ -128,7 +124,6 @@ def test_build_item_index_merges_trade_and_craft_namespaces() -> None:
     }
     assert by_id["BeetItem"]["tradeCount"] == 1
     assert by_id["BeetItem"]["craftCount"] == 5.0
-    # Ranked by total activity: IronIngot (1 + 810) leads Beet (1 + 5).
     assert index.items[0]["item"] == "IronIngotItem"
 
 
@@ -145,7 +140,7 @@ async def test_fetch_item_index_unions_both_exporters() -> None:
         "tradeVolume": 250.0,
         # Three per-event iterations plus the rollup row's one proven
         # representative iteration - a confirmed floor, not the merged 810
-        # (eco-app#131).
+        #.
         "craftCount": 4.0,
     }
     assert by_id["BeetItem"]["tradeVolume"] == 20.0
@@ -175,16 +170,12 @@ async def test_fetch_item_pivot_trades_and_crafts_for_one_item() -> None:
     assert craft["quantity"] == 1.0
     assert craft["station"] == "AnvilItem"
 
-    # Merged reverse-chrono feed: trade (t=300000) newest, craft (t=250000) next.
     assert [(row["kind"], row["runCount"]) for row in pivot.feed] == [("trade", 1), ("craft", 1)]
     assert pivot.feed[0]["buyer"] == "ekans"
     assert pivot.feed[1]["actor"] == "ekans"
 
-    # World clock read off /info so the SPA can age events against real "now".
     assert pivot.world_clock_s == 305000
 
-    # Actionable summary: who makes it (ekans, 1 iteration) and who sells it
-    # (coilysiren's history-derived shelf, since the live shelf 404s here).
     assert pivot.summary["crafters"] == [{"name": "ekans", "quantity": 1.0, "events": 1}]
     assert pivot.summary["supply"]["storeCount"] == 1
     assert pivot.summary["live"] is False
@@ -274,14 +265,12 @@ def test_build_item_feed_compresses_consecutive_repeats() -> None:
     ]
     feed, truncated = build_item_feed(trades, crafts)
     assert truncated is False
-    # trade (t=600), 5 collapsed carpentry crafts (t=500..100), 1 sawmill craft.
     assert [(r["kind"], r["runCount"]) for r in feed] == [("trade", 1), ("craft", 5), ("craft", 1)]
     run = feed[1]
     assert run["quantity"] == 5  # 1 x 5 summed
     assert run["time"] == 500  # newest in the run
     assert run["spanSeconds"] == 400  # 500 - 100
 
-    # The cap collapses to the compressed row count, and flags truncation.
     tiny, tiny_trunc = build_item_feed(trades, crafts, max_rows=1)
     assert len(tiny) == 1 and tiny_trunc is True
 
@@ -304,7 +293,6 @@ def test_preview_routes_serve_index_and_pivot() -> None:
     assert pivot["tradeCount"] == 1
     assert pivot["crafts"][0]["citizen"] == "ekans"
 
-    # The item param is required.
     r = client.get("/preview/item.json", params={"server": BASE})
     assert r.status_code == 400
 

@@ -90,9 +90,7 @@ def _mock_all(
     )
 
 
-# ---------------------------------------------------------------------------
 # Pure helpers
-# ---------------------------------------------------------------------------
 
 
 def test_strip_law_markup_removes_all_four_families() -> None:
@@ -167,11 +165,9 @@ def test_to_government_payload_empty_elections_renders_no_active() -> None:
 
 def test_to_government_payload_filters_inactive_laws() -> None:
     payload = to_government_payload({"titles": _FAKE_TITLES, "elections": [], "laws": _FAKE_LAWS})
-    # Only the `Active` law counts.
     assert payload["active_laws_count"] == 1
     assert payload["shortest_law"] is not None
     assert payload["shortest_law"]["name"] == "Road Law"
-    # The four target tag families must be stripped from the preview.
     preview = payload["shortest_law"]["preview"]
     for token in (
         "<link",
@@ -188,7 +184,7 @@ def test_to_government_payload_filters_inactive_laws() -> None:
 
 
 # The five titles observed on Sirens, day 40 of cycle 14 — four settlement
-# mayors plus one federation czar spanning two of them (eco-app#238).
+# mayors plus one federation czar spanning two of them.
 _MULTI_SETTLEMENT_TITLES: list[dict[str, Any]] = [
     {"Id": 1298404, "Name": "Costa Del Sol Mayor", "OccupantNames": ["a"], "State": "Active"},
     {"Id": 456766, "Name": "Phantom Springs Mayor", "OccupantNames": ["b"], "State": "Active"},
@@ -231,7 +227,6 @@ def test_multi_settlement_markdown_names_every_settlement() -> None:
     markdown = _format_government_markdown(payload)
     assert markdown.startswith("**Server government** — 5 settlements:")
     assert "Oceantide" in markdown
-    # The old header claimed the whole answer belonged to one settlement.
     assert not markdown.startswith("**Costa Del Sol — Government**")
 
 
@@ -253,9 +248,7 @@ def test_to_government_payload_election_countdown_from_timeleft_seconds() -> Non
     assert payload["elections"][0]["ends_in_hours"] == pytest.approx(2.0)
 
 
-# ---------------------------------------------------------------------------
 # fetch_eco_government (HTTP)
-# ---------------------------------------------------------------------------
 
 
 @pytest.mark.asyncio
@@ -293,9 +286,7 @@ async def test_fetch_eco_government_raises_on_5xx() -> None:
         await fetch_eco_government()
 
 
-# ---------------------------------------------------------------------------
 # End-to-end through the MCP server
-# ---------------------------------------------------------------------------
 
 
 @pytest.mark.asyncio
@@ -327,7 +318,6 @@ async def test_call_tool_get_government_happy_path() -> None:
     assert "Steamtide Cay Foundation" in md
     assert "Marlow Fenn" in md
     assert payload["scope"] == "Steamtide Cay Foundation"
-    # Just-data per eco-app#87: get_government no longer emits a widget.
     assert result.root.meta is None
 
 

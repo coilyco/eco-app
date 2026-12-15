@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The kit's browser checks against the built SPA, as CI runs them (COI-2057).
+# The kit's browser checks against the built SPA, as CI runs them.
 # Walkthrough: docs/frontend/kit-checks.md.
 #
 # The fused service serves frontend/dist with every upstream pointed at a port
@@ -8,9 +8,8 @@
 # vite's dev proxy does not stand in for it.
 #
 # A second pass puts frontend/scripts/kit-check-stub.mjs in front of that service
-# so the price pages draw live-data states from the committed fixtures (COI-2617),
-# then two negative controls prove the pass can fail: a bloated payload must bust
-# the transfer budget and a table forced wide must scroll a phone sideways.
+# so the price pages draw live-data states from the committed fixtures, then two
+# negative controls prove the pass can fail.
 #
 # Browser: CHROME_PATH wins. Otherwise on Linux this installs Playwright's
 # Chromium into the job itself (apt for the system libraries when root), so the

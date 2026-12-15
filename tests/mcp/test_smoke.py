@@ -79,9 +79,8 @@ def test_healthz(client: TestClient) -> None:
 
 
 def test_root_serves_spa_or_build_hint(client: TestClient) -> None:
-    # With a frontend build present (frontend/dist, as in the Docker image)
-    # the root serves the React SPA; without one there's no HTML surface, so
-    # it returns a 404 build hint (the old /preview redirect was removed).
+    # With a frontend build present (frontend/dist, as in the Docker image) the root serves
+    # the React SPA; without one it returns a 404 build hint.
     r = client.get("/", follow_redirects=False)
     if Path("frontend/dist/index.html").is_file():
         assert r.status_code == 200
@@ -92,8 +91,7 @@ def test_root_serves_spa_or_build_hint(client: TestClient) -> None:
 
 
 def test_service_discovery(client: TestClient) -> None:
-    # The service-discovery blob moved off `/info` (now the SPA's Info page) to
-    # the `/api`-style path (eco-app#96).
+    # The service-discovery blob lives at the `/api`-style path, not `/info` (the SPA's Info page).
     r = client.get("/api/service")
     assert r.status_code == 200
     body = r.json()
@@ -103,7 +101,6 @@ def test_service_discovery(client: TestClient) -> None:
     assert body["jobs"] == "/jobs"
     assert body["jobsApi"] == "/jobs/api/v1"
     assert body["previewJson"] == "/preview.json"
-    # Only the .json data plane is advertised now (the HTML preview is gone).
     assert "preview" not in body
     assert "previewTools" not in body
     assert all(p.endswith(".json") and p.startswith("/preview/") for p in body["previewToolsJson"])
@@ -163,10 +160,8 @@ def test_mounted_jobs_and_replay_use_distinct_upstreams(
 
 @respx.mock
 def test_preview_tool_requires_json_suffix(client: TestClient) -> None:
-    # The dev HTML card route was removed; only the `.json` data endpoint is
-    # served. The bare tool path is rejected at the route (it does not fall
-    # through to a Jinja card). `/preview` and `/preview-map` are no longer
-    # special routes — they fall to the SPA catch-all like any client path.
+    # Only the `.json` data endpoint is served. The bare tool path is rejected at the route,
+    # and `/preview` and `/preview-map` fall to the SPA catch-all like any client path.
     r = client.get("/preview/get_server_status")
     assert r.status_code == 404
     assert r.json()["error"]
@@ -178,8 +173,6 @@ def test_preview_json_returns_payload(client: TestClient) -> None:
     r = client.get("/preview.json")
     assert r.status_code == 200
     body = r.json()
-    # Payload shape comes from to_payload(); sanity-check that it is structured
-    # data, not HTML, and carries the complete live roster from Eco /info.
     assert isinstance(body, dict)
     assert body["players"]["onlineNames"] == ["alice", "bob"]
     assert "<html" not in r.text.lower()
