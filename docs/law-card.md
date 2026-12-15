@@ -2,8 +2,8 @@
 
 `GET /og/law.png?key=<name>` draws a law like the in-game law window: a Triggers panel, then an If and a Then
 panel per IfThenBlock, nested the way the game nests rows. `src/eco_mcp_app/law_card.py` reads one Law file
-written by EcoCivicsImportExportMod (`/civics export`), and draws flat shapes in Roboto with no art or font from
-the game files. Every image ends in a footer saying **rendered from the law file**, because it is drawn from
+written by EcoCivicsImportExportMod (`/civics export`), and draws flat shapes in Exo 2 (an open font picked by eye, not the game's) with no art or
+font from the game files. Every image ends in a footer saying **rendered from the law file**, because it is drawn from
 the file and is not a capture. A real capture takes precedence wherever one exists.
 
 * **Where the files come from** - the deployment mounts a directory of `<key>.json` files and sets
@@ -13,7 +13,14 @@ the file and is not a capture. A real capture takes precedence wherever one exis
 * **Shape read** - `properties.Sections[]` with `Title`, `UserDescription`, `Triggers[]` (`Trigger`, `Configs[]`)
   and `IfThenBlocks[]` (`If.List`, `Comparison`, `Then` as one action or a list). A block with no conditions
   after the first is the game's Else. A property it does not know still becomes a row.
-* **Not drawn** - the game's plain-language summary lines above the panels, the icons, and the game's font. Up
-  to 4 sections and 40 rows per panel are drawn, and the rest are counted.
+* **Eco's own text** - the plain-language lines above the panels are Eco's, never ours. The game writes them
+  itself, and `GET /api/v1/laws` returns them as `Description` in its rich-text markup (`<style>`, `<icon>`,
+  `<color=#RRGGBBAA>`, `<foldout>`). `law_text.py` parses that markup and the card draws each clause in
+  the game's order and colours, one block per section. The deployment puts the verbatim `Description` beside the
+  export as `<key>.description.txt`. Without that file the card draws no summary at all, because wording a clause
+  here would be a paraphrase.
+* **Not drawn** - the game's real icons and font. Icons are flat glyphs drawn here, picked by the icon name Eco
+  writes (person, coin, district, species, account, requirements, title, and one for any event). Up to 4
+  sections and 40 rows per panel are drawn, and the rest are counted.
 * **Cache** - each rendered image is kept per key and file mtime, and served with a five minute `Cache-Control`.
 * **Tests** - `tests/mcp/test_law_card.py` runs on a made-up law, never on a real server's.

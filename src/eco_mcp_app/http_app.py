@@ -506,10 +506,12 @@ def create_app(route_registry: DualRouteRegistry | None = None) -> Starlette:
         found = law_card.load_law(os.getenv(law_card.LAW_DIR_ENV), key)
         if found is None:
             return PlainTextResponse("Not found", status_code=404)
-        doc, stamp = found
+        doc, description, stamp = found
         png = law_pngs.get((key, stamp))
         if png is None:
-            png = await asyncio.to_thread(law_card.render_law, doc, frontend_dist / "og")
+            png = await asyncio.to_thread(
+                law_card.render_law, doc, frontend_dist / "og", description
+            )
             law_pngs[(key, stamp)] = png
             while len(law_pngs) > CARDS_KEPT:
                 law_pngs.popitem(last=False)

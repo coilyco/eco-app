@@ -18,7 +18,7 @@ Inventory of what ships from this monorepo. Component detail lives in the docs l
 - **Telemetry** - OTLP init in `eco_mcp_app/telemetry.py`, plus Sentry for crashes only when `SENTRY_DSN` is set.
 - **Web analytics** - the Cloudflare beacon on every page when `CF_WEB_ANALYTICS_TOKEN` is set, a Privacy footer link always ([web-analytics](frontend/web-analytics.md)).
 - **Crawl surface** - `robots.txt`, `sitemap.xml`, `301`s, `404`s and index posture from `data/spa_routes.json`.
-- **Law card** - `/og/law.png?key=` draws a law like the in-game law window from a mounted Law export, labelled "rendered from the law file" ([law-card](law-card.md)).
+- **Law card** - `/og/law.png?key=` draws a law like the in-game law window from a mounted Law export and the game's own `Description` text, labelled "rendered from the law file" ([law-card](law-card.md)).
 - **Link previews** - every route's preview carries its facts and a matching image, `show=` aims a link at one of them, and pages carry "Copy link to this" ([link-previews](frontend/link-previews.md)). Static cards are drawn at build time ([og-cards](frontend/og-cards.md)).
 
 **Data surfaces.** [laws](laws.md), [recipes](recipes.md), [modded-recipes](modded-recipes.md), [calculator](calculator.md).

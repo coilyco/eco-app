@@ -1,10 +1,11 @@
 """Draws a law the way the in-game law view lays it out, from an Eco civics export.
 
 The input is one `/civics export` file of a Law (EcoCivicsImportExportMod): sections,
-each with triggers and IfThenBlocks. The picture is laid out and coloured to match the
-game's window, in Roboto and flat shapes drawn here, with no art or font from the game
-files. Every image carries CAPTION, because it is drawn from the file and is not a
-capture. docs/law-card.md.
+each with triggers and IfThenBlocks, plus Eco's own wording of the law (law_text.py)
+when it is supplied. The picture is laid out and coloured to match the game's window,
+in an open font and flat shapes drawn here, with no art or font from the game files.
+Every image carries CAPTION, because it is drawn from the file and is not a capture.
+docs/law-card.md.
 """
 
 from __future__ import annotations
@@ -18,6 +19,8 @@ from pathlib import Path
 from typing import Any
 
 from PIL import Image, ImageDraw, ImageFont
+
+from . import law_text
 
 CAPTION = "rendered from the law file"
 
@@ -55,10 +58,14 @@ INDENT = 22
 # Properties the game keeps out of the window's rows.
 HIDDEN = {"InfoboxOnSuccess", "DisplayText", "TaxName", "UserDescription", "Title"}
 
-REGULAR = "roboto-latin-400-normal.woff"
-BOLD = "roboto-latin-700-normal.woff"
+REGULAR = "exo-2-latin-600-normal.woff"
+BOLD = "exo-2-latin-700-normal.woff"
 
 type Font = ImageFont.FreeTypeFont | ImageFont.ImageFont
+# A face and a pixel size. Text is drawn at SUPER times that size and scaled down, which
+# keeps small type evenly spaced where the font's hinting would not.
+type Spec = tuple[str, int]
+SUPER = 3
 
 
 @dataclass
@@ -84,6 +91,7 @@ class Section:
     description: str
     triggers: list[Row]
     blocks: list[Block]
+    text: law_text.SectionText | None = None
 
 
 @dataclass
@@ -208,17 +216,22 @@ def _block(index: int, node: dict[str, Any]) -> Block:
     return Block(mode, [_bar(c) for c in conditions], effects, headline)
 
 
-def law_view(doc: dict[str, Any]) -> LawView:
-    """The window's content, from one exported Law. A shape this does not know is
-    drawn as the generic rows it carries rather than refused."""
+def law_view(doc: dict[str, Any], description: str | None = None) -> LawView:
+    """The window's content, from one exported Law and Eco's own text of it. A shape
+    this does not know is drawn as the generic rows it carries rather than refused."""
     sections: list[Section] = []
-    for node in _listed((doc.get("properties") or {}).get("Sections") or []):
+    spoken = law_text.parse(description)
+    for n, node in enumerate(_listed((doc.get("properties") or {}).get("Sections") or [])):
         inner = node.get("properties") or {}
         blocks = [_block(i, b) for i, b in enumerate(_listed(inner.get("IfThenBlocks") or []))]
         triggers = _triggers(_listed(inner.get("Triggers") or []))
         sections.append(
             Section(
-                str(inner.get("Title", "")), str(inner.get("UserDescription", "")), triggers, blocks
+                str(inner.get("Title", "")),
+                str(inner.get("UserDescription", "")),
+                triggers,
+                blocks,
+                spoken[n] if n < len(spoken) else None,
             )
         )
     return LawView(str(doc.get("name", "")), sections)
@@ -230,8 +243,9 @@ KEY = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*")
 MAX_FILE_BYTES = 1_000_000
 
 
-def load_law(directory: str | None, key: str) -> tuple[dict[str, Any], int] | None:
-    """`<directory>/<key>.json` and its mtime, or None when there is no such Law.
+def load_law(directory: str | None, key: str) -> tuple[dict[str, Any], str | None, int] | None:
+    """`<directory>/<key>.json`, Eco's text from `<key>.description.txt` when that exists,
+    and the newer of their mtimes. None when there is no such Law.
 
     The key is matched against a closed pattern before it touches a path, so it
     cannot name anything outside the directory. A file that is not a Law export
@@ -249,7 +263,18 @@ def load_law(directory: str | None, key: str) -> tuple[dict[str, Any], int] | No
         return None
     ok = isinstance(doc, dict) and str(doc.get("type", "")).endswith(".Laws.Law")
     sections = (doc.get("properties") or {}).get("Sections") if ok else None
-    return (doc, stat.st_mtime_ns) if isinstance(sections, list) else None
+    if not isinstance(sections, list):
+        return None
+    description, stamp = None, stat.st_mtime_ns
+    try:
+        said = Path(directory) / f"{key}.description.txt"
+        said_stat = said.stat()
+        if said_stat.st_size <= law_text.MAX_CHARS:
+            description = said.read_text(encoding="utf-8")
+            stamp = max(stamp, said_stat.st_mtime_ns)
+    except (OSError, ValueError):
+        pass
+    return doc, description, stamp
 
 
 # --- drawing ------------------------------------------------------------------------
@@ -271,11 +296,48 @@ def _clean(text: str) -> str:
     return " ".join("".join(c for c in text if ord(c) < 256 or c in KEPT_PUNCTUATION).split())
 
 
-def _fit(draw: ImageDraw.ImageDraw, text: str, font: Font, width: int) -> str:
+class _Ink:
+    """Measures and draws text in the card's faces on one image."""
+
+    def __init__(self, assets: str, image: Image.Image | None = None) -> None:
+        self.assets = assets
+        self.image = image
+
+    def width(self, text: str, spec: Spec) -> float:
+        return _font(self.assets, spec[0], spec[1] * SUPER).getlength(text) / SUPER
+
+    def put(
+        self,
+        xy: tuple[int, int],
+        text: str,
+        spec: Spec,
+        fill: tuple[int, int, int],
+        anchor: str = "la",
+        shadow: bool = True,
+    ) -> None:
+        if not text or self.image is None:
+            return
+        xy = (round(xy[0]), round(xy[1]))
+        font = _font(self.assets, spec[0], spec[1] * SUPER)
+        left, top, right, bottom = (round(v) for v in font.getbbox(text, anchor=anchor))
+        pad = 3 * SUPER
+        ox = pad - (left // SUPER) * SUPER
+        oy = pad - (top // SUPER) * SUPER
+        size = (-(-(right + ox + pad) // SUPER) * SUPER, -(-(bottom + oy + pad) // SUPER) * SUPER)
+        layer = Image.new("RGBA", size, (0, 0, 0, 0))
+        ink = ImageDraw.Draw(layer)
+        if shadow:
+            ink.text((ox + SUPER, oy + SUPER), text, font=font, fill=(*SHADOW, 255), anchor=anchor)
+        ink.text((ox, oy), text, font=font, fill=(*fill, 255), anchor=anchor)
+        flat = layer.resize((size[0] // SUPER, size[1] // SUPER), Image.Resampling.LANCZOS)
+        self.image.paste(flat, (xy[0] - ox // SUPER, xy[1] - oy // SUPER), flat)
+
+
+def _fit(ink: _Ink, text: str, spec: Spec, width: int) -> str:
     text = _clean(text)
-    if draw.textlength(text, font=font) <= width:
+    if ink.width(text, spec) <= width:
         return text
-    while text and draw.textlength(text + "…", font=font) > width:
+    while text and ink.width(text + "…", spec) > width:
         text = text[:-1]
     return text.rstrip() + "…"
 
@@ -308,13 +370,174 @@ def _total(rows: list[Row]) -> int:
     return sum(1 + _total(r.kids) for r in rows)
 
 
+SHADOW = (58, 40, 20)
+LINE_H = 23
+SPACE = 6
+ICON = 20
+ICON_BG = (28, 52, 64)
+NOTE_H = 30
+GLYPH_COLOURS = {
+    "person": (110, 196, 255),
+    "people": (255, 150, 170),
+    "coin": (242, 190, 66),
+    "tile": (96, 210, 110),
+    "leaf": (110, 210, 90),
+    "box": (238, 142, 60),
+    "scroll": (226, 212, 168),
+    "star": (255, 214, 80),
+    "pencil": (246, 240, 224),
+    "event": (80, 232, 232),
+}
+# Row kinds that carry an icon in the game's window, and which one.
+ROW_ICONS = {"citizen": "User", "account": "Account", "link": "Requirements", "bar": "Requirements"}
+
+
+def _icon_kind(name: str) -> str:
+    n = name.lower()
+    if n in ("user", "citizen") or "person" in n:
+        return "person"
+    if "demographic" in n and "change" not in n:
+        return "people"
+    if "species" in n or "plant" in n:
+        return "leaf"
+    if "district" in n:
+        return "tile"
+    if ("currency" in n or "coin" in n) and "trade" not in n:
+        return "coin"
+    if "account" in n or "bank" in n:
+        return "box"
+    if "requirement" in n:
+        return "scroll"
+    if "title" in n:
+        return "star"
+    if n == "pencil":
+        return "pencil"
+    return "event"
+
+
+def _scrub(text: str) -> str:
+    """Drops what the font cannot draw, keeping the spaces a run was written with."""
+    return "".join(c for c in text if ord(c) < 256 or c in KEPT_PUNCTUATION)
+
+
+type Placed = tuple[int, int, str, law_text.Run | None]
+
+
+def _lay(ink: _Ink, spec: Spec, lines: list[law_text.Line], width: int) -> tuple[list[Placed], int]:
+    """Eco's clauses placed word by word and wrapped at `width`, and the height used."""
+    placed: list[Placed] = []
+    y = 0
+    for line in lines:
+        start = line.indent * SPACE
+        x: float = start
+        for run in line.runs:
+            if run.icon:
+                placed.append((round(x), y, run.icon, None))
+                x += ICON + 3
+            for word in re.findall(r"\S+\s*|\s+", _scrub(run.text)):
+                reach = ink.width(word.rstrip(), spec)
+                if x + reach > width and x > start:
+                    y += LINE_H
+                    x = start + 2 * SPACE
+                    word = word.lstrip()
+                    if not word:
+                        continue
+                placed.append((round(x), y, word, run))
+                x += ink.width(word, spec)
+        y += LINE_H
+    return placed, y
+
+
 class _Painter:
     def __init__(self, assets: str, image: Image.Image) -> None:
-        self.assets = assets
+        self.ink = _Ink(assets, image)
         self.draw = ImageDraw.Draw(image)
-        self.body = _font(assets, REGULAR, 15)
-        self.bold = _font(assets, BOLD, 15)
-        self.head = _font(assets, BOLD, 28)
+        self.body: Spec = (REGULAR, 15)
+        self.bold: Spec = (BOLD, 15)
+        self.head: Spec = (BOLD, 28)
+        self.said: Spec = (REGULAR, 17)
+
+    def icon(self, x: int, y: int, name: str) -> None:
+        """A flat glyph in a dark tile, drawn here and not taken from the game's art."""
+        d = self.draw
+        kind = _icon_kind(name)
+        c = GLYPH_COLOURS[kind]
+        d.rounded_rectangle(
+            (x, y, x + ICON, y + ICON), radius=3, fill=ICON_BG, outline=(10, 20, 26)
+        )
+        cx, cy = x + ICON // 2, y + ICON // 2
+        if kind in ("person", "people"):
+            for dx in (0,) if kind == "person" else (-4, 4):
+                d.ellipse((cx + dx - 3, cy - 7, cx + dx + 3, cy - 1), fill=c)
+                d.pieslice((cx + dx - 6, cy, cx + dx + 6, cy + 12), 180, 360, fill=c)
+        elif kind == "coin":
+            d.ellipse((x + 3, y + 3, x + ICON - 3, y + ICON - 3), fill=c, outline=(150, 100, 20))
+            d.ellipse((x + 7, y + 7, x + ICON - 7, y + ICON - 7), outline=(150, 100, 20))
+        elif kind == "tile":
+            for dx, dy in ((0, 0), (1, 0), (0, 1), (1, 1)):
+                shade = (c[0] - 30 * (dx + dy), c[1] - 20 * (dx + dy), c[2])
+                d.rectangle(
+                    (x + 3 + dx * 7, y + 3 + dy * 7, x + 8 + dx * 7, y + 8 + dy * 7), fill=shade
+                )
+        elif kind == "leaf":
+            d.ellipse((x + 4, y + 3, x + ICON - 4, y + ICON - 5), fill=c)
+            d.line((cx, cy + 2, cx, y + ICON - 2), fill=(120, 80, 40), width=2)
+        elif kind == "box":
+            d.rectangle((x + 4, y + 5, x + ICON - 4, y + ICON - 4), fill=c, outline=(120, 60, 16))
+            d.line((x + 4, cy, x + ICON - 4, cy), fill=(120, 60, 16))
+        elif kind == "scroll":
+            d.rectangle((x + 4, y + 3, x + ICON - 4, y + ICON - 3), fill=c)
+            for dy in (6, 10, 14):
+                d.line((x + 6, y + dy, x + ICON - 6, y + dy), fill=(120, 96, 60))
+        elif kind == "star":
+            d.polygon(
+                [
+                    (cx, y + 2),
+                    (cx + 3, cy - 3),
+                    (x + ICON - 2, cy),
+                    (cx + 3, cy + 3),
+                    (cx, y + ICON - 2),
+                    (cx - 3, cy + 3),
+                    (x + 2, cy),
+                    (cx - 3, cy - 3),
+                ],
+                fill=c,
+            )
+        elif kind == "pencil":
+            d.line((x + 5, y + ICON - 5, x + ICON - 5, y + 5), fill=c, width=3)
+        else:
+            d.polygon([(cx, y + 3), (x + ICON - 3, cy), (cx, y + ICON - 3), (x + 3, cy)], fill=c)
+
+    def summary(self, lines: list[law_text.Line], x: int, y: int, width: int) -> int:
+        """Eco's own clauses, in the colours and order the game wrote them."""
+        placed, height = _lay(self.ink, self.said, lines, width)
+        for n, (px, py, text, run) in enumerate(placed):
+            if run is None:
+                self.icon(x + px, y + py + 1, text)
+                continue
+            fill = run.colour or INK
+            self.ink.put((x + px, y + py + 2), text, self.said, fill)
+            if run.underline:
+                after = placed[n + 1] if n + 1 < len(placed) else None
+                joined = after is not None and after[3] is run and after[1] == py
+                right = x + px + int(self.ink.width(text if joined else text.rstrip(), self.said))
+                base = y + py + LINE_H - 3
+                self.draw.line((x + px, base, right, base), fill=fill, width=2)
+        return y + height
+
+    def title(self, x: int, y: int, text: str, width: int) -> None:
+        """The section bar's title in small capitals, as the game sets it."""
+        small: Spec = (BOLD, 12)
+        cx: float = x
+        for word in text.split() or ["UNTITLED"]:
+            for ch in _clean(word):
+                spec, glyph = (small, ch.upper()) if ch.islower() else (self.bold, ch)
+                step = self.ink.width(glyph, spec)
+                if cx + step > width:
+                    return
+                self.ink.put((round(cx), y), glyph, spec, INK, "ls")
+                cx += step
+            cx += self.ink.width(" ", self.bold)
 
     def button(self, x: int, y: int, chevron: bool = True) -> None:
         d = self.draw
@@ -330,57 +553,53 @@ class _Painter:
 
     def rows(self, rows: list[Row], x: int, y: int, width: int, depth: int = 0) -> int:
         """Draws the rows and their children, and returns the y below the last."""
-        d = self.draw
+        d, ink = self.draw, self.ink
+        mid = ROW_H // 2
         for row in rows:
             left = x + depth * INDENT
             wide = width - depth * INDENT
             if depth:
-                d.line(
-                    (left - 14, y + ROW_H // 2, left - 4, y + ROW_H // 2), fill=ROW_EDGE, width=2
-                )
-                d.line((left - 14, y - 6, left - 14, y + ROW_H // 2), fill=ROW_EDGE, width=2)
+                d.line((left - 14, y + mid, left - 4, y + mid), fill=ROW_EDGE, width=2)
+                d.line((left - 14, y - 6, left - 14, y + mid), fill=ROW_EDGE, width=2)
             d.rectangle((left, y + 1, left + wide, y + ROW_H - 2), fill=ROW, outline=ROW_EDGE)
             text_x = left + 10
             if row.gear:
                 self.gear(left + 4, y + 4)
                 text_x = left + 38
+            glyph = ROW_ICONS.get(row.kind)
             if row.kind == "bar":
-                shown = _fit(d, row.label, self.body, wide - 90)
-                d.text((text_x, y + ROW_H // 2), shown, font=self.body, fill=LINK, anchor="lm")
+                self.icon(text_x, y + 6, glyph or "")
+                shown = _fit(ink, row.label, self.body, wide - 120)
+                ink.put((text_x + ICON + 4, y + mid), shown, self.body, LINK, "lm")
                 self.button(left + wide - 30, y + 4)
             elif row.kind == "more":
-                d.text((text_x, y + ROW_H // 2), row.label, font=self.body, fill=DIM, anchor="lm")
+                ink.put((text_x, y + mid), row.label, self.body, DIM, "lm", shadow=False)
             else:
                 split = left + int(wide * 0.47)
-                d.text(
-                    (text_x, y + ROW_H // 2),
-                    _fit(d, row.label, self.body, split - text_x - 8),
-                    font=self.body,
-                    fill=INK,
-                    anchor="lm",
-                )
+                shown = _fit(ink, row.label, self.body, split - text_x - 8)
+                ink.put((text_x, y + mid), shown, self.body, INK, "lm")
                 d.line((split - 4, y + 2, split - 4, y + ROW_H - 3), fill=ROW_EDGE)
                 room = left + wide - 34 - split
                 if row.kind == "number":
                     d.rectangle((split, y + 3, left + wide - 34, y + ROW_H - 4), fill=NUMBER_BG)
-                    d.text(
-                        ((split + left + wide - 34) // 2, y + ROW_H // 2),
-                        _fit(d, row.value, self.bold, room),
-                        font=self.bold,
-                        fill=INK,
-                        anchor="mm",
+                    ink.put(
+                        ((split + left + wide - 34) // 2, y + mid),
+                        _fit(ink, row.value, self.bold, room),
+                        self.bold,
+                        INK,
+                        "mm",
+                        shadow=False,
                     )
                 else:
                     colour = {"enum": ENUM, "account": ACCOUNT, "citizen": CITIZEN}.get(
                         row.kind, LINK
                     )
-                    d.text(
-                        (split + 4, y + ROW_H // 2),
-                        _fit(d, row.value, self.body, room - 4),
-                        font=self.body,
-                        fill=colour,
-                        anchor="lm",
-                    )
+                    shift = 0
+                    if glyph:
+                        self.icon(split + 4, y + 6, glyph)
+                        shift = ICON + 4
+                    shown = _fit(ink, row.value, self.body, room - 4 - shift)
+                    ink.put((split + 4 + shift, y + mid), shown, self.body, colour, "lm")
                 self.button(left + wide - 30, y + 4)
             y += ROW_H
             y = self.rows(row.kids, x, y, width, depth + 1) if row.kids else y
@@ -392,17 +611,11 @@ class _Painter:
         body = _height(rows) + 20
         d.rectangle((x, y, x + width, y + HEAD_H + body), outline=edge, width=2)
         d.rectangle((x + 2, y + 2, x + width - 2, y + HEAD_H), fill=fill)
-        d.text((x + width // 2, y + HEAD_H // 2 + 1), title, font=self.head, fill=INK, anchor="mm")
+        self.ink.put((x + width // 2, y + HEAD_H // 2 + 1), title, self.head, INK, "mm")
         if pill:
-            left = x + width // 2 + int(d.textlength(title, font=self.head) // 2) + 12
+            left = x + width // 2 + int(self.ink.width(title, self.head) // 2) + 12
             d.rounded_rectangle((left, y + 11, left + 78, y + 31), radius=4, fill=(38, 62, 70))
-            d.text(
-                (left + 39, y + 21),
-                pill,
-                font=_font(self.assets, REGULAR, 14),
-                fill=INK,
-                anchor="mm",
-            )
+            self.ink.put((left + 39, y + 21), pill, (REGULAR, 14), INK, "mm", shadow=False)
         self.button(x + 8, y + 8)
         self.button(x + width - 34, y + 8, chevron=False)
         d.line((x + width - 28, y + 20, x + width - 14, y + 20), fill=INK, width=3)
@@ -424,11 +637,24 @@ def _section_height(section: Section) -> int:
     return max(triggers, blocks + 40)
 
 
+def _note(section: Section) -> str:
+    return section.description or (section.text.note if section.text else "")
+
+
 def render(view: LawView, assets: Path | str) -> bytes:
     """The law as a PNG, one band per section, ending in the caption."""
     where = str(assets)
     shown = view.sections[:MAX_SECTIONS]
-    heights = [(92 if s.description else 54) + _section_height(s) + GAP for s in shown]
+    said: Spec = (REGULAR, 17)
+    measure = _Ink(where)
+    clauses = [
+        _lay(measure, said, s.text.lines, WIDTH - 2 * MARGIN)[1] if s.text else 0 for s in shown
+    ]
+    tops = [
+        48 + (NOTE_H if _note(s) else 0) + c + (14 if c else 0)
+        for s, c in zip(shown, clauses, strict=True)
+    ]
+    heights = [t + _section_height(s) + GAP for s, t in zip(shown, tops, strict=True)]
     caption_h = 34
     image = Image.new("RGB", (WIDTH, sum(heights) + caption_h + (36 if not shown else 0)), PAPER)
     p = _Painter(where, image)
@@ -436,17 +662,19 @@ def render(view: LawView, assets: Path | str) -> bytes:
     y = 0
     for n, section in enumerate(shown, 1):
         d.rectangle((0, y, WIDTH, y + 36), fill=BAR)
-        title = _fit(d, section.title.upper() or "UNTITLED", p.bold, WIDTH - 140)
-        d.text((16, y + 18), f"{n}.", font=p.body, fill=INK, anchor="lm")
-        d.text((60, y + 18), title, font=p.bold, fill=INK, anchor="lm")
+        p.ink.put((16, y + 18), f"{n}.", p.body, INK, "lm")
+        p.icon(40, y + 8, "pencil")
+        p.title(70, y + 25, section.title or "untitled", WIDTH - 140)
         p.button(WIDTH - 40, y + 5)
-        d.text(
-            (MARGIN, y + 58),
-            _fit(d, section.description, p.body, WIDTH - 2 * MARGIN),
-            font=p.body,
-            fill=INK,
-        )
-        top = y + (92 if section.description else 54)
+        cursor = y + 46
+        if _note(section):
+            p.icon(MARGIN - 8, cursor + 2, "pencil")
+            note = _fit(p.ink, _note(section), p.said, WIDTH - 2 * MARGIN - 20)
+            p.ink.put((MARGIN + 20, cursor + 4), note, p.said, INK)
+            cursor += NOTE_H
+        if section.text and section.text.lines:
+            p.summary(section.text.lines, MARGIN, cursor, WIDTH - 2 * MARGIN)
+        top = y + tops[n - 1]
         p.panel("Triggers", _capped(section.triggers), MARGIN, top, TRIGGER_W)
         cursor = top
         for block in section.blocks:
@@ -468,18 +696,15 @@ def render(view: LawView, assets: Path | str) -> bytes:
             cursor = max(below_if, below_then) + GAP
         y += heights[n - 1]
     if len(view.sections) > len(shown):
-        d.text(
-            (MARGIN, y), f"+{len(view.sections) - len(shown)} more sections", font=p.body, fill=DIM
-        )
+        more = f"+{len(view.sections) - len(shown)} more sections"
+        p.ink.put((MARGIN, y), more, p.body, DIM, shadow=False)
     foot = image.height - caption_h
     d.rectangle((0, foot, WIDTH, image.height), fill=BAR)
-    d.text(
-        (WIDTH - MARGIN, foot + 17), CAPTION, font=_font(where, REGULAR, 16), fill=DIM, anchor="rm"
-    )
+    p.ink.put((WIDTH - MARGIN, foot + 17), CAPTION, (REGULAR, 16), DIM, "rm", shadow=False)
     out = io.BytesIO()
     image.save(out, "PNG", optimize=True)
     return out.getvalue()
 
 
-def render_law(doc: dict[str, Any], assets: Path | str) -> bytes:
-    return render(law_view(doc), assets)
+def render_law(doc: dict[str, Any], assets: Path | str, description: str | None = None) -> bytes:
+    return render(law_view(doc, description), assets)
