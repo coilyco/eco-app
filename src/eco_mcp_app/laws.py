@@ -12,13 +12,39 @@ repeal alert. See docs/laws.md.
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 import httpx
 
 from .server import _build_eco_url, _get_json, strip_law_markup
 
+# Eco opens every section with its title in a Header style, named or "Section N".
+_HEADER = re.compile(r'<style="Header">(.*?)</style>', re.IGNORECASE | re.DOTALL)
+
 LAW_STATES: frozenset[str] = frozenset({"Active", "Removed", "Draft", "Proposed"})
+
+
+def split_sections(description: str | None) -> list[dict[str, str]]:
+    """The law's sections as `{title, text}`, tags stripped, in the order Eco renders them.
+
+    Text before the first header (a law with no header at all) is one untitled
+    section, so nothing a law says is dropped.
+    """
+    raw = (description or "").replace("\r\n", "\n")
+    marks = list(_HEADER.finditer(raw))
+    if not marks:
+        body = strip_law_markup(raw)
+        return [{"title": "", "text": body}] if body else []
+    sections = []
+    lead = strip_law_markup(raw[: marks[0].start()])
+    if lead:
+        sections.append({"title": "", "text": lead})
+    for index, mark in enumerate(marks):
+        end = marks[index + 1].start() if index + 1 < len(marks) else len(raw)
+        title = strip_law_markup(mark.group(1))
+        sections.append({"title": title, "text": strip_law_markup(raw[mark.end() : end])})
+    return sections
 
 
 def match_laws(laws: list[dict[str, Any]], name: str, state: str | None) -> list[dict[str, Any]]:
@@ -35,7 +61,8 @@ def match_laws(laws: list[dict[str, Any]], name: str, state: str | None) -> list
             "name": law.get("Name") or "",
             "state": law.get("State"),
             "creator": law.get("Creator"),
-            "text": strip_law_markup(law.get("Description")),
+            "text": strip_law_markup((law.get("Description") or "").replace("\r\n", "\n")),
+            "sections": split_sections(law.get("Description")),
         }
         for law in laws
         if (law.get("Name") or "").strip().casefold() == wanted

@@ -7,7 +7,7 @@ import respx
 from starlette.testclient import TestClient
 
 from eco_mcp_app.http_app import create_app
-from eco_mcp_app.laws import match_laws
+from eco_mcp_app.laws import match_laws, split_sections
 from eco_mcp_app.server import DEFAULT_ECO_BASE_URL
 
 _LAWS_URL = f"{DEFAULT_ECO_BASE_URL}/api/v1/laws"
@@ -31,6 +31,21 @@ def test_match_is_exact_case_insensitive_state_filtered_newest_first() -> None:
     assert [h["id"] for h in hits] == [30, 10]
     assert hits[0]["text"].startswith("Section 1\nOn event Claim Or Unclaim Property")
     assert "<" not in hits[0]["text"]
+    assert hits[0]["sections"][0]["title"] == "Section 1"
+
+
+def test_sections_split_on_each_header_and_keep_a_headerless_lead() -> None:
+    raw = (
+        'lead line\r\n<style="Header">Public Roads</style>\n<i>blurb</i>\nOn event Open Door\n'
+        ' then <style="InfoLight">Prevent.</style>\n<style="Header">Section 2</style>\nOn event X'
+    )
+
+    sections = split_sections(raw)
+
+    assert [s["title"] for s in sections] == ["", "Public Roads", "Section 2"]
+    assert sections[1]["text"] == "blurb\nOn event Open Door\n then Prevent."
+    assert split_sections("no header here") == [{"title": "", "text": "no header here"}]
+    assert split_sections(None) == []
 
 
 def test_no_state_matches_every_state() -> None:
