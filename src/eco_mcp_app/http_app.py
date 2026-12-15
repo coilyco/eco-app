@@ -49,6 +49,7 @@ from starlette.staticfiles import StaticFiles
 
 from . import (
     discord_auth,
+    law_card,
     link_preview_pages,
     norms,
     page_auth,
@@ -502,6 +503,24 @@ def create_app(route_registry: DualRouteRegistry | None = None) -> Starlette:
                 cards.popitem(last=False)
         return Response(png, media_type="image/png", headers={"Cache-Control": CARD_CACHE_CONTROL})
 
+    law_pngs: OrderedDict[tuple[str, int], bytes] = OrderedDict()
+
+    async def law_png(request: Request) -> Response:
+        """`/og/law.png?key=<variant>`: a law drawn like the in-game law window, from the
+        Law export the deployment mounts at ECO_LAW_CIVICS_DIR. docs/law-card.md."""
+        key = request.query_params.get("key", "")
+        found = law_card.load_law(os.getenv(law_card.LAW_DIR_ENV), key)
+        if found is None:
+            return PlainTextResponse("Not found", status_code=404)
+        doc, stamp = found
+        png = law_pngs.get((key, stamp))
+        if png is None:
+            png = await asyncio.to_thread(law_card.render_law, doc, frontend_dist / "og")
+            law_pngs[(key, stamp)] = png
+            while len(law_pngs) > CARDS_KEPT:
+                law_pngs.popitem(last=False)
+        return Response(png, media_type="image/png", headers={"Cache-Control": CARD_CACHE_CONTROL})
+
     async def robots_txt(_: Request) -> Response:
         """`/robots.txt` — served by the app, not left to the catch-all.
 
@@ -846,6 +865,7 @@ def create_app(route_registry: DualRouteRegistry | None = None) -> Starlette:
         Route("/sitemap.xml", sitemap_xml, methods=["GET"]),
         Route("/healthz", healthz, methods=["GET"]),
         Route("/og/fact.png", preview_card, methods=["GET"]),
+        Route("/og/law.png", law_png, methods=["GET"]),
         Route("/page-auth", page_auth_status, methods=["GET"]),
         Route("/page-auth", page_auth_verify, methods=["POST"]),
         Route("/auth/discord/login", discord_auth.login, methods=["GET"]),
