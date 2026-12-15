@@ -50,10 +50,6 @@ from cachetools import TTLCache
 # Candidate dataset names. We try each in order and use the first that
 # returns at least one point. An empty result simply means the server
 # doesn't expose that name — not an error.
-#
-# Live catalog discovery on Eco 0.13.0.3 (cycle 13) confirmed the
-# canonical names listed first; older Eco builds used different forms
-# (`CO2PPM`, `AverageCO2PPM`) so both are kept for backward compat.
 CO2_DATASET_CANDIDATES: tuple[str, ...] = (
     "TotalCO2",
     "LifetimeCO2FromPollution",
@@ -75,8 +71,6 @@ POLLUTION_DATASET_CANDIDATES: tuple[str, ...] = (
     "AveragePollution",
     "Pollution",
 )
-# Average global temperature, in Celsius. Eco 0.13.0.3 exposes
-# `AverageGlobalTemperature`; older / modded builds vary.
 TEMPERATURE_DATASET_CANDIDATES: tuple[str, ...] = (
     "AverageGlobalTemperature",
     "GlobalTemperature",
@@ -86,15 +80,14 @@ TEMPERATURE_DATASET_CANDIDATES: tuple[str, ...] = (
 # CO2 source/sink attribution series. These are *cumulative lifetime* PPM
 # totals — the same three lines the in-game pollution-machine status breaks
 # out under "Global CO2 Sources and Sinks". Pollution and animals add CO2
-# (positive); plants remove it (negative). The day-over-day delta of each
-# series is that source's "ppm per day" contribution.
+# (positive), plants remove it (negative).
 CO2_FROM_POLLUTION_CANDIDATES: tuple[str, ...] = ("LifetimeCO2FromPollution",)
 CO2_FROM_ANIMALS_CANDIDATES: tuple[str, ...] = ("LifetimeCO2FromAnimals",)
 CO2_FROM_PLANTS_CANDIDATES: tuple[str, ...] = ("LifetimeCO2FromPlants",)
 
 # Columns the pollution rows might name their actor / source with. Named
 # constants so the "we tried these and none matched" warning stays truthful
-# without a second list to keep in sync (#226).
+# without a second list to keep in sync.
 _POLLUTER_CITIZEN_KEYS: tuple[str, ...] = ("Citizen", "Player", "User", "Owner")
 _POLLUTER_STATION_KEYS: tuple[str, ...] = (
     "WorldObjectItem",
@@ -104,10 +97,8 @@ _POLLUTER_STATION_KEYS: tuple[str, ...] = (
     "ToolUsed",
 )
 
-# Action names for polluter attribution. `PolluteAir` is the canonical
-# event-stat on Eco 0.13.0.3 ("Air pollution was released (triggered every
-# 30 sec of operation)"). Older candidate names are kept for backward
-# compatibility with modded / older servers.
+# `PolluteAir` is the canonical action name on Eco 0.13.0.3, older names kept for modded or older
+# servers.
 POLLUTION_ACTION_TYPES: tuple[str, ...] = (
     "PolluteAir",
     "PollutionAction",
@@ -117,8 +108,7 @@ POLLUTION_ACTION_TYPES: tuple[str, ...] = (
 )
 
 # Real-world Mauna Loa annual mean CO2, ppm. NOAA, public domain, 2024 update:
-# https://gml.noaa.gov/ccgg/trends/. Trimmed to inflection points so the
-# anchor is meaningful without bloating the module.
+# https://gml.noaa.gov/ccgg/trends/. Trimmed to inflection points.
 EARTH_CO2_HISTORY: tuple[tuple[int, float], ...] = (
     (1750, 277.0),
     (1850, 285.0),
@@ -145,12 +135,9 @@ _CRITICAL_PPM = 500.0
 # the in-game pollution-machine "CO2 Effects" lines:
 #   "Temperature rises 1 degree for every {ppm_per_degree}ppm past {threshold}ppm"
 #   "Sea level rises 1 meter every {ppm_per_meter}ppm past {threshold}ppm"
-# Eco lets a server admin retune them. The telemetry mod now exposes the live
-# values at /api/v1/climate-settings (eco-app#8), and ``_resolve_rules`` prefers
-# those per-field — these constants are the fallback when that endpoint is
-# absent (un-modded / older server) or omits a field. The env overrides remain
-# as a second fallback so a differently-tuned un-modded deploy can still correct
-# the explanation without a code change.
+# Eco lets an admin retune them. `_resolve_rules` prefers the live per-field values from
+# /api/v1/climate-settings, these constants (and the env overrides) are the fallback when
+# that endpoint is absent or omits a field.
 _RULE_MIN_CO2_PPM = float(os.environ.get("ECO_CLIMATE_MIN_CO2_PPM", "325"))
 _RULE_TEMP_THRESHOLD_PPM = float(os.environ.get("ECO_CLIMATE_TEMP_THRESHOLD_PPM", "400"))
 _RULE_PPM_PER_DEGREE = float(os.environ.get("ECO_CLIMATE_PPM_PER_DEGREE", "25"))
@@ -163,7 +150,6 @@ _RULE_PPM_PER_METER = float(os.environ.get("ECO_CLIMATE_PPM_PER_METER", "25"))
 _CACHE_TTL_S = float(os.environ.get("ECO_CLIMATE_CACHE_TTL", "60"))
 _climate_cache: TTLCache[str, ClimateSnapshot] = TTLCache(maxsize=64, ttl=_CACHE_TTL_S)
 
-# Action exporter row cap — same defensive bound as crafting.py uses.
 _MAX_ROWS_PER_ACTION = int(os.environ.get("ECO_CLIMATE_MAX_ROWS", "200000"))
 
 # Dataset ``Time`` values use the exporter/series clock: 86,400 source seconds
@@ -208,15 +194,12 @@ class ClimateSnapshot:
     pollution_interval_seconds: float | None = None
     temperature_interval_seconds: float | None = None
     dataset_metadata: dict[str, dict[str, str | float | None]] = field(default_factory=dict)
-    # CO2 source/sink breakdown — cumulative lifetime PPM per origin. Mirrors
-    # the in-game "Global CO2 Sources and Sinks" status block.
     co2_pollution_series: list[tuple[float, float]] = field(default_factory=list)
     co2_animals_series: list[tuple[float, float]] = field(default_factory=list)
     co2_plants_series: list[tuple[float, float]] = field(default_factory=list)
-    # Worldlayers fallback for ground-pollution headline (e.g. "4%").
     pollution_layer_summary: str | None = None
     # Polluter attribution. Values are summed *emissions*, not event counts —
-    # a fractional value under a `count` key read as a broken counter (#226).
+    # a fractional value under a `count` key read as a broken counter.
     top_polluter_citizens: list[tuple[str, float]] = field(default_factory=list)
     top_polluter_stations: list[tuple[str, float]] = field(default_factory=list)
     # Rows whose actor / station column was absent, so nothing could be
@@ -225,18 +208,10 @@ class ClimateSnapshot:
     unattributed_station_rows: int = 0
     pollution_actions_total: int = 0
     pollution_action_types_seen: list[str] = field(default_factory=list)
-    # Climate-related dataset names exposed by /datasets/flatlist on this
-    # server. Surfaced on the card so an empty-data path is debuggable
-    # without the user having to grep server logs.
     available_climate_datasets: list[str] = field(default_factory=list)
     # Live per-server climate ruleset from the telemetry mod's
     # /api/v1/climate-settings endpoint (EcoDef.Obj.ClimateSettings). ``None``
-    # when the endpoint is absent (un-modded / older server), in which case the
-    # effects block falls back to the documented Eco defaults (``_RULE_*``).
     climate_settings: dict[str, Any] | None = None
-    # Every air-polluting device from the telemetry mod's /api/v1/polluters
-    # endpoint, normalized by ``_normalize_polluter``. ``None`` means the endpoint
-    # was absent or unreadable, which is distinct from ``[]``, a world with none.
     polluters: list[dict[str, Any]] | None = None
     warnings: list[str] = field(default_factory=list)
 
@@ -484,7 +459,6 @@ async def _fetch_dataset_flatlist(
         data = r.json()
     except (httpx.HTTPError, ValueError):
         return []
-    # Some Eco builds wrap the list under a key.
     if isinstance(data, dict):
         for key in ("datasets", "Datasets", "values", "Values"):
             v = data.get(key)
@@ -716,7 +690,7 @@ async def _aggregate_pollution_action(
             else:
                 # Bucketing these under "(unknown)" produced a single row that
                 # looked like a station and carried the whole server's
-                # emissions (#226). Count them; do not name them.
+                # emissions. Count them, do not name them.
                 unattributed["station"] += 1
             rows_consumed += 1
         return rows_consumed, None
@@ -772,15 +746,11 @@ async def fetch_climate(
 
     headers = {"X-API-Key": admin_token} if admin_token else {}
     async with httpx.AsyncClient(timeout=10.0) as client:
-        # Public worldlayers fetch happens regardless of the admin token —
-        # this is the fallback that gives non-admins *something* to look at.
         layer_task = asyncio.create_task(_fetch_pollution_layer_summary(client, base))
 
         if admin_token:
-            # Pull the dataset catalog up front so the per-series probes can
-            # fall back to keyword discovery when our hard-coded candidates
-            # miss (Eco renames stats across versions; mods register their
-            # own).
+            # Pull the dataset catalog first so per-series probes can fall back to keyword
+            # discovery.
             flatlist = await _fetch_dataset_flatlist(client, base, headers)
 
             co2_task = asyncio.create_task(
@@ -817,11 +787,6 @@ async def fetch_climate(
                 )
             )
 
-            # Temperature (Celsius) and the three CO2 source/sink series.
-            # These power the verbose "sources & sinks" + "effects" sections
-            # that mirror the in-game pollution-machine status. Each is
-            # absence-tolerant: a server without the stat just leaves the
-            # section out.
             temp_task = asyncio.create_task(
                 _fetch_first_nonempty(
                     client,
@@ -833,8 +798,6 @@ async def fetch_climate(
                     discovery_keywords=("temperature",),
                 )
             )
-            # Live per-server climate ruleset (thresholds/rates). Absent on
-            # un-modded servers — the effects block falls back to Eco defaults.
             settings_task = asyncio.create_task(_fetch_climate_settings(client, base, headers))
             polluters_task = asyncio.create_task(_fetch_polluters(client, base, headers))
             poll_src_task = asyncio.create_task(
@@ -896,9 +859,6 @@ async def fetch_climate(
                         "interval_seconds": result.interval_seconds,
                     }
 
-            # Surface every climate-related dataset name the catalog
-            # exposes so the empty-state card can hint at why we found
-            # nothing, and so future debugging doesn't need server logs.
             climate_kws = (
                 CO2_DISCOVERY_KEYWORDS + SEA_LEVEL_DISCOVERY_KEYWORDS + POLLUTION_DISCOVERY_KEYWORDS
             )
@@ -933,8 +893,6 @@ async def fetch_climate(
             )[:10]
             snapshot.unattributed_polluter_rows = unattributed["citizen"]
             snapshot.unattributed_station_rows = unattributed["station"]
-            # Say what was tried and why it gave up, the way get_social does
-            # for its unrecognised giver column (#226).
             if unattributed["citizen"] and not by_citizen:
                 snapshot.warnings.append(
                     f"{unattributed['citizen']} pollution row(s) carry no recognised actor "
@@ -958,11 +916,6 @@ def _now_iso() -> str:
     from datetime import UTC, datetime
 
     return datetime.now(UTC).isoformat()
-
-
-# ---------------------------------------------------------------------------
-# Payload computation — server.py renders the card from this shape.
-# ---------------------------------------------------------------------------
 
 
 def _series_last(pts: list[tuple[float, float]]) -> float:
@@ -1063,7 +1016,6 @@ def _earth_year_for_ppm(ppm: float) -> dict[str, Any] | None:
     """
     if ppm < EARTH_CO2_HISTORY[0][1] - 5.0:
         return None
-    # Above the most-recent recorded year — flag as "beyond present-day Earth".
     latest_year, latest_ppm = EARTH_CO2_HISTORY[-1]
     if ppm >= latest_ppm:
         return {
@@ -1152,9 +1104,7 @@ def _compute_breakdown(snapshot: ClimateSnapshot, days_elapsed: int) -> dict[str
 
 # Live climate-settings JSON keys (camelCase, as emitted by mods/telemetry)
 # paired with the module-level default used when the endpoint is absent or
-# omits that field. The five core thresholds/rates are all the CO2-effects card
-# needs; the trailing three are extras Eco also exposes, surfaced for parity
-# with the in-game status even though the card doesn't chart them yet.
+# omits that field.
 def _resolve_rules(settings: dict[str, Any] | None) -> dict[str, Any]:
     """Resolve the CO2-effects ruleset, preferring live per-server values.
 
@@ -1308,7 +1258,6 @@ def _build_explainer(breakdown: dict[str, Any], effects: dict[str, Any]) -> list
     temp = effects["temperature"]
     sea = effects["sea_level"]
 
-    # 1. Where CO2 stands right now.
     if effects["at_floor"]:
         out.append(
             f"CO2 sits at {co2_now:.0f} ppm — pinned to the simulation floor "
@@ -1317,12 +1266,8 @@ def _build_explainer(breakdown: dict[str, Any], effects: dict[str, Any]) -> list
     else:
         out.append(f"CO2 currently stands at {co2_now:.0f} ppm.")
 
-    # 2. Who's pushing it which way.
-    #
-    # net_per_day is a flux, not the rate of change of the level. Narrating it
-    # as the latter claimed "CO2 is falling about 361.4 ppm per day" about a
-    # value of 325 ppm that was pinned flat at its 325 ppm floor (#235). Lead
-    # with what the level is doing; describe the flux as capacity.
+    # net_per_day is a flux, not the rate of change of the level: narrating it as the latter
+    # claimed CO2 was falling about 361.4 ppm/day while pinned at its floor. Lead with the level.
     if breakdown.get("has_data"):
         net = breakdown["net_per_day"]
         observed = breakdown.get("observed_per_day")
@@ -1357,7 +1302,6 @@ def _build_explainer(breakdown: dict[str, Any], effects: dict[str, Any]) -> list
         else:
             out.append("Sources and sinks are roughly balanced — CO2 is holding steady.")
 
-    # 3. The warming / sea-level mechanic and how much margin remains.
     warming = (
         f"Past {temp['threshold_ppm']:.0f} ppm, every {temp['ppm_per_degree']:.0f} ppm of CO2 "
         "adds 1 °C of warming"
@@ -1386,7 +1330,6 @@ def _build_explainer(breakdown: dict[str, Any], effects: dict[str, Any]) -> list
             "and sea level to keep climbing until emissions drop."
         )
 
-    # 4. What's already baked in from the cycle's peak.
     co2_peak = effects.get("co2_peak")
     risen_m = sea.get("risen_m") or 0.0
     if co2_peak and sea["driver"] == "co2" and co2_peak > sea["threshold_ppm"] and risen_m > 0.05:
@@ -1469,7 +1412,6 @@ def compute_climate_payload(snapshot: ClimateSnapshot) -> dict[str, Any]:
 
     pollution_last = _series_last(snapshot.pollution_series)
     pollution_layer_pct = _parse_layer_pct(snapshot.pollution_layer_summary)
-    # Prefer the live series; fall back to the worldlayers summary number.
     pollution_value: float | None
     pollution_source: str
     pollution_unit: str | None
@@ -1589,11 +1531,8 @@ def compute_climate_payload(snapshot: ClimateSnapshot) -> dict[str, Any]:
             "has_data": has_attribution,
             "actions_total": snapshot.pollution_actions_total,
             "action_types_seen": list(snapshot.pollution_action_types_seen),
-            # `emissions`, not `count`: these are summed pollution amounts, so
-            # a fractional value is expected. Under a `count` key the single
-            # "(unknown)" station reading 6858.75 looked like a broken counter
-            # rather than a whole server's emissions in one unnamed bucket
-            # (#226).
+            # `emissions`, not `count`: these are summed pollution amounts, so a fractional value
+            # is expected.
             "top_citizens": [
                 {"name": n, "emissions": c} for n, c in snapshot.top_polluter_citizens[:5]
             ],
@@ -1630,10 +1569,8 @@ def _narrative(
             "CO2 and sea-level series require ECO_ADMIN_TOKEN."
         )
     if not any_series:
-        # When the catalog *did* expose climate datasets but none had values,
-        # call that out specifically — it's a different failure mode from
-        # "this server's stat catalog has no climate stats at all" and the
-        # latter usually means a mod is missing.
+        # Datasets existed but none had values: a different failure mode from a catalog with no
+        # climate stats (usually a missing mod).
         if available_climate_datasets:
             sample = ", ".join(f"`{n}`" for n in available_climate_datasets[:5])
             return (
@@ -1660,11 +1597,6 @@ def _narrative(
     if not bits:
         return f"{head} — no measurable change yet."
     return f"{head} — {', '.join(bits)}."
-
-
-# ---------------------------------------------------------------------------
-# Pollution heatmap GIF — used by the SPA /map overlay.
-# ---------------------------------------------------------------------------
 
 
 async def fetch_pollution_overlay_gif(

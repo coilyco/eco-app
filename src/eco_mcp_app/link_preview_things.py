@@ -32,7 +32,7 @@ Fetch = Callable[[str], Awaitable[Any]]
 Params = Mapping[str, str]
 
 SITE_NAME = "Eco via Sirens"
-# The item page stops trusting this cycle's sales alone below this many (COI-4517).
+# The item page stops trusting this cycle sales alone below this many.
 THIN_SALES = 5
 # pages/UsesShopCheck.tsx and pages/Jobs.tsx. test_link_preview.py reads both there.
 NOTABLE_PCT = 15
@@ -93,9 +93,6 @@ async def catalog(fetch: Fetch) -> Catalog | None:
         if members:
             tags[tag] = sorted(members, key=lambda i: names[i].casefold())
     return Catalog(names, tags, graph["recipes"])
-
-
-# ---------- prices ----------
 
 
 @dataclass(frozen=True)
@@ -287,8 +284,6 @@ def sort_makes(recipes: list[dict[str, Any]], page_id: str) -> list[dict[str, An
         key=lambda r: (r["name"] != page_id, not r.get("isDefault"), r["displayName"].casefold()),
     )
 
-
-# ---------- one thing ----------
 
 ITEM_FACTS = ("price", "sale", "buy", "make", "used", "made")
 

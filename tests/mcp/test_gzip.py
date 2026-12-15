@@ -34,7 +34,6 @@ def test_preview_recipes_gzips_when_accept_encoding_gzip(client: TestClient) -> 
     # The compressed wire size (httpx keeps the raw Content-Length header) is
     # well under the 200 KB acceptance floor.
     assert int(r.headers["content-length"]) < 200_000
-    # httpx decodes `.content`, so this is the full uncompressed graph.
     assert len(r.content) > 1_000_000
 
 

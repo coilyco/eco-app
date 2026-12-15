@@ -1,10 +1,9 @@
 // A suggested ask and bid for the item page, from the sales its own pivot holds.
 // Every store mints its own credit and the server has no exchange rate between
-// them, so prices are pooled at face value and the basis says so (COI-2784).
+// them, so prices are pooled at face value and the basis says so.
 import type { ItemTrade } from "./itemsApi"
 
 export interface PriceSuggestion {
-  /** The middle sale price: what a seller can expect. */
   ask: number
   /** A quarter of the sales went for less: a buyer's opening offer. */
   bid: number
@@ -14,7 +13,6 @@ export interface PriceSuggestion {
   currencies: number
 }
 
-/** The smallest value with at least `share` of the weight at or below it. */
 function weightedQuantile(rows: { value: number; weight: number }[], share: number): number {
   const sorted = [...rows].sort((a, b) => a.value - b.value)
   const total = sorted.reduce((sum, row) => sum + row.weight, 0)

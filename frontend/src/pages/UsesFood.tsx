@@ -47,7 +47,6 @@ function FoodRow({ row }: { row: FoodSignal }) {
 }
 
 export default function UsesFood() {
-  // Refresh contract lives in freshness.ts, not here (eco-app#201).
   const foodPlane = useFreshData("food", (signal) => fetchFoodReport(signal).catch(orNull))
   const report = foodPlane.data
   const loaded = !foodPlane.loading

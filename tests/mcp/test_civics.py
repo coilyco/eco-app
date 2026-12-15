@@ -60,10 +60,8 @@ _CITIZENS_JSON = [
     {"id": 103, "name": "carol"},
 ]
 
-# Aligned civic CSVs. The exact civic headers weren't captured live this cycle,
-# so the module parses a generous candidate set header-keyed; these fixtures use
-# the columns it looks for (Citizen, an election/settlement subject,
-# ActionLocation, Count, Time).
+# Aligned civic CSVs. The exact civic headers were not captured live, so the module parses
+# a generous header-keyed candidate set and these fixtures use the columns it looks for.
 _VOTE_CSV = (
     "Citizen,ElectionName,ActionLocation,Count,Time\n"
     '101,MayorRace,"1,2,3",1,300000\n'
@@ -217,7 +215,6 @@ def test_build_report_turnout_and_voters() -> None:
     assert report.votes_cast == 3
     assert report.abstentions == 1
     assert report.turnout_rate == pytest.approx(0.75)
-    # alice voted twice, bob once.
     top = dict(report.top_voters)
     assert top["alice"] == 2
     assert top["bob"] == 1
@@ -240,7 +237,7 @@ def test_build_report_demographics_and_fallback() -> None:
     assert report.net_citizens == 1
     assert report.residency_moves == 1
     # Unmapped id 104 is kept rather than dropped, but reported as an id
-    # rather than as a "Citizen #104" person (eco-app#223).
+    # rather than as a "Citizen #104" person.
     left = [d for d in report.recent_demographics if d["kind"] == "left"]
     assert left[0]["name"] is None
     assert left[0]["nameId"] == "104"
@@ -288,7 +285,6 @@ def test_foundation_placements_are_counted_apart_from_foundings() -> None:
     payload = report.to_dict()
     assert payload["settlementsFounded"] == 1
     assert payload["settlementFoundationsPlaced"] == 2
-    # The two kinds stay distinguishable in the event list too.
     kinds = [s["kind"] for s in report.recent_settlements]
     assert kinds.count("settlement") == 1
     assert kinds.count("foundation") == 2
@@ -304,7 +300,6 @@ def test_settlements_markdown_separates_the_two_counts() -> None:
     )
     assert "5 founded" in settlements_line
     assert "12 foundations staked" in settlements_line
-    # The old line summed the two into "17 founded".
     assert "17" not in settlements_line
 
 
@@ -322,7 +317,6 @@ async def test_fetch_civics_merges_actions_series_and_names(respx_mock: respx.Ro
     assert report.turnout_rate == pytest.approx(0.75)
     assert report.net_citizens == 1
     assert report.settlements_founded == 1
-    # Actor names resolved from the citizens join.
     assert report.recent_elections[0]["proposer"] == "alice"
     # Daily-count series folded into the trend, seconds -> day on the x-axis.
     assert report.trend["Vote"] == [(0.0, 0.0), (1.0, 1.0), (2.0, 3.0)]
@@ -336,11 +330,9 @@ async def test_fetch_civics_tolerates_partial_failure(respx_mock: respx.Router) 
     _mock_full_server(respx_mock, status_by_action={"Vote": 401})
 
     report = await fetch_civics(base_url=BASE, api_key=None, cache_ttl_s=0)
-    # The other civic actions still fold; only Vote is missing.
     assert report.votes_cast == 0
     assert report.citizens_gained == 2
     assert any("Vote" in w and "401" in w for w in report.warnings)
-    # The unread action reports null, its measured neighbours report real counts.
     payload = report.to_dict()
     assert payload["votesCast"] is None
     assert payload["citizensGained"] == 2
@@ -379,8 +371,6 @@ async def test_every_exporter_401_reports_null_not_zero(respx_mock: respx.Router
         "turnoutRate",
     ):
         assert payload[key] is None, key
-    # The separately-sourced trend still carries its data, and the payload now
-    # explains why it can disagree with the (null) scalars.
     assert payload["trend"]["Vote"]
     assert "trend" in payload["measurementNote"]
     # The prose must not call an auth failure "no civic events recorded yet".
@@ -423,7 +413,6 @@ async def test_fetch_civics_cache_hits_within_ttl(respx_mock: respx.Router) -> N
     after_first = respx_mock.calls.call_count
     a2 = await fetch_civics(base_url=BASE, api_key="k", cache_ttl_s=60)
     assert a1.total_events == a2.total_events == 12
-    # Second call served entirely from cache — no new upstream hits.
     assert respx_mock.calls.call_count == after_first
 
 
@@ -465,9 +454,7 @@ async def test_list_tools_includes_get_civics() -> None:
     assert "get_civics" in names
 
 
-# ---------------------------------------------------------------------------
-# Entity resolution (eco-app#223)
-# ---------------------------------------------------------------------------
+# Entity resolution
 
 
 def _civic(action: str, citizen_id: str, subject: str, day: float = 1.0) -> _CivicEvent:
@@ -503,7 +490,6 @@ def test_an_unresolved_id_is_never_rendered_as_a_person() -> None:
     data_only = {k: v for k, v in report.to_dict().items() if k != "warnings"}
     assert "Citizen #" not in json.dumps(data_only)
 
-    # The unresolved voter is counted but not ranked as a player.
     assert report.votes_cast == 2
     assert dict(report.top_voters) == {"alice": 1}
     assert report.unresolved_voter_ids == 1
@@ -523,7 +509,6 @@ def test_a_numeric_subject_is_reported_as_an_id_not_blanked() -> None:
     assert joined["settlement"] == "Costa Del Sol"
     assert joined["settlementId"] is None
 
-    # And when the id cannot be resolved, it surfaces as an id.
     report2 = CivicsReport(fetched_at_iso="t", source_base_url="b")
     build_report(parsed, report2, {"101": "alice"})
     joined2 = report2.recent_demographics[0]
@@ -540,9 +525,7 @@ def test_a_position_triple_subject_is_still_dropped() -> None:
     assert entry["subjectId"] is None
 
 
-# ---------------------------------------------------------------------------
-# Duplicate demographic events (eco-app#224)
-# ---------------------------------------------------------------------------
+# Duplicate demographic events
 
 
 def test_repeated_demographic_rows_are_counted_once_as_people() -> None:
@@ -562,14 +545,11 @@ def test_repeated_demographic_rows_are_counted_once_as_people() -> None:
     report = CivicsReport(fetched_at_iso="t", source_base_url="b")
     build_report(parsed, report, {"101": "alice", "102": "bob"})
 
-    # Event counts still reconcile with perActionCounts.
     assert report.citizens_gained == 4
     assert report.citizens_lost == 1
-    # Headcount is the truth about people.
     assert report.distinct_citizens_gained == 2
     assert report.distinct_citizens_lost == 1
     assert report.net_distinct_citizens == 1
-    # The browsable list shows each event once.
     joined = [d for d in report.recent_demographics if d["kind"] == "joined"]
     assert len(joined) == 2
     assert report.duplicate_demographic_events == 2
@@ -598,5 +578,4 @@ def test_the_same_person_rejoining_on_a_later_day_is_not_a_duplicate() -> None:
     build_report(parsed, report, {"101": "alice"})
     assert report.duplicate_demographic_events == 0
     assert len(report.recent_demographics) == 2
-    # One person, two arrivals.
     assert report.distinct_citizens_gained == 1

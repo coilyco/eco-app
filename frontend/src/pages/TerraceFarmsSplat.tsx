@@ -1,9 +1,7 @@
 import hero from "../assets/terrace-farms-v1-hero.jpg"
 import SplatPage, { type SplatConfig } from "./SplatPage"
 
-// Ice Dragon's terrace farms and bridge, cycle 14. The title and caption are Kai's,
-// from COI-2541, and the facts are from the capture's run.json in eco-ops. Everything
-// but the numbers is SplatPage, docs/frontend/biodrive-splat.md.
+// Ice Dragon's terrace farms and bridge, cycle 14. The facts are from the capture's run.json in eco-ops. Everything but the numbers is SplatPage.
 export const SPLAT_URL = "https://files.coilysiren.me/eco/cycle-14/terrace-farms-v1.sog"
 
 export const TERRACE_FARMS: SplatConfig = {

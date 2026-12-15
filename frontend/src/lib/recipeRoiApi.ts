@@ -1,4 +1,4 @@
-// Typed client for `/preview/recipe-roi.json` (COI-4773), the `roi_payload` DTO
+// Typed client for `/preview/recipe-roi.json`, the `roi_payload` DTO
 // from eco_mcp_app/recipe_roi.py. docs/recipe-roi.md.
 import { request } from "./reach"
 
@@ -9,12 +9,10 @@ export interface RoiLine {
   item: string
   displayName: string
   isTag: boolean
-  /** The tag member the price came from, or the item itself. */
   pricedAs: string | null
   quantity: number
   unitPrice: number | null
   subtotal: number | null
-  /** This line's total at the low and high end of the item's usual trade band. */
   low: number | null
   high: number | null
   /** "iqr" when the band is the item's own trade spread, "fallback" for the +-25% thin-data band. */
@@ -49,7 +47,6 @@ export interface RoiCoverage {
   negative: number
   neutral: number
   unknown: number
-  /** Skill books and scrolls: worth their unlock, never given a market verdict. */
   skill: number
 }
 
@@ -94,7 +91,6 @@ export async function fetchRecipeRoi(q: RoiQuery, signal?: AbortSignal): Promise
   return (await resp.json()) as RecipeRoiPayload
 }
 
-// Glyph + label + colour, never colour alone (the dataviz rule the site follows).
 export const VERDICTS: Record<RoiVerdict, { glyph: string; label: string; color: string }> = {
   positive: { glyph: "▲", label: "net positive", color: "var(--leaf)" },
   negative: { glyph: "▼", label: "net negative", color: "var(--meteor)" },

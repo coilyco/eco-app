@@ -6,10 +6,7 @@ export interface EcoregionPulse {
   topMatch: string | null
 }
 
-// Goes through the shared refresh contract (eco-app#201) rather than a
-// hand-rolled mount-only effect, so a homepage badge on a `live` plane keeps up
-// instead of freezing at whatever it read when the tab opened. Best-effort by
-// design: any failure leaves the badge absent rather than surfacing an error.
+// Goes through the shared refresh contract, so a homepage badge on a `live` plane keeps up. Best-effort: any failure leaves the badge absent.
 
 export function useEcoregionPulse(): EcoregionPulse | null {
   const { data } = useFreshData("region", async (signal): Promise<EcoregionPulse | null> => {

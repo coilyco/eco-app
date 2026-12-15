@@ -1,5 +1,5 @@
 // A link to one part of a page scrolls there as soon as that part renders, but
-// the market above it arrives later and pushes it off screen (COI-4553). Chrome
+// the market above it arrives later and pushes it off screen. Chrome
 // hides this with scroll anchoring. WebKit has none, so every iPhone landed on
 // the market with no recipe in sight.
 

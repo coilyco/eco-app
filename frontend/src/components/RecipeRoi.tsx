@@ -5,7 +5,7 @@ import { formatCount, formatDuration, formatMoney, prettifyEcoName } from "../li
 import { recipeAnchor } from "../lib/itemPage"
 import { signedMoney, VERDICTS, type RecipeRoi, type RoiLine } from "../lib/recipeRoiApi"
 
-// A recipe's ROI at typical market prices (COI-4773). Flat, one craft deep:
+// A recipe's ROI at typical market prices. Flat, one craft deep:
 // outputs at their reference price minus inputs at theirs. docs/recipe-roi.md.
 
 export const ROI_BASIS = "at typical market prices (past cycles)"

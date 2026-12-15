@@ -5,7 +5,7 @@ import { SAMPLE_STATUS } from "../test/fixtures"
 import type { EcoStatus } from "../lib/api"
 
 // The service passes an /info field the game server did not send through as
-// null rather than 0 (eco-app#214). The SPA has to say "unknown", never "0" —
+// null rather than 0. The SPA has to say "unknown", never "0" —
 // a zero here reads as a real measurement.
 const UNREPORTED: EcoStatus = {
   ...SAMPLE_STATUS,

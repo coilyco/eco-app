@@ -143,7 +143,7 @@ const STORES = {
 
 // Mirrors the real backend `LogisticsReport.to_dict()` (logistics.py): boards
 // carry nested `offers` / `buyFrom` / `sellTo`, and supply gaps carry a
-// structured `reason` plus the per-citizen `buyers` demand (eco-app#77).
+// structured `reason` plus the per-citizen `buyers` demand.
 const LOGISTICS = {
   view: "logistics",
   fetchedAtISO: "2026-06-12T13:00:00+00:00",
@@ -238,7 +238,6 @@ const LOGISTICS = {
 }
 
 
-// The trades ledger folded into /trade (eco-app#90).
 const TRADES = {
   fetchedAtISO: "2026-06-12T13:00:00+00:00",
   sourceBaseUrl: "http://x:3001",
@@ -361,12 +360,10 @@ describe("Trade", () => {
     stub()
     renderTrade()
 
-    // Rising / falling movers land in their own lists.
     await waitFor(() => {
       expect(within(screen.getByTestId("risers")).getByText("Iron Ingot")).toBeInTheDocument()
     })
     expect(within(screen.getByTestId("fallers")).getByText("Wheat")).toBeInTheDocument()
-    // Default drill is the busiest market (Iron Ingot), charted.
     const drill = screen.getByTestId("drill")
     expect(within(drill).getByTestId("price-chart")).toBeInTheDocument()
     expect(screen.getByTestId("link-crafting")).toHaveAttribute("href", "/crafting")
@@ -380,7 +377,6 @@ describe("Trade", () => {
     await waitFor(() => {
       expect(screen.getByTestId("ledger")).toBeInTheDocument()
     })
-    // Newest-first row-level trades.
     expect(screen.getAllByTestId("trade-row").length).toBeGreaterThan(0)
     expect(screen.getByTestId("trades-table")).toHaveTextContent("ekans")
     expect(screen.getByText("All trades")).toBeInTheDocument()
@@ -394,7 +390,6 @@ describe("Trade", () => {
       expect(screen.getByTestId("trade-filter")).toHaveValue("wheat")
     })
     const drill = screen.getByTestId("drill")
-    // Median price of Wheat (5.5) shows in the drill stat tiles.
     expect(within(drill).getByText("5.5")).toBeInTheDocument()
   })
 
@@ -429,9 +424,7 @@ describe("Trade", () => {
       expect(screen.getByTestId("logistics")).toBeInTheDocument()
     })
     expect(screen.getByTestId("arbitrage-row")).toHaveTextContent("Wheat Stand")
-    // The "Cheapest source" board was dropped as noise (eco-app#95).
     expect(screen.queryByTestId("cheapest-list")).toBeNull()
-    // Supply gap now names the reason and WHO needs it, not a prose note.
     const gaps = screen.getByTestId("gaps-list")
     expect(gaps).toHaveTextContent("Board")
     expect(gaps).toHaveTextContent("out of stock")

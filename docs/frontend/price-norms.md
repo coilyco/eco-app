@@ -10,7 +10,7 @@ Every item price shows its historical norm beside it: how the price compares wit
 * **none** - "no past sales yet".
 * **unidentified** - price in a bare ledger currency id (#217): "can't compare currencies (134 sales)". Never "no past sales".
 * **reference** and **elsewhere** - no comparison possible (no page currency, or a different one). Shows the usual price in the live currency: "usually 0.84 Spectres".
-* **pooled** - [the item page's suggestion](item-price-suggestion.md): "1,130 sales in past cycles".
+* **pooled** - the item page's suggestion: "1,130 sales in past cycles".
 * **median** - the in-currency middle price from the latest cycle trading this item.
 * **fallback** - too few sales at the live stage, so all stages stand in: "30% over the usual price across all stages (134 sales)".
 * **ok** - "30% over the usual Modern 4 price (134 sales)".

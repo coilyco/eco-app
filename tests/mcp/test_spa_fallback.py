@@ -63,9 +63,7 @@ def test_explicit_routes_still_win() -> None:
 
 @pytest.mark.usefixtures("dist")
 def test_info_hard_load_renders_the_spa_not_json() -> None:
-    # eco-app#96: `/info` used to be the service-discovery JSON route, so a hard
-    # refresh returned JSON instead of the React Info page. It now falls through
-    # to the SPA catch-all and serves the shell as HTML.
+    # `/info` falls through to the SPA catch-all and serves the shell as HTML on a hard refresh.
     client = TestClient(create_app())
     r = client.get("/info")
     assert r.status_code == 200
@@ -75,7 +73,7 @@ def test_info_hard_load_renders_the_spa_not_json() -> None:
 
 @pytest.mark.usefixtures("dist")
 def test_service_discovery_json_lives_under_api() -> None:
-    # The service-discovery blob relocated to the `/api`-style path (eco-app#96).
+    # The service-discovery blob lives at the `/api`-style path.
     client = TestClient(create_app())
     r = client.get("/api/service")
     assert r.status_code == 200
@@ -83,7 +81,6 @@ def test_service_discovery_json_lives_under_api() -> None:
     assert body["service"] == "eco-app"
     assert body["self"] == "/api/service"
     assert body["mcp"] == "/mcp/"
-    # `/info` no longer serves this blob.
     assert "service" not in client.get("/info").text
 
 
@@ -124,8 +121,6 @@ def test_frame_ancestors_csp_is_site_wide() -> None:
 
 
 def test_no_build_returns_build_hint(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    # No frontend build → no HTML surface (the old /preview redirect is gone).
-    # A real client route returns a 404 build hint instead.
     monkeypatch.setenv("FRONTEND_DIST", str(tmp_path / "missing"))
     client = TestClient(create_app(), follow_redirects=False)
     r = client.get("/trade")

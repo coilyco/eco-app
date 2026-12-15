@@ -7,17 +7,13 @@ import { useFreshData } from "../lib/useFreshData"
 
 const RECENT = 12
 
-// Render a resolved name, or the raw id when the citizens join missed it.
-// Never "Citizen #<id>": some of those ids are election titles, not people
-// (eco-app#223). Showing "#456767" keeps the information without asserting
-// that a player by that name exists.
+// Never "Citizen #<id>": some of those ids are election titles, not people. Showing "#456767" keeps the information without asserting that a player by that name exists.
 function entity(name: string | null, id: string | null): string {
   if (name) return name
   return id ? `#${id}` : "—"
 }
 
 export default function Civics() {
-  // Refresh contract lives in freshness.ts, not here (eco-app#201).
   const civicsPlane = useFreshData("civics", fetchCivics)
   const report = civicsPlane.data
   const error = civicsPlane.error

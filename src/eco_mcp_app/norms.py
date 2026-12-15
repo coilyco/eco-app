@@ -36,7 +36,7 @@ _CYCLE = re.compile(r"\bCycle\s+(\d+)", re.I)
 _TAGS = re.compile(r"<[^>]*>")
 _LVL = re.compile(r"\s*Lvl\s*(\d)")
 # Recipe-graph items as `eco://vocab/items` entries: an item there with no trades is
-# still an item, so it resolves with no price rather than as a miss (#8425).
+# still an item, so it resolves with no price rather than as a miss.
 Catalog = Sequence[dict[str, Any]]
 # "mining bu5": a specialty word before a tier's 5 names one specialist module.
 _SPECIALTY = re.compile(r"^(.+?)\s+([bam])u ?5$", re.I)
@@ -533,8 +533,6 @@ def load() -> Norms | None:
     return Norms(data, ids)
 
 
-# ---------- live context ----------
-
 _live_cache: dict[str, tuple[float, LiveContext]] = {}
 
 
@@ -627,8 +625,6 @@ async def live_context(
     return ctx
 
 
-# ---------- payload annotation ----------
-
 # Every tool that lists an item price, and where. A path is dot-separated keys, and
 # `key[]` walks a list. The object at the path gets `norm`, pricing the named field
 # (none when the field is ""). Item and currency come from the object, else from the
@@ -680,7 +676,7 @@ NO_PRICE_TOOLS = frozenset(
         "get_climate",
         "get_government",
         # Its stages are the norm on one basis. Attaching `norm` would add this
-        # cycle's own median and quartiles beside them (teable:coilyco/eco-app#8423).
+        # cycle own median and quartiles beside them.
         "price_by_stage",
         "get_social",
     }
@@ -794,7 +790,7 @@ def _stage_reply(payload: dict[str, Any]) -> str:
     if payload.get("note"):
         return f"{payload['item']}: {payload['note']}."
     if not payload["stages"]:
-        # Traded, but only in currencies with no basket index to compare (#8425).
+        # Traded, but only in currencies with no basket index to compare.
         count = payload.get("trades", 0)
         plural = "" if count == 1 else "s"
         return (

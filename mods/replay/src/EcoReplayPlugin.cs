@@ -7,15 +7,9 @@ using Newtonsoft.Json;
 
 namespace EcoReplay;
 
-// Entry point. Eco's PluginManager scans mod assemblies for classes
-// implementing IServerPlugin and instantiates them at server start.
-//
-// IInitializablePlugin.Initialize is where we hook ActionUtil. By then
-// the world has loaded but action traffic hasn't started yet.
-// IModKitPlugin is the marker interface Eco's PluginManager scans for to
-// auto-register mod plugins (Eco.Server/PluginManager.cs:346). Without it
-// the assembly loads but the plugin is never instantiated, never
-// initialized, and never receives game actions.
+// Entry point. Eco's PluginManager instantiates IServerPlugin classes at server start.
+// Initialize hooks ActionUtil: the world has loaded but action traffic has not started.
+// IModKitPlugin is the marker PluginManager scans for (Eco.Server/PluginManager.cs:346); without it the plugin is never instantiated.
 public class EcoReplayPlugin : IModKitPlugin, IInitializablePlugin, IShutdownablePlugin, IGameActionAware
 {
     public static EcoReplayPlugin? Instance { get; private set; }

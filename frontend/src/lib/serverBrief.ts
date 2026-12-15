@@ -62,7 +62,6 @@ export function parseEcoVersion(version: string | undefined): string | null {
   return m ? m[0] : null
 }
 
-// "HighCollaboration" -> "High collaboration".
 export function humanizeEnum(value: string | undefined | null): string | null {
   if (!value) return null
   const words = value.replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase()
@@ -99,8 +98,6 @@ export function meteorState(status: EcoStatus | null): MeteorState {
   return { kind: "unknown" }
 }
 
-// Group the prerequisite chains by their first skill, so the tree reads as
-// "Campfire Cooking" with its branches under it rather than 16 loose lines.
 export function groupChains(chains: string[][]): Array<{ root: string; branches: string[][] }> {
   const groups: Array<{ root: string; branches: string[][] }> = []
   for (const chain of chains) {

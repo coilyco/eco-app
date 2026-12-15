@@ -111,7 +111,7 @@ def test_no_history_and_another_server_still_carry_the_field() -> None:
 
 
 def test_a_cycle_the_file_has_not_seen_gets_a_typical_cycle_reference() -> None:
-    # Day 0: no trades to index, so the typical cycle (index 1.0) stands in (COI-4517).
+    # Day 0: no trades to index, so the typical cycle (index 1.0) stands in.
     ctx = norms.LiveContext(stage="Modern 4", cycle=15)
     tiny = _tiny()
     norm = tiny.lookup("Lumber", 1.0, "yourock17 Credit", ctx)

@@ -25,7 +25,7 @@ async def test_list_tools_advertises_all_tools() -> None:
         "explain_item",
         "get_crafting_atlas",
         "get_world",
-        # The mod inventory scavenged from the retired /admin MCP (COI-763).
+        # The mod inventory scavenged from the retired /admin MCP.
         "get_mods",
         "get_trades",
         "get_market",
@@ -38,16 +38,15 @@ async def test_list_tools_advertises_all_tools() -> None:
         "get_region",
         "get_climate",
         "get_currency",
-        # The Eco Gnome recipe/cost plane, which had no MCP surface at all
-        # until eco-app#242.
+        # The Eco Gnome recipe/cost plane.
         "get_recipes",
         "price_recipe",
-        # Per-stage median price for one item (teable:coilyco/eco-app#8423).
+        # Per-stage median price for one item.
         "price_by_stage",
     }
 
 
-# --- response-cap bounding (#256) -------------------------------------------
+# --- response-cap bounding -------------------------------------------
 
 
 def test_bound_rows_truncates_and_says_so() -> None:
@@ -94,12 +93,9 @@ def test_downsample_preserves_shape_and_endpoints() -> None:
     thinned, was_thinned = _downsample(points, 10)
     assert was_thinned is True
     assert len(thinned) == 10
-    # True endpoints survive, so first/latest stay honest.
     assert thinned[0] == points[0]
     assert thinned[-1] == points[-1]
-    # Evenly spaced, not a head slice.
     assert thinned[5]["day"] > 400
-    # Monotonic in the original order.
     assert [p["day"] for p in thinned] == sorted(p["day"] for p in thinned)
 
 

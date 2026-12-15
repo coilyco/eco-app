@@ -29,15 +29,10 @@ import {
 } from "../components/ServerBriefSections"
 
 const STEAM_URL = "https://store.steampowered.com/app/382310/Eco/"
-// Eco Gnome (MIT) is the crafting-cost calculator. It used to be its own
-// /calculator page; eco-app#90 demoted it to this homepage card that links out
-// to the gnome service. Roadmap (#40) self-hosts it at eco-gnome.coilysiren.me.
+// Eco Gnome (MIT) is the crafting-cost calculator, shown as a homepage card that links out to the gnome service.
 const ECO_GNOME_URL = "https://eco-gnome.coilysiren.me/"
 
-// The homepage is the one link a player hands anyone (eco-app#8306): the live
-// state of the world first, then the reviewed server brief, then the directory
-// of every other surface. Per-cycle facts (cycle, world size, meteor) come from
-// live status only, so they cannot go stale the way the Discord block did.
+// The homepage is the one link a player hands anyone: live world state first, then the reviewed server brief, then the directory of other surfaces. Per-cycle facts come from live status only, so they cannot go stale.
 
 function LivePill({ status, error, unreachable }: { status: EcoStatus | null; error: string | null; unreachable: boolean }) {
   if (status) {

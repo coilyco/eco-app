@@ -4,7 +4,7 @@ interface Props {
   onRetry: () => void
 }
 
-// What a data page shows in place of its body when its data never arrived (COI-4533).
+// What a data page shows in place of its body when its data never arrived.
 export default function Offline({ onRetry }: Props) {
   const offline = typeof navigator !== "undefined" && navigator.onLine === false
   return (

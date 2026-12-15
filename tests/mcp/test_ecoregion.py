@@ -56,9 +56,7 @@ def test_extract_biome_percents_picks_only_biome_category() -> None:
     out = eco.extract_biome_percents(cats)
     assert out["TaigaBiome"] == 1.0
     assert out["ForestBiome"] == 4.5
-    # Every expected biome key is present, even when absent from the response.
     assert set(out) == set(eco.BIOME_LAYERS)
-    # Animal-category rows must not leak through.
     assert out["DesertBiome"] == 0.0
 
 
@@ -83,15 +81,13 @@ def test_extract_water_percents_reads_world_and_moisture() -> None:
     water = eco.extract_water_percents(cats)
     assert water["saltwater"] == 57.0
     assert water["freshwater"] == 5.0
-    # A non-percentage summary (bare float / "N meters") never leaks in.
     assert eco._layer_percent(cats, "World", "Height") == 0.0
     assert eco._layer_percent(cats, "World", "CanopySpace") == 0.0
-    # Missing category / layer degrades to 0.0, not a crash.
     assert eco.extract_water_percents([]) == {"saltwater": 0.0, "freshwater": 0.0}
 
 
 def test_build_payload_reclassifies_water_into_named_slices() -> None:
-    # Live-shaped biome mix (#82): Ocean 13 + DeepOcean 8 + land ~18 = ~39% of
+    # Live-shaped biome mix: Ocean 13 + DeepOcean 8 + land ~18 = ~39% of
     # world named as biome, leaving ~61% grey. SaltWater 57 + FreshWater 5
     # reclassify most of that gap into coastal-water + fresh-water slices.
     biomes = dict.fromkeys(eco.BIOME_LAYERS, 0.0)
@@ -127,7 +123,6 @@ def test_build_payload_reclassifies_water_into_named_slices() -> None:
     assert math.isclose(coastal["percent"], 36.0)
     fresh = next(b for b in payload["biomes"] if b["name"] == "FreshWater")
     assert math.isclose(fresh["percent"], 5.0)
-    # Classified now credits the water slices; the grey remainder is ~20%, not 61%.
     assert math.isclose(payload["classifiedPercent"], raw_sum + 36 + 5)
     assert math.isclose(payload["unclassifiedPercent"], 100 - (raw_sum + 36 + 5))
     # Water slices sit outside the WWF vector, so they carry no share weight.
@@ -152,7 +147,6 @@ def test_build_payload_without_water_matches_pre_82_behaviour() -> None:
     assert math.isclose(payload["rawSumPercent"], 21.0)
     assert math.isclose(payload["classifiedPercent"], 21.0)
     assert math.isclose(payload["unclassifiedPercent"], 79.0)
-    # Water slices are present but zero, so the donut simply skips them.
     coastal = next(b for b in payload["biomes"] if b["name"] == "CoastalWater")
     assert coastal["percent"] == 0.0
 
@@ -182,7 +176,6 @@ def test_cosine_similarity_orthogonal_is_zero() -> None:
 
 
 def test_top_ecoregions_is_deterministic_and_ranked() -> None:
-    # Craft a world that's obviously desert-y.
     normalized = eco.normalize_vector(
         {
             "DesertBiome": 60.0,
@@ -209,9 +202,7 @@ def test_top_ecoregions_is_deterministic_and_ranked() -> None:
         },
     ]
     matches = eco.top_ecoregions(normalized, regions, n=3)
-    # Sahara should beat Grassland should beat Taiga.
     assert [m.name for m in matches] == ["Sahara", "Grassland", "Taiga"]
-    # Deterministic across calls.
     again = eco.top_ecoregions(normalized, regions, n=3)
     assert [m.name for m in again] == [m.name for m in matches]
 
@@ -305,7 +296,6 @@ def test_species_risk_does_not_call_growth_a_decline() -> None:
 
 
 def test_species_risk_flat_recent_window_stays_stable() -> None:
-    # Movement inside the band either way is `stable`, not `growing`.
     series = {"SteadySpecies": [(0, 100.0), (2000, 104.0), (4000, 103.0), (6000, 106.0)]}
     rows = {row.name: row for row in eco.classify_species_risk(series)}
     assert rows["SteadySpecies"].state == "stable"
@@ -350,7 +340,6 @@ def test_load_ecoregions_bundled_returns_committed_fixture() -> None:
     # At least a handful of regions committed so the match section always
     # renders at least top-3.
     assert len(regions) >= 3
-    # Every entry has the shape the payload builder assumes.
     for r in regions:
         assert "name" in r and "biome_vector" in r
 
@@ -521,7 +510,7 @@ async def test_mcp_tool_call_end_to_end(monkeypatch: pytest.MonkeyPatch) -> None
     assert result.root.meta is None
 
 
-# The species fan-out stays inside one budget and says what it dropped (#8321).
+# The species fan-out stays inside one budget and says what it dropped.
 async def test_species_fetch_counts_what_the_budget_ran_out_on(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -548,6 +537,5 @@ async def test_species_fetch_runs_concurrently(monkeypatch: pytest.MonkeyPatch) 
     names = [f"S{i}" for i in range(16)]
     started = time.monotonic()
     series, unfetched = await eco._fetch_species_series("http://x", names, "k")
-    # Sequential would be 1.6s. Eight at a time is two waves.
     assert time.monotonic() - started < 0.8
     assert len(series) == 16 and unfetched == 0

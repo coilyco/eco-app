@@ -20,7 +20,7 @@ import {
   type World,
 } from "../lib/townLayer"
 
-// The world map: base preview and per-biome highlight rasters (#82), plus the
+// The world map: base preview and per-biome highlight rasters, plus the
 // town layer over live deeds (COI-4534, docs/frontend/town-layer.md).
 
 interface Layer {

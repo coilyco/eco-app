@@ -14,24 +14,14 @@ import { useFreshData } from "../lib/useFreshData"
 
 const LIST_ROWS = 200
 
-// The recipe browse surface (eco-app#101), modeled on pages/Items.tsx: every
-// control is URL-driven and deep-linkable, rows deep-link to the per-recipe
-// card on its item page (recipeHref, eco-app#8383). The whole recipe graph is one static bundled
-// payload (recipes.py / eco-app#100), so filtering is entirely client-side.
-//
-// Filters: ?q= (recipe, product and ingredient names, ranked by lib/recipeSearch), ?skill= (the
-// profession gate), ?station=, and ?ingredient= — the reverse lookup, "what can
-// I make with X", the highest-value filter, reached by clicking an ingredient
-// on the detail page.
+// The recipe browse surface, modeled on pages/Items.tsx: every control is URL-driven and deep-linkable, and rows deep-link to the per-recipe card on its item page (recipeHref). The recipe graph is one static bundled payload, so filtering is entirely client-side.
+// Filters: ?q= (ranked by lib/recipeSearch), ?skill= (the profession gate), ?station=, and ?ingredient=, the reverse lookup "what can I make with X", reached by clicking an ingredient on the detail page.
 
-// Craft time reads better as a coarse duration than a raw "0.64 min".
 function craftTime(minutes: number): string {
   if (!minutes) return "—"
   return formatDuration(minutes * 60)
 }
 
-// A one-line ingredient summary for the list row: the first few pretty names,
-// with a "+N more" tail so a long BOM stays on one line.
 function ingredientSummary(r: Recipe) {
   if (r.ingredients.length === 0) return "—"
   const shown = r.ingredients.slice(0, 3)
@@ -57,7 +47,6 @@ function ingredientSummary(r: Recipe) {
 }
 
 export default function Recipes() {
-  // Refresh contract lives in freshness.ts, not here (eco-app#201).
   const recipesPlane = useFreshData("recipes", fetchRecipeIndex)
   const index = recipesPlane.data
   const error = recipesPlane.error
@@ -68,7 +57,6 @@ export default function Recipes() {
   const ingredient = params.get("ingredient") ?? ""
   const spelled = useItemParam("ingredient")
 
-  // Preserve the other params when one control changes.
   const update = (patch: Record<string, string>) => {
     const next: Record<string, string> = {}
     if (q) next.q = q
@@ -82,7 +70,6 @@ export default function Recipes() {
     setParams(next, { replace: false })
   }
 
-  // Station facet options, prettified and sorted by display name.
   const stationOptions = useMemo(() => {
     if (!index) return []
     return Object.keys(index.byStation)

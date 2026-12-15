@@ -1,15 +1,5 @@
-// The one fetch path every SPA page uses, so no plane can quietly go
-// mount-only again (eco-app#201).
-//
-// Replaces the hand-rolled `useEffect(() => { fetchX().then(setX) }, [])` that
-// nearly every page had. That shape fetched once and never again, so an open
-// tab drifted from its source with nothing on screen to say so — the general
-// case behind eco-app#184's frozen pollution numbers.
-//
-// What a caller gets: the data, the error, whether a refresh is in flight,
-// when this tab last received data, and a `refresh()` it can wire to a button.
-// Polling is driven by the plane's contract in `freshness.ts`, never by a
-// number typed into a component.
+// The one fetch path every SPA page uses, so no plane can quietly go mount-only again.
+// A caller gets the data, the error, whether a refresh is in flight, when this tab last received data, and a `refresh()`. Polling is driven by the plane's contract in `freshness.ts`, never a number typed into a component.
 
 import { useCallback, useEffect, useReducer, useRef } from "react"
 
@@ -19,9 +9,7 @@ import { Unreachable } from "./reach"
 export interface FreshData<T> {
   data: T | null
   error: string | null
-  /** True only for the initial load, so a refresh never blanks the page. */
   loading: boolean
-  /** True while a background poll or a manual refresh is in flight. */
   refreshing: boolean
   /** Epoch ms when this tab last received data. Null until the first success. */
   loadedAt: number | null
@@ -66,7 +54,6 @@ function reducer<T>(state: State<T>, action: Action<T>): State<T> {
         unreachable: false,
       }
     case "failure": {
-      // A first load, or a new question, has nothing of its own to keep showing.
       const unreachable = action.unreachable && (state.unreachable || action.initial || state.data === null)
       // Keep showing stale-but-real data when a refresh fails; only a failed
       // *first* load is a page-level error.
@@ -118,7 +105,6 @@ export function useFreshData<T>(
     [dispatch],
   )
 
-  // Manual refresh. Its own controller so it never cancels the mount fetch.
   const refresh = useCallback(() => {
     void run(new AbortController().signal, false)
   }, [run])

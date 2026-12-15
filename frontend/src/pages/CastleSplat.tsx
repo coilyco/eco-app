@@ -8,7 +8,7 @@ import type { SplatViewer } from "../lib/splatViewer"
 
 // A Gaussian splat of the cycle 14 castle, and two flythroughs of it. The splat and
 // the videos are too big to commit (the repo caps files at 2 MB), so they load from
-// the files host. docs/frontend/castle-splat.md.
+// the files host.
 const FILES = "https://files.coilysiren.me/eco/cycle-14"
 export const SPLAT_URL = `${FILES}/castle-v2.sog`
 

@@ -52,7 +52,6 @@ def test_resource_key_keeps_only_significant_params() -> None:
         "/datasets/get", "dataset=X&dayEnd=999&dayStart=3"
     )
     assert resource_key("/api/v1/exporter/actions", "actionName=CurrencyTrade") is not None
-    # Paths with no declared significant params opt out of loose matching.
     assert resource_key("/info", "") is None
     assert resource_key("/api/v1/users", "anything=1") is None
 
@@ -109,12 +108,9 @@ async def test_capture_writes_manifest_and_bytes(snapshot_dir: Path) -> None:
     assert (snapshot_dir / csv_entry.file).read_text() == ACTIONS_CSV
     assert csv_entry.file.endswith(".csv")
 
-    # The species fan-out came from the newline-delimited specieslist.
     assert request_key("/api/v1/exporter/species", "speciesName=Agave") in by_key
     assert request_key("/api/v1/exporter/species", "speciesName=Bison") in by_key
 
-    # Every raster the live catalog names is captured, not only the built-in
-    # preview/pollution pair.
     for layer, expected in {
         "TaigaBiome": b"taiga",
         "DesertBiome": b"desert",
@@ -123,7 +119,6 @@ async def test_capture_writes_manifest_and_bytes(snapshot_dir: Path) -> None:
         entry = by_key[request_key(f"/Layers/{layer}.gif")]
         assert (snapshot_dir / entry.file).read_bytes() == expected
 
-    # Unexposed endpoints are recorded, not silently skipped.
     failed_paths = {f["path"] for f in manifest.failures}
     assert "/api/v1/stores" in failed_paths
 

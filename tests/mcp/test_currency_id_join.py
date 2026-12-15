@@ -54,7 +54,6 @@ def test_the_ledger_keeps_a_numeric_currency_id() -> None:
     # with an empty currency.
     assert _currency_cell("2533707") == "2533707"
     assert _currency_cell("Spectres") == "Spectres"
-    # A position triple is still a misalignment artifact.
     assert _currency_cell("419,75,458") == ""
     assert _currency_cell("  ") == ""
 
@@ -101,7 +100,6 @@ def test_id_keyed_trade_totals_fold_onto_the_named_currency() -> None:
     spectres = snap.currencies["Spectres"]
     assert spectres.trade_count == 3668
     assert spectres.trade_volume == 12345.0
-    # The merge keeps the named record's own facts.
     assert spectres.is_minted is True
     assert snap.warnings == []
 
@@ -112,7 +110,6 @@ def test_an_unmapped_id_is_flagged_rather_than_named() -> None:
 
     _resolve_currency_ids(snap)
 
-    # Kept — the trades happened — but never presented as a currency name.
     rec = snap.currencies["2967954"]
     assert rec.unresolved_id is True
     assert rec.trade_count == 412

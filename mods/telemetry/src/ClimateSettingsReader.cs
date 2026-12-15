@@ -5,23 +5,9 @@ namespace EcoTelemetry;
 using System;
 using System.Reflection;
 
-// Reads the live per-server climate ruleset off EcoDef.Obj.ClimateSettings and
-// flattens it into a ClimateSettingsDto for the /api/v1/climate-settings surface.
-//
-// Reflection, not typed access, for the same reasons StoreScanner (mods/stores)
-// uses it:
-//
-//  1. Member drift. EcoDef / ClimateSettings member names shift across
-//     Eco.ReferenceAssemblies beta releases, and this mod targets several.
-//     Reading the documented field names by string, guarded, keeps the reader
-//     building and running across versions instead of failing to compile on a
-//     rename. We keep more than one candidate name where Eco has renamed a
-//     field between releases.
-//
-//  2. Best-effort. Every accessor is null- and exception-tolerant. A field we
-//     cannot read stays null, the DTO still serializes, and the Python consumer
-//     falls back to the documented Eco default for just that field. A partial
-//     answer is correct here; a 500 is not.
+// Reads the live per-server climate ruleset off EcoDef.Obj.ClimateSettings into a ClimateSettingsDto.
+// Reflection, guarded: member names shift across the Eco.ReferenceAssemblies betas this mod targets (more than one candidate name where Eco renamed a field).
+// Best-effort: an unreadable field stays null and the DTO still serializes. A partial answer is correct, a 500 is not.
 internal static class ClimateSettingsReader
 {
     private const BindingFlags Members = BindingFlags.Public | BindingFlags.Instance;

@@ -38,7 +38,6 @@ def test_zero_culture_falls_back_to_the_milestone_floor() -> None:
 
 
 def test_a_real_culture_number_is_left_alone() -> None:
-    # GreenLeaf Prime through the same code path.
     value, source = resolve_total_culture(dict(_SIRENS_INFO, TotalCulture=1291.86))
     assert value == 1291.86
     assert source == "info"

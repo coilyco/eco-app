@@ -1,11 +1,9 @@
 #!/bin/sh
-# Resolve the eco game server base URL for the local dev loop, mirroring the
-# ssh-config pattern from coilyco-flight-deck/infrastructure#294: prefer the
+# Resolve the eco game server base URL for the local dev loop: prefer the
 # plain-LAN mDNS path (the home router blackholes same-LAN tailnet WireGuard
 # data), fall back to the SSM-resolved tailnet FQDN off-LAN, and last to the
 # public host. Prints the chosen base URL on stdout; the path label goes to
-# stderr. The tailnet FQDN stays out of tracked files and terminal output per
-# the opaque-ids rule - only its SSM path is named here.
+# stderr. The tailnet FQDN stays out of tracked files and terminal output.
 #
 # An explicit ECO_INFO_URL wins outright: its base is reused so the admin and
 # map endpoints target the same server, matching how server.py derives them.

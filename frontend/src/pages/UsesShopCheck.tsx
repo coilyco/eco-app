@@ -21,10 +21,7 @@ const NOTABLE_PCT = 15
 
 type Verdict = "over" | "under" | "at" | "unknown"
 
-// Price verdict, encoded glyph + label + colour (never colour alone, per the
-// dataviz non-negotiables): over market is meteor amber (you may be scaring
-// buyers off), under market is leaf green (leaving money on the table), at
-// market is muted ink, and no-median stays faint.
+// Verdict is glyph + label + colour, never colour alone: over market is meteor amber (may scare buyers off), under market is leaf green (leaving money on the table), at market is muted ink, no-median stays faint.
 const VERDICT: Record<Verdict, { glyph: string; label: string; color: string }> = {
   over: { glyph: "▲", label: "over market", color: "var(--meteor)" },
   under: { glyph: "▼", label: "under market", color: "var(--leaf)" },
@@ -44,14 +41,9 @@ interface CheckRow {
   verdict: Verdict
 }
 
-// "Is my shop priced right?" (eco-app#99). The one demand-side page that joins
-// two planes: the store directory (/preview/stores.json, each item's own
-// avgUnitPrice) against the market medians (/preview/market.json). Either can
-// 404 independently, so each degrades to a clear note rather than blanking the
-// page.
+// The one demand-side page that joins two planes: the store directory (/preview/stores.json, each item's own avgUnitPrice) against the market medians (/preview/market.json). Either can 404 independently, so each degrades to a note rather than blanking the page.
 export default function UsesShopCheck() {
-  // Refresh contract lives in freshness.ts, not here (eco-app#201). Both
-  // planes refresh together so the shop check is internally consistent.
+  // Refresh contract lives in freshness.ts. Both planes refresh together so the shop check is internally consistent.
   const shopPlane = useFreshData("shopCheck", async (signal) => {
     const [stores, market] = await panels([fetchStores(signal), fetchMarket(signal)])
     return { stores, market }

@@ -68,7 +68,6 @@ def test_sitemap_lists_the_canonical_pages_only() -> None:
     locs = {el.text for el in ET.fromstring(r.text).findall("s:url/s:loc", ns)}
     assert f"{SITE}/trade" in locs
     assert f"{SITE}/jobs" in locs
-    # Noindex routes, retired paths, and wildcard sub-paths are not canonical.
     uncanonical = ("/item", "/recipe", "/social", "/replay", "/users", "/world")
     for absent in (*uncanonical, "/jobs/professions"):
         assert f"{SITE}{absent}" not in locs

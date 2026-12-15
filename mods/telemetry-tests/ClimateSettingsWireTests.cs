@@ -5,8 +5,7 @@ namespace EcoTelemetry.Tests;
 using System.Text.Json;
 using Xunit;
 
-// COI-3160: ClimateSettingsDto is twelve double? fields, the shape Eco's Newtonsoft
-// resolver serializes as `{}`. These read the rendered bytes.
+// ClimateSettingsDto is twelve double? fields, the shape Eco's Newtonsoft resolver serializes as `{}`. These read the rendered bytes.
 public class ClimateSettingsWireTests
 {
     private static readonly string[] Fields =
@@ -32,7 +31,7 @@ public class ClimateSettingsWireTests
     [Fact]
     public void The_caps_on_sea_level_and_temperature_rise_read_back_as_set()
     {
-        // The post-restart values on the Sirens server (COI-3217), the readback COI-3216 asks for.
+        // The post-restart values on the live server.
         var root = Render(new ClimateSettingsDto(325, 340, 20, 420, 20, 0.5, 25, -500, 3, 1, 5, 0.5));
 
         Assert.Equal(3, root.GetProperty("maxSeaLevelRise").GetDouble());

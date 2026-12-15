@@ -48,7 +48,6 @@ function OnSale({ member, live }: { member: TagMember; live: boolean }) {
 
 const stores = (n: number) => `${formatCount(n)} store${n === 1 ? "" : "s"}`
 
-// Every member added up. A store selling two of them counts once.
 function OnSaleTotal({ prices }: { prices: TagPrices }) {
   if (!prices.live) return null
   const names = new Set(prices.members.flatMap((m) => m.stores))
@@ -60,7 +59,7 @@ function OnSaleTotal({ prices }: { prices: TagPrices }) {
   )
 }
 
-// The one number for "what is a Crop worth" (COI-4532). Only typical past cycle
+// The one number for "what is a Crop worth". Only typical past cycle
 // prices go in, since a price in one store's credit cannot be averaged with it.
 function TagPrice({ name, prices }: { name: string; prices: TagPrices }) {
   const { members } = prices
@@ -120,7 +119,7 @@ function Members({
   const prices = plane.data
   const byId = new Map(prices?.members.map((m) => [m.item, m]))
   // What can be bought leads, cheapest first: alphabetically a broad tag's few
-  // stocked items hid among hundreds, some past the first 100 (COI-4723).
+  // stocked items hid among hundreds, some past the first 100.
   const price = (m: CatalogItem) => (prices?.live ? byId.get(m.id)?.offer?.price : undefined)
   const stocked = members.filter((m) => price(m) !== undefined).sort((a, b) => price(a)! - price(b)!)
   const ordered = [...stocked, ...members.filter((m) => price(m) === undefined)]
@@ -189,7 +188,7 @@ function Members({
   )
 }
 
-// One page per tag (COI-4518), keyed ?id=<tag>. A recipe asking for "Wood" takes
+// One page per tag, keyed ?id=<tag>. A recipe asking for "Wood" takes
 // any member, so the question "what is wood log worth" is answered per member.
 export default function Tag() {
   const [params] = useSearchParams()
@@ -207,7 +206,6 @@ function TagView({ id }: { id: string }) {
   const plane = useFreshData("recipes", () => loadCatalog())
   const location = useLocation()
   const tag = plane.data ? tagById(plane.data, id) : null
-  // The price read names the tag and counts it, so neither waits for the catalog.
   const worth = plane.data && !tag ? null : prices.data
   const name = tag?.name ?? spacedName(worth?.tag ?? id)
   const size = tag?.members.length ?? worth?.members.length

@@ -61,15 +61,11 @@ from .worldgen import read_world_generator
 
 DEFAULT_ECO_INFO_URL = os.environ.get("ECO_INFO_URL", "http://eco.coilysiren.me:3001/info")
 DEFAULT_ECO_PORT = int(os.environ.get("ECO_INFO_PORT", "3001"))
-# Base URL for non-/info endpoints on the same server. Derived from
-# DEFAULT_ECO_INFO_URL at import time so overriding ECO_INFO_URL in tests or
-# deploys redirects every endpoint consistently.
+# Derived from DEFAULT_ECO_INFO_URL so overriding ECO_INFO_URL redirects every endpoint.
 DEFAULT_ECO_BASE_URL = DEFAULT_ECO_INFO_URL.rsplit("/info", 1)[0]
 
-# Admin endpoints (exporter/*) require an API key. We read it from the
-# environment (populated by SSM at boot in the homelab deploy, or set by hand
-# for local dev / tests). None → the tool will still run but get 401s, which
-# surface as per-action warnings on the rendered card.
+# Admin endpoints (exporter/*) need an API key. None: tools still run but get 401s,
+# surfaced as per-action warnings on the card.
 ADMIN_API_KEY_ENV = "ECO_ADMIN_API_KEY"
 
 
@@ -95,12 +91,8 @@ def normalize_server_url(server: str | None) -> str:
     return urlunparse((parsed.scheme or "http", f"{host}:{port}", path, "", "", ""))
 
 
-# In-memory cache for /info responses. The /preview route can get hammered by
-# refreshes, and each cache miss fans out to a third-party Eco server — without
-# this a single tab reloader can DoS a small community server. 30s matches
-# Eco's own in-game stats update cadence closely enough that nothing visibly
-# stale slips through. Cache key is the normalized URL so the same server
-# expressed two ways (`host` vs `host:3001/info`) shares an entry.
+# 30s cache: each miss fans out to a third-party Eco server, so a reloading tab could DoS a small
+# one. Key is the normalized URL, so `host` and `host:3001/info` share an entry.
 _INFO_CACHE_TTL_S = float(os.environ.get("ECO_INFO_CACHE_TTL", "30"))
 _info_cache: TTLCache[str, dict[str, Any]] = TTLCache(maxsize=128, ttl=_INFO_CACHE_TTL_S)
 
@@ -124,14 +116,9 @@ async def fetch_eco_info(server: str | None = None) -> dict[str, Any]:
 # Government org-chart tool
 # ---------------------------------------------------------------------------
 #
-# Eco law descriptions are authored in TextMeshPro rich-text markup, but the
-# government panel doesn't try to color or style them — we just want a plain
-# human-readable preview for the footer. This regex strips the tag families
-# we see in practice on the live server (`<link=...>`, `<icon ...>`,
-# `<color=...>`, `<style=...>`, plus bare `<i>`, `<u>`, `<linktext>`,
-# `<foldout>`, `<title>`) and leaves surrounding text intact. See
-# The post-name character class is `[\s=]` because Eco emits attribute forms
-# like `<style="Header">` / `<color=#FFF>` with no whitespace before the `=`.
+# Eco law descriptions carry TextMeshPro markup. Strip the tag families seen on the live server and
+# keep the text. The post-name class is `[\s=]` because Eco emits `<style="Header">` /
+# `<color=#FFF>` with no whitespace.
 _LAW_MARKUP = re.compile(
     r"</?(?:link|icon|color|style|b|i|u|s|size|sprite|mark|lowercase|uppercase"
     r"|smallcaps|linktext|foldout|title)(?:[\s=][^>]*)?/?>",
@@ -146,11 +133,8 @@ def strip_law_markup(s: str | None) -> str:
     return _LAW_MARKUP.sub("", s).strip()
 
 
-# Labels inside each title's Table rows that we care about. Keys are the
-# normalized attribute name we expose; values are the exact `Property` labels
-# the Eco API emits. These are verified live against
-# `/api/v1/elections/titles` on Day 3 of Cycle 13; if upstream relabels them
-# we'll start rendering "None" and that's fine — the layout still holds.
+# Keys are our attribute names, values the exact `Property` labels /api/v1/elections/titles emits.
+# A relabel upstream renders None and the layout still holds.
 _TITLE_ROW_KEYS = {
     "election_process": "Election Process",
     "eligible_candidates": "Eligible Candidates",
@@ -165,8 +149,6 @@ def _build_eco_url(base: str | None, path: str) -> str:
     if not base:
         return f"{DEFAULT_ECO_BASE_URL}{path}"
     normalized = normalize_server_url(base)
-    # normalize_server_url always appends `/info` (or whatever path the user
-    # supplied). Strip any path off — we want just scheme + host:port.
     parsed = urlparse(normalized)
     return urlunparse((parsed.scheme, parsed.netloc, path, "", "", ""))
 
@@ -369,9 +351,8 @@ def _law_preview_lines(text: str) -> list[str]:
 def _format_government_markdown(
     payload: dict[str, Any], settlements_total: int | None = None
 ) -> str:
-    # Say what the payload covers. Captioning a five-settlement answer with one
-    # settlement's name invites the reader to filter it as that settlement's
-    # government (#238).
+    # Say what the payload covers: captioning a multi-settlement answer with one settlement's name
+    # reads as that settlement's government.
     settlements = payload.get("settlements") or []
     total = settlements_total if settlements_total is not None else len(settlements)
     if total > 1:
@@ -531,10 +512,8 @@ def to_payload(info: dict[str, Any]) -> dict[str, Any]:
             "size": info.get("WorldSize"),
             "plants": _opt_int(info, "Plants"),
             "animals": animals,
-            # /info.Animals read 0 on every server tested while get_region
-            # tracked live populations on the same fetch (Deer 248, Wolf 167,
-            # Bison 114). A zero here is not evidence there are no animals, so
-            # it does not get to pass as a count (#246).
+            # /info.Animals reads 0 on every server tested while get_region tracks live populations,
+            # so a zero here is not evidence there are no animals and must not pass as a count.
             "animalsNote": (
                 "Upstream /info reports 0 animals on every server observed, including ones "
                 "with live fauna, so this field looks unpopulated rather than accurate. "
@@ -550,10 +529,8 @@ def to_payload(info: dict[str, Any]) -> dict[str, Any]:
             "daysRunning": _opt_int(info, "DaysRunning"),
             "daysUntilMeteor": days_until_meteor,
             "meteor": meteor,
-            # Raw world clock in seconds since cycle start (1 in-game day = 3600s).
-            # The SPA folds this into a day+hour caption via formatDayHour (eco-app#97).
-            # Eco 0.13's /info does not send TimeSinceStart at all, so this is
-            # routinely null — see #214.
+            # Raw world clock in seconds since cycle start (1 in-game day = 3600s). Eco 0.13's /info
+            # does not send TimeSinceStart at all, so this is routinely null.
             "timeSinceStartS": _opt_float(info, "TimeSinceStart"),
             "hasMeteor": has_meteor,
             "collaboration": info.get("CollaborationLevel"),
@@ -575,20 +552,11 @@ def to_payload(info: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-# Achievement markup strip — matches the Eco TMP-ish inline tags that show up
-# only inside ServerAchievementsDict values. Narrower than _TMP_OTHER_TAG on
-# purpose: the task spec calls for exactly these three tag families so the
-# parser stays predictable even if Eco adds new tags elsewhere. The real
-# payload ships `<style="Culture">` (attribute immediately after the tag
-# name, no whitespace), so we broaden the spec's suggested regex to allow
-# `=` or whitespace as the separator.
+# Narrower than _TMP_OTHER_TAG on purpose: only the three tag families in ServerAchievementsDict
+# values. The payload ships `<style="Culture">` (no whitespace after the name), so the separator is
+# `=` or whitespace.
 _ACHIEVEMENT_MARKUP = re.compile(r"</?(style|icon|color)(?:[\s=][^>]*)?>", re.IGNORECASE)
-# Achievement sentences start with "Create 250 total culture..." — first int
-# in the first line is the target.
 _FIRST_INT = re.compile(r"\d+")
-# Current progress is a decimal inside the <style="Culture"> block, e.g.
-# "57.6 Culture". First decimal/integer in the post-strip string is the
-# current value (the target is on line 1, the current on line 2).
 _FIRST_NUMBER = re.compile(r"\d+(?:\.\d+)?")
 
 
@@ -601,13 +569,10 @@ def parse_achievement(name: str, raw: str) -> dict[str, Any]:
     a ``pct`` of 0.0 so the caller can still render an empty-ish bar.
     """
     stripped = _ACHIEVEMENT_MARKUP.sub("", raw or "").strip()
-    # The first line carries the target ("Create 250 total culture...").
     lines = stripped.splitlines()
     first_line = lines[0] if lines else stripped
     target_match = _FIRST_INT.search(first_line)
     target = int(target_match.group()) if target_match else None
-    # The current value is the first number *after* the first line. Falling
-    # back to the whole string means a single-line value still works.
     rest = "\n".join(lines[1:]) if len(lines) > 1 else ""
     current_match = _FIRST_NUMBER.search(rest) or (
         _FIRST_NUMBER.search(stripped[target_match.end() :]) if target_match else None
@@ -682,9 +647,7 @@ def _resolve_species_id(name: str) -> str:
     if " " not in s and s.endswith("Species"):
         return s
     if " " not in s and s[:1].isupper() and not s.isupper():
-        # Looks like `Wheat` / `Bison` — single-word common name.
         return f"{s}Species"
-    # Spaces present or all-lowercase: split, title-case, join.
     parts = [p for p in re.split(r"\s+", s) if p]
     joined = "".join(p[:1].upper() + p[1:].lower() for p in parts)
     if not joined.endswith("Species"):
@@ -763,10 +726,8 @@ def _format_ecoregion_markdown(payload: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
-# SSM fetch is lazy + best-effort. If boto3 isn't installed or the param is
-# missing we just render without the drift section (public endpoints still
-# work). Per CLAUDE.md the param lives in us-east-1 — AWS CLI default is
-# us-west-2 so the region must be pinned explicitly.
+# SSM fetch is lazy and best-effort: without boto3 or the param, render without the drift section.
+# The param lives in us-east-1 but the AWS CLI default is us-west-2, so pin the region.
 _ECO_ADMIN_TOKEN_PARAM = "/eco-mcp-app/api-admin-token"
 _ECO_ADMIN_TOKEN: str | None = None
 _ECO_ADMIN_TOKEN_LOADED = False
@@ -820,7 +781,6 @@ def _fetch_failure(exc: Exception) -> str:
     if status is not None:
         cause = f"{cause} (HTTP {status})"
 
-    # httpx.RequestError.request raises when the transport never set it.
     try:
         url = str(exc.request.url)  # type: ignore[attr-defined]
     except (AttributeError, RuntimeError):
@@ -828,10 +788,8 @@ def _fetch_failure(exc: Exception) -> str:
     return f"{cause} while requesting {url}" if url else cause
 
 
-# Where the same answer lives in full, per tool. An MCP response is a summary
-# by necessity — the response cap is real (#240 family 3) — so every tool
-# points at the page that carries the whole thing (#241). Tools with no page
-# of their own are absent rather than pointed somewhere approximate.
+# Where the same answer lives in full, per tool. MCP responses are capped, so each tool points at
+# the page carrying the whole thing. Tools with no page of their own are absent.
 PUBLIC_SITE_URL = os.environ.get("ECO_PUBLIC_SITE_URL", "https://eco.coilyco.ai").rstrip("/")
 
 TOOL_SITE_PATHS: dict[str, str] = {
@@ -1068,23 +1026,18 @@ def _format_markdown(payload: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
-# How many detail rows a tool ships before it needs asking. Sized so a
-# no-argument call over MCP stays inside a client's response cap: six tools
-# returned 60-220 KB of unbounded detail arrays and were truncated by the
-# client with no parameter available to bound them (#256).
+# Detail rows a tool ships before it needs asking, sized so a no-argument call stays inside a
+# client's response cap (unbounded arrays hit 60-220 KB and were truncated).
 MCP_ROW_LIMIT = 50
 
-# A find_trade with no store is the biggest answer a model is handed, and a broad
-# item filter ("meat") is as large as the overview. Rows and the offers inside
-# them are cut to a few, with the count of the rest (COI-3373). A store query keeps
-# MCP_ROW_LIMIT: its shelf is the answer.
+# A find_trade with no store, or a broad item filter, is as large as the overview, so rows and the
+# offers inside them are cut to a few with the count of the rest. A store query keeps MCP_ROW_LIMIT:
+# its shelf is the answer.
 OVERVIEW_ROWS = 5
 OVERVIEW_MAX_ROWS = 5
 OVERVIEW_OFFERS = 3
 _OVERVIEW_NESTED = {"cheapest": "offers", "resale": "offers", "supplyGaps": "buyers"}
 
-# A population curve keeps more points than a detail list: 120 evenly-spaced
-# samples still draw a readable shape and cost a few KB.
 MCP_POPULATION_SAMPLES = 120
 
 
@@ -1100,7 +1053,6 @@ def _resolve_limit(args: dict[str, Any], default: int = MCP_ROW_LIMIT) -> int:
     return max(value, 0)
 
 
-# The nested lists that made a default get_stores 135 KB (eco-app#8354).
 _DIRECTORY_NESTED = {
     "stores": ("topItems", "topCounterparties"),
     "traders": ("topSells", "topBuys"),
@@ -1203,7 +1155,6 @@ def _filter_trades_by_item(
         payload["trades"] = [r for r in rows if trade_norms.is_item(name, r.get("item") or "")]
         info["matched"] = len(payload["trades"])
     if narrowed_of is not None and name is not None:
-        # The ledger was rebuilt over this item's trades, so the aggregates describe it too.
         info["of"] = narrowed_of
         warning = (
             f"item filter: trades, byItem, byItemUnits, topBuyers, topSellers and the totals "
@@ -1362,7 +1313,6 @@ def _downsample(points: list[Any], limit: int) -> tuple[list[Any], bool]:
         return [points[-1]], True
     step = (len(points) - 1) / (limit - 1)
     thinned = [points[round(i * step)] for i in range(limit)]
-    # Always keep the true endpoints so first/latest stay honest.
     thinned[0], thinned[-1] = points[0], points[-1]
     return thinned, True
 
@@ -1502,8 +1452,8 @@ def _format_currency_markdown(payload: dict[str, Any]) -> str:
         return "\n".join(lines)
 
     lines = [f"**{server} — currency market**", "", payload["narrative"], ""]
-    # Name which measurement this is. The two counts disagreed by an order of
-    # magnitude on the live server with nothing reconciling them (#257).
+    # Name which measurement this is: the two counts disagreed by an order of magnitude on the live
+    # server.
     if money.get("activeCurrenciesReported"):
         lines.append(
             f"- Active currencies: **{money['activeCurrenciesReported']}** "
@@ -1592,9 +1542,8 @@ SERVER_INSTRUCTIONS = (
 )
 
 
-# Tools that never served their purpose, hidden from tools/list and refused by
-# name until fixed. Delete a name to re-enable it. Empty since COI-2087 and
-# COI-2088 deleted the last two.
+# Tools that never served their purpose, hidden from tools/list and refused by name until fixed.
+# Delete a name to re-enable it.
 DISABLED_TOOLS: frozenset[str] = frozenset()
 
 
@@ -1784,8 +1733,6 @@ def build_server(
                     content=[TextContent(type="text", text=err)],
                     isError=True,
                 )
-            # Default off for the same reason as get_species: the inlined image
-            # dwarfs the text and blows the MCP response cap (#230).
             card = await build_ecopedia_card(
                 item_name,
                 category,
@@ -1860,8 +1807,6 @@ def build_server(
                 activity = await fetch_world(base_url=server_arg, api_key=api_key)
             except httpx.HTTPError as e:
                 return _unreachable_result("Eco exporter", e)
-            # Markdown off the full activity; totalEvents and perActionCounts
-            # keep describing every event either way (eco-app#6076).
             world_text = world_markdown(activity)
             world_payload = activity.to_dict()
             # Seed, size and cluster centers live in one host file, not behind
@@ -1929,8 +1874,6 @@ def build_server(
                 else None
             )
             try:
-                # A store, a window or a resolved item rebuilds every aggregate over the
-                # trades it selects. Otherwise the cached whole-ledger view answers.
                 if store_arg or window.asked or item_ok is not None:
                     ledger = await fetch_trade_history(
                         base_url=server_arg,
@@ -1975,7 +1918,6 @@ def build_server(
             if stale_warning:
                 ledger_text += f"\n- ⚠ {stale_warning}"
             if store_arg:
-                # A stale ledger or an item nobody resolved is for the model to explain.
                 unsure = stale_warning or (item_arg and resolved_item is None)
                 ledger_payload["reply"] = None if unsure else ledger.reply
                 # A miss is the whole answer, not an empty ledger to look past.
@@ -2021,17 +1963,13 @@ def build_server(
                 history = await fetch_history(base_url=server_arg, api_key=api_key)
             except httpx.HTTPError as e:
                 return _unreachable_result("Eco exporter", e)
-            # Summary-first. The per-citizen timelines are 266 KB of a 275 KB
-            # response and put the small, genuinely good aggregate layer behind
-            # a payload no MCP client can accept (#232).
             progression_args = arguments or {}
             progression_payload = history.to_dict(
                 include_citizens=bool(progression_args.get("include_timelines", False)),
                 citizen=progression_args.get("citizen") or None,
             )
-            # Tech progression (COI-2090): the crafted-upgrade half comes from the
-            # crafting atlas, so an unreachable exporter leaves that half null with
-            # a warning and never fails the history.
+            # The crafted-upgrade half comes from the crafting atlas, so an unreachable exporter
+            # leaves it null with a warning and never fails the history.
             craft_atlas: CraftingAtlas | None = None
             atlas_error: str | None = None
             try:
@@ -2058,7 +1996,6 @@ def build_server(
                 directory = await fetch_directory(base_url=server_arg, api_key=api_key)
             except httpx.HTTPError as e:
                 return _unreachable_result("Eco exporter", e)
-            # `stores` (91 KB) + `traders` (79 KB) were 99% of the response.
             directory_payload = directory.to_dict()
             args = arguments or {}
             limit = _resolve_limit(args, default=STORES_ROW_LIMIT)
@@ -2087,7 +2024,6 @@ def build_server(
                         missing = missing_reply(args["store"], roster_match, roster)
                     reply = missing or owner_reply(roster_match, directory_payload)
                 directory_payload["reply"] = reply
-            # A miss says so instead of listing every other store.
             return CallToolResult(
                 content=[
                     TextContent(type="text", text=missing or directory_markdown(directory)),
@@ -2110,8 +2046,6 @@ def build_server(
                 station=args.get("station"),
             )
 
-            # `/preview/recipes.json?cost=1` is the SPA's established contract,
-            # so get_recipes runs the same engine price_recipe does when asked.
             wants_cost = name == "price_recipe" or _is_truthy_arg(args.get("cost"))
             if wants_cost:
                 try:
@@ -2119,8 +2053,6 @@ def build_server(
                         base_url=args.get("server"), api_key=_resolve_recipe_admin_key()
                     )
                 except (httpx.HTTPError, OSError):
-                    # Market unreachable: still ship the roll-up, every leaf
-                    # just reads "unpriced".
                     prices = {}
                     _recipe_warn(
                         recipe_payload,
@@ -2140,9 +2072,6 @@ def build_server(
                     ),
                 )
             if name == "price_recipe":
-                # price_recipe has exactly one job — cost one product — and the
-                # recipe-graph schema around that answer was 99% of its
-                # response (#254). Drop the index maps outright.
                 for graph_key in ("byProduct", "bySkill", "byStation", "tags", "skills"):
                     recipe_payload.pop(graph_key, None)
                 recipe_payload["indexScope"] = "omitted"
@@ -2151,9 +2080,8 @@ def build_server(
                     "the byProduct / bySkill / byStation / tags graph index."
                 )
             else:
-                # Summary-first: the full graph is ~1,450 recipes and blows the
-                # response cap, so bound it unless the caller opts out (#242,
-                # and the #240 family-3 lesson).
+                # Summary-first: the full graph is ~1,450 recipes and blows the response cap, so
+                # bound it unless the caller opts out.
                 limit = int(args.get("limit", 25) or 0)
                 matched: list[Any] = list(recipe_payload.get("recipes") or [])
                 total = len(matched)
@@ -2193,8 +2121,6 @@ def build_server(
                 surface.warnings.append(
                     "world clock: /info unreachable, so `today` and the cycle numbers are omitted"
                 )
-            # Markdown first, off the full surface: rule 5 of eco-app#6076 keeps
-            # summaries describing every row regardless of `limit`.
             markdown = social_markdown(surface)
             social_payload = surface.to_dict()
             _bound_rows(
@@ -2229,8 +2155,6 @@ def build_server(
         if name == "get_species":
             species_arg = (arguments or {}).get("name") or ""
             species_id = _resolve_species_id(species_arg)
-            # Default off: the inlined photo is ~285 KB against a 150-character
-            # extract and blows the MCP response cap on its own (#230).
             include_image = bool((arguments or {}).get("include_image", False))
             try:
                 species_payload_obj = await species_mod.build_species_payload(
@@ -2250,12 +2174,9 @@ def build_server(
                     isError=True,
                 )
             species_payload = species_payload_obj.to_dict()
-            # `include_image` was documented as the reason this tool is large,
-            # but with it off the response was still 220 KB - `population`
-            # alone is 219 KB of it, against 412 bytes for everything else. The
-            # image was never the problem (#256). Thin the curve rather than
-            # truncating it: a head slice would report day one and call it the
-            # trend, and populationFirst / Latest / Delta already summarise.
+            # The image was never the problem: `population` alone is 219 KB. Thin the curve rather
+            # than truncating it, since a head slice would report day one as the trend
+            # (populationFirst / Latest / Delta already summarise).
             population_limit = _resolve_limit(arguments or {}, default=MCP_POPULATION_SAMPLES)
             samples = species_payload.get("population") or []
             thinned, was_thinned = _downsample(samples, population_limit)
@@ -2324,8 +2245,6 @@ def build_server(
                 default_admin_base=default_admin_base,
             )
             payload = climate_mod.compute_climate_payload(snapshot)
-            # Markdown off the full payload; the curves thin after it, so the
-            # narrative and the status still read every point (eco-app#6076).
             climate_markdown = _format_climate_markdown(payload)
             climate_limit = _resolve_limit(arguments or {})
             _thin_series(
@@ -2340,9 +2259,6 @@ def build_server(
                 "co2PlantsSeries",
             )
             _bound_rows(payload, climate_limit, "topPolluterCitizens")
-            # The device table is bounded for MCP callers like every other detail
-            # array. Its totals were summed over every device before this cut, and
-            # the SPA asks for limit=0.
             _bound_rows(payload["polluters"], climate_limit, "devices")
             return CallToolResult(
                 content=[
@@ -2377,17 +2293,12 @@ def build_server(
             payload = currency_mod.compute_currency_payload(
                 currency_snapshot, currency=currency_arg
             )
-            # `currencies` (71 KB) + `personal` (70 KB) were 97% of the
-            # response, and the only filter path led to notFound on every
-            # value because no currency on that server resolves to a name
-            # (#256). A bounded roster is the workaround that actually works.
-            #
-            # Markdown first, off the full roster: rule 5 of eco-app#6076 keeps
-            # summaries describing every row regardless of `limit`.
+            # `currencies` + `personal` were 97% of the response and the only filter path led to
+            # notFound, so a bounded roster is the workaround that works. Markdown first, off the
+            # full roster.
             markdown = _format_currency_markdown(payload)
-            # `minted` and `personal` partition the same records `currencies`
-            # already carries, so shipping them as views sent every record
-            # twice. Names keep the partition and drop the copy (eco-app#6076).
+            # `minted` and `personal` partition the records `currencies` carries, so shipping them
+            # as views sent every record twice.
             for key in ("minted", "personal"):
                 rows = payload[key]
                 if isinstance(rows, list):
@@ -2414,8 +2325,6 @@ def build_server(
                 )
             except httpx.HTTPError as e:
                 return _unreachable_result("Eco exporter", e)
-            # Markdown first: its totals describe every market, and the JSON
-            # rows are what a client truncates blind.
             market_payload = intel.to_dict()
             stale_warning = apply_freshness(market_payload, await _world_clock(server_arg))
             market_markdown = market_mod.market_markdown(intel)
@@ -2463,9 +2372,9 @@ def build_server(
             overview = not store_arg and MODEL_CALL.get()
             limit = _resolve_limit(arguments or {}, OVERVIEW_ROWS if overview else MCP_ROW_LIMIT)
             if overview:
-                # A model asks for limit=100, or 0, on its own (96 KB live, COI-3373). Every
-                # such limit is cut to OVERVIEW_MAX_ROWS. The SPA reads this route over REST
-                # and keeps its 50 rows, or all of them at limit=0.
+                # A model asks for limit=100, or 0, on its own (96 KB live). Every such limit is cut
+                # to OVERVIEW_MAX_ROWS. The SPA reads this route over REST and keeps its 50 rows, or
+                # all of them at limit=0.
                 limit = min(limit or OVERVIEW_MAX_ROWS, OVERVIEW_MAX_ROWS)
                 _bound_overview_nested(logistics_payload, OVERVIEW_OFFERS)
             boards = ("cheapest", "resale", "arbitrage", "supplyGaps", "marketSummaries")
@@ -2474,8 +2383,6 @@ def build_server(
             if overview:
                 note = _partial_view_note(before, limit)
                 if note:
-                    # The per-board "pass limit=0" warnings taught a model to send limit 0;
-                    # one plain note replaces them (COI-3440).
                     logistics_payload["warnings"] = [
                         w
                         for w in logistics_payload.get("warnings", [])
@@ -2502,7 +2409,6 @@ def build_server(
         raw["_fetchedAtISO"] = datetime.now(UTC).isoformat()
 
         payload = to_payload(raw)
-        # onlineNames grows with concurrent players. `players.online` is the count.
         _bound_section_rows(payload, _resolve_limit(arguments or {}), "players", "onlineNames")
         return CallToolResult(
             content=[
@@ -2512,8 +2418,6 @@ def build_server(
         )
 
     async def _dispatch_call_tool(name: str, arguments: dict[str, Any]) -> CallToolResult:
-        # One place, every tool: a listed item price carries its historical norm
-        # (teable:coilyco/eco-app#8368). See norms.py.
         result = await _dispatch_call_tool_raw(name, arguments)
         if name not in norms_mod.PRICE_FIELDS or result.isError:
             return reorder_result(result)
@@ -2551,8 +2455,6 @@ def build_server(
             result = await dual_routes.call_mcp(name, arguments)
         else:
             result = await _dispatch_call_tool(name, arguments)
-        # One place, every tool: point the caller at the page that shows the
-        # same answer in full (#241).
         return _append_site_link(name, result, arguments)
 
     return instrument_mcp_server(server)
@@ -2566,7 +2468,6 @@ def build_initialization_options(server: Server) -> InitializationOptions:
             notification_options=NotificationOptions(),
             experimental_capabilities={},
         ),
-        # Stdio parity with the Server-object values the HTTP transport reads.
         instructions=SERVER_INSTRUCTIONS,
         website_url=PUBLIC_SITE_URL,
         icons=[_eco_icon()],

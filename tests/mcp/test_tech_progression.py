@@ -204,7 +204,6 @@ def test_a_dropped_specialty_stays_taken_with_fewer_holders() -> None:
     section, _ = build_tech_progression(_history(parsed, ("GainSpecialty",)), _atlas([]))
     taken = {r["name"]: r for r in section["specialties"]["taken"]}
     assert (taken["Mining"]["takenBy"], taken["Mining"]["holders"]) == (2, 1)
-    # Lost then regained: holds it again, and is one citizen.
     assert (taken["Farming"]["takenBy"], taken["Farming"]["holders"]) == (1, 1)
 
 
@@ -310,11 +309,9 @@ async def test_get_progression_carries_the_tech_view_at_its_largest() -> None:
     assert isinstance(md, mt.TextContent) and isinstance(body, mt.TextContent)
     payload = json.loads(body.text)
     tech = payload["techProgression"]
-    # Every Scholars and plain ladder item, 24 rows, highest first.
     assert tech["highestStage"] == 12
     assert tech["highest"]["stageName"] == "Modern 4"
     assert len(tech["crafted"]) == 24
-    # The mock crafts every rung at Time 5 days, so each row reports day 5 (COI-2601).
     assert {r["firstDay"] for r in tech["crafted"]} == {5}
     assert tech["specialties"]["takenCount"] == 60
     assert "highest upgrade crafted: **Modern 4**" in md.text
@@ -322,7 +319,6 @@ async def test_get_progression_carries_the_tech_view_at_its_largest() -> None:
     # default response stays well inside an MCP client's cap.
     assert len(json.dumps(tech)) < 20_000
     assert len(body.text) < 100_000
-    # Caveats still lead the JSON (COI-757), and nothing is duplicated at top level.
     assert next(iter(payload)) == "warnings"
     assert "specialtiesTaken" not in payload
 

@@ -3,10 +3,8 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace EcoJobsTracker.Shell;
 
-// Same route as the real mod with canned data, so a consumer can join exporter
-// citizen ids to names against a live C# server without booting Eco. Ids are
-// the six-digit shape the real exporter emits; names line up with the mock
-// skills roster. See eco-app#5.
+// Same route as the real mod with canned data, so a consumer can join exporter ids to names without booting Eco.
+// Ids are the six-digit shape the real exporter emits; names line up with the mock skills roster.
 [ApiController]
 [Route("api/v1/citizens")]
 public class MockCitizensController : ControllerBase

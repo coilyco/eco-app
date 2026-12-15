@@ -3,19 +3,13 @@ import { useEffect, useState } from "react"
 import { contractFor, describeFreshness, isStale, type PlaneName } from "../lib/freshness"
 import { Unreachable } from "../lib/reach"
 
-// The user-visible half of the refresh contract (eco-app#201).
-//
-// Every page that fetches shows one of these, so a reader can always tell
-// whether what they are looking at is still being updated. Three shapes,
-// matching the three contract modes:
+// The user-visible half of the refresh contract. Every page that fetches shows one:
 //
 //   live    "updated 40s ago"                     (and re-renders as it ages)
 //   manual  "loaded 3m ago · Refresh"
 //   static  "loaded 5m ago (this data does not change while the page is open)"
 //
-// A `live` plane that has aged past its stale window says so plainly rather
-// than continuing to look current — that is the exact failure eco-app#184
-// reported, a page quietly showing 12-hour-old pollution as if it were now.
+// A `live` plane aged past its stale window says so plainly rather than looking current.
 
 interface Props {
   plane: PlaneName
@@ -23,11 +17,7 @@ interface Props {
   refreshing?: boolean
   refreshError?: string | null
   onRefresh?: () => void
-  /**
-   * The payload's own `fetchedAtISO`, when it has one. Shown separately from
-   * the browser load age: backend fetch time is not source observation time,
-   * and the two must not be conflated (eco-app#184).
-   */
+  /** The payload's own `fetchedAtISO`. Shown separately from browser load age: backend fetch time is not source observation time. */
   observedAtISO?: string | null
 }
 

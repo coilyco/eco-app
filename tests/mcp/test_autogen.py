@@ -299,7 +299,6 @@ def test_tag_product_variants_inherit_family_cost(tmp_path: Path) -> None:
     head = next(r for r in index.recipes if r.name == "SawBoards")
     variant = next(r for r in index.recipes if r.name == "SawHardwoodBoards")
 
-    # Without inheritance the variant would report a free, instant craft.
     assert variant.labor_cost == head.labor_cost == 40
     assert variant.craft_minutes == head.craft_minutes == 1.5
     assert variant.station == "SawmillObject"

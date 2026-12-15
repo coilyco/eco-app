@@ -62,9 +62,7 @@ def _clear_cache() -> Iterator[None]:
     trades_mod._trades_cache.clear()
 
 
-# ---------------------------------------------------------------------------
 # build_market — bucket math
-# ---------------------------------------------------------------------------
 
 
 def test_build_market_buckets_median_min_max_volume() -> None:
@@ -118,9 +116,7 @@ def test_build_market_skips_unpriced_and_barter_rows() -> None:
     assert markets[0].median_price == pytest.approx(12.0)
 
 
-# ---------------------------------------------------------------------------
 # Trend classification
-# ---------------------------------------------------------------------------
 
 
 def test_trend_rising() -> None:
@@ -163,9 +159,7 @@ def test_trend_insufficient_single_day() -> None:
     assert m.trend_delta_pct is None
 
 
-# ---------------------------------------------------------------------------
 # Filters + ranking
-# ---------------------------------------------------------------------------
 
 
 def test_build_market_item_filter_normalizes() -> None:
@@ -173,7 +167,6 @@ def test_build_market_item_filter_normalizes() -> None:
         _row("IronIngotItem", "Credit", 1, 25.0),
         _row("WheatItem", "Credit", 1, 3.0),
     ]
-    # "Iron" should resolve to IronIngotItem via the normalized key.
     markets = build_market(rows, item="Iron")
     assert len(markets) == 1
     assert markets[0].item == "IronIngotItem"
@@ -203,9 +196,7 @@ def test_build_market_top_markets_cap() -> None:
     assert len(markets) == 5
 
 
-# ---------------------------------------------------------------------------
 # Rendering / empty states
-# ---------------------------------------------------------------------------
 
 
 def test_market_markdown_empty() -> None:
@@ -238,9 +229,7 @@ def test_market_template_context_and_markdown_populated() -> None:
     assert "Credit/unit" in md
 
 
-# ---------------------------------------------------------------------------
 # fetch_market via respx (consumes the trades ledger)
-# ---------------------------------------------------------------------------
 
 BASE = "http://eco.example.com:3001"
 CURRENCY_URL = f"{BASE}/api/v1/exporter/actions?actionName=CurrencyTrade"
@@ -272,7 +261,6 @@ async def test_fetch_market_folds_ledger() -> None:
     m = intel.markets[0]
     assert m.item == "IronIngotItem"
     assert m.currency == "Credit"
-    # Day 1 unit price 20, day 2 unit price 30.
     assert [b.median for b in m.buckets] == [pytest.approx(20.0), pytest.approx(30.0)]
 
 
@@ -289,9 +277,7 @@ async def test_fetch_market_empty_is_clean() -> None:
     assert market_template_context(intel)["empty"] is True
 
 
-# ---------------------------------------------------------------------------
 # Tool wiring
-# ---------------------------------------------------------------------------
 
 
 @pytest.mark.asyncio
@@ -330,7 +316,6 @@ async def test_get_market_tool_returns_blocks_and_fragment(
     payload = _json.loads(blocks[1].text)
     assert payload["view"] == "market"
     assert payload["markets"][0]["item"] == "IronIngotItem"
-    # Just-data per eco-app#87: get_market no longer emits a widget.
     assert result.root.meta is None
 
 
@@ -425,7 +410,7 @@ async def test_get_market_benchmark_leaves_existing_keys_intact(_fred_env: None)
             # The dispatch layer adds a price `norm` to each row, which is not ours to compare.
             got = [{k: v for k, v in row.items() if k != "norm"} for row in got]
         if key == "warnings":
-            # The freshness warning (COI-2067) leads the list, and is not the benchmark's to match.
+            # The freshness warning leads the list, and is not the benchmark's to match.
             got = [w for w in got if not w.startswith("ledger freshness")]
         assert got == value, key
     benchmark = payload["commodityBenchmark"]
@@ -435,7 +420,6 @@ async def test_get_market_benchmark_leaves_existing_keys_intact(_fred_env: None)
     assert benchmark["changes"]["1m"] == pytest.approx(20.0)
     assert benchmark["note"]
     assert "Real-world benchmark: iron ore" in text
-    # Caveat keys still lead the payload, ahead of the bulk and the new field.
     assert list(payload)[:2] == ["view", "warnings"]
 
 
@@ -461,13 +445,10 @@ async def test_get_market_benchmark_is_null_with_a_warning_when_fred_fails(
     assert payload["commodityBenchmark"] is None
     assert any("Commodity benchmark for Iron unavailable" in w for w in payload["warnings"])
     assert "Commodity benchmark for Iron unavailable" in text
-    # The market rows still arrive.
     assert payload["markets"][0]["item"] == "IronIngotItem"
 
 
-# ---------------------------------------------------------------------------
-# Empty-market diagnostics (eco-app#218)
-# ---------------------------------------------------------------------------
+# Empty-market diagnostics
 
 
 def _ledger_row(**kw: object) -> dict[str, object]:
@@ -499,7 +480,6 @@ def test_currencyless_rows_build_no_market_and_say_why() -> None:
 
 
 def test_named_currency_rows_do_build_a_market() -> None:
-    # The same rows, once the currency join has run.
     markets = build_market([_ledger_row(), _ledger_row(unitPrice=0.7)])
     assert len(markets) == 1
     assert markets[0].item == "CementItem"

@@ -1,7 +1,4 @@
-/* eco-app's names for the kit's semantic tokens (eco-app#8308). The values
-   live in eco-theme.css and the vendored kit, so nothing below this block
-   holds a colour of its own. Discord's blurple is the one exception, because
-   it is Discord's brand rather than ours. */
+/* Names for the kit semantic tokens. Values live in eco-theme.css and the vendored kit, so no colour is held here except Discord blurple, which is Discord's brand. */
 :root {
   --bg-deep: var(--k-ground);
   --bg-mid: var(--k-frame);
@@ -42,9 +39,7 @@ h2 {
   font-family: var(--k-font-display);
 }
 
-/* The one raised surface, --card, worn by components/Card (COI-4785). Only a
-   big short heading sits on the plain background. No display here, so a
-   layout class on the same element still wins. docs/frontend/cards.md. */
+/* The one raised surface, --card, worn by components/Card. No display here, so a layout class on the same element still wins. */
 .surface-card {
   min-width: 0;
   padding: var(--k-s-4);
@@ -54,7 +49,6 @@ h2 {
   --k-content: var(--k-ground);
 }
 
-/* A card whose every child chose to render nothing is not a blank box. */
 .surface-card:empty {
   display: none;
 }
@@ -72,12 +66,10 @@ h2 {
   margin-top: var(--k-s-4);
 }
 
-/* A note that stands on its own is raised like any card. */
 .surface-card.empty-note {
   background: var(--card);
 }
 
-/* A card inside a card (a loading line, a tile grid) reads as an inset. */
 .surface-card .surface-card {
   background: var(--k-content);
 }
@@ -86,7 +78,6 @@ h2 {
   padding: 0;
 }
 
-/* The ways to make one thing, side by side, the net first to the eye. */
 .roi-options {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
@@ -108,7 +99,6 @@ h2 {
   font-weight: 700;
 }
 
-/* What follows a card inside one section keeps its distance. */
 .content section > .surface-card + * {
   margin-top: var(--k-s-3);
 }
@@ -117,12 +107,7 @@ h2 {
   padding: var(--k-s-3);
 }
 
-/* Global link baseline. Without this, unstyled links fall back to the browser
-   default blue and — worse against the forest-dark background — turn an
-   unreadable purple once visited. Pin both states to the leaf accent; every
-   component that wants a different link color sets its own higher-specificity
-   rule (the kit nav, footer, cards), so this only catches the bare ones and
-   guarantees a clicked link never goes purple. */
+/* Pin link states to the leaf accent: unstyled links fall back to browser blue and an unreadable visited purple. Components with their own link colour set a higher-specificity rule. */
 a {
   color: var(--leaf);
 }
@@ -137,8 +122,6 @@ a:visited {
   flex-direction: column;
 }
 
-/* The kit's nav and footer bands run full width, and the reading column sits
-   between them. */
 .content {
   flex: 1;
   width: 100%;
@@ -146,7 +129,6 @@ a:visited {
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  /* Between sections. Inside one, things sit 12 to 16px apart, so groups read as groups (COI-4519). */
   --section-gap: var(--k-s-7);
   gap: var(--section-gap);
   padding: var(--k-s-7) var(--k-s-6);
@@ -159,7 +141,6 @@ a:visited {
   }
 }
 
-/* The Eco globe stands in for the kit's brandmark, which is Kai's own mark. */
 .eco-mark {
   width: 1.4em;
   height: 1.4em;
@@ -183,8 +164,6 @@ a.k-card,
 a.k-card:visited {
   color: inherit;
 }
-
-/* --- Hero ----------------------------------------------------------- */
 
 .hero-kicker {
   margin: 0 0 var(--k-s-3);
@@ -264,8 +243,6 @@ a.k-card:visited {
   font-size: 1rem;
 }
 
-/* Spinning leaf ring for the shared <Loading> component. Kept CSS-only (no
-   SVG/JS) so it costs nothing and inherits the theme via currentColor. */
 .loading-spinner {
   width: 1.05em;
   height: 1.05em;
@@ -286,8 +263,6 @@ a.k-card:visited {
     animation: none;
   }
 }
-
-/* --- Page password gate (/replay, /social) ------------------------------ */
 
 .gate {
   width: 100%;
@@ -336,14 +311,10 @@ a.k-card:visited {
   margin-top: var(--k-s-4);
 }
 
-/* --- Homepage directory ------------------------------------------------ */
-
 .hero-compact .hero-title {
   font-size: clamp(2rem, 5vw, 2.9rem);
 }
 
-/* Directory cards are kit cards (eco-app#8308), so the neon hover and the
-   accent edge come from a.k-card. Only the body copy and badges are ours. */
 .dir-card p {
   margin: 0;
   color: var(--ink-soft);
@@ -371,8 +342,6 @@ a.k-card:visited {
   color: var(--ink-soft);
   font-variant-numeric: tabular-nums;
 }
-
-/* --- Stat grid -------------------------------------------------------- */
 
 .stats {
   display: grid;
@@ -426,9 +395,6 @@ a.k-card:visited {
   border-left: 3px solid var(--leaf);
 }
 
-/* Climate explainer — the plain-language "what to expect" narration, the
-   verbose pollution-machine-style readout. A translucent card with a mint
-   accent bar and arrow bullets. */
 .explainer {
   margin: 0;
   padding: var(--k-s-4) var(--k-s-5) var(--k-s-4) var(--k-s-5);
@@ -459,8 +425,6 @@ a.k-card:visited {
   color: var(--leaf);
   font-weight: 700;
 }
-
-/* --- Jobs page ---------------------------------------------------------- */
 
 .mock-banner {
   padding: var(--k-s-3) var(--k-s-4);
@@ -493,7 +457,6 @@ a.k-card:visited {
 
 .section-title {
   margin: 0 0 var(--k-s-4);
-  /* A heading that wraps stays one block, not two rows a gap apart. */
   line-height: 1.25;
   font-size: var(--k-t-h2);
   font-family: var(--k-font-display);
@@ -772,8 +735,6 @@ a.k-card:visited {
   color: var(--meteor);
 }
 
-/* --- Economy & crafting pages ------------------------------------------ */
-
 .hero-pill-warn {
   border-color: var(--meteor-edge);
   color: var(--meteor);
@@ -818,7 +779,6 @@ a.k-card:visited {
   gap: var(--k-s-6);
 }
 
-/* The one search box, above every page's own content (COI-4518). */
 .item-search {
   display: block;
   margin: 0;
@@ -890,8 +850,6 @@ a.k-card:visited {
   white-space: nowrap;
 }
 
-/* A tag's members and their prices (COI-4518): name, then the two prices, side
-   by side where there is room and stacked on a phone. */
 .tag-prices {
   margin: 0;
   padding: 0;
@@ -979,12 +937,7 @@ a.k-card:visited {
   border-radius: var(--k-r-1);
 }
 
-/* Price-trend tag on the /trade markets: a glyph + word + delta, coloured by
-   direction. Colour is never the only signal — the arrow glyph and the word
-   carry it too (dataviz non-negotiable). */
-/* Small inline verdict/provenance chips — /trade's trend tag plus the /uses
-   source (live/history) and shop-check verdict (over/under/at market) tags.
-   All glyph + label + colour, never colour alone (dataviz non-negotiables). */
+/* Glyph + word + delta, so colour is never the only signal. */
 .trend-tag,
 .source-tag,
 .verdict-tag {
@@ -993,11 +946,7 @@ a.k-card:visited {
   white-space: nowrap;
 }
 
-/* Supply gaps (/trade logistics). Each gap is a small card, not a cramped
-   rank-row: the item + reason tag sit on one line, then the demand summary, then
-   a "who needs it" line that can wrap freely. The old layout stuffed a prose
-   note into the narrow green count column, which clipped and crowded — the point
-   of eco-app#77's spacing fix. */
+/* Each gap is a small card, not a cramped rank-row, so the who-needs-it line can wrap. */
 .gap-list {
   margin: 0;
   padding: 0;
@@ -1062,8 +1011,6 @@ a.k-card:visited {
   font-variant-numeric: tabular-nums;
 }
 
-/* --- CTAs & footer ---------------------------------------------------- */
-
 .cta-row {
   display: flex;
   gap: var(--k-s-4);
@@ -1097,11 +1044,7 @@ a.k-card:visited {
   background: color-mix(in srgb, var(--leaf) 75%, var(--ink));
 }
 
-/* Discord CTA — blurple fill with white text, mirroring the MCP card's
-   `.cta.discord`. The explicit `:visited` rule is load-bearing: the global
-   `a:visited { color: var(--leaf) }` outranks a bare `.button-primary` class,
-   so a visited Discord link used to repaint leaf-green on its own leaf fill and
-   vanish (eco-app#97). White on blurple reads clearly in light and dark. */
+/* Discord CTA. The :visited rule is load-bearing: the global a:visited outranks a bare .button-primary and would repaint the link leaf-green on its leaf fill. */
 .button-discord,
 .button-discord:visited {
   background: #5865f2;
@@ -1113,7 +1056,6 @@ a.k-card:visited {
   background: #4a56d6;
 }
 
-/* ---- trades ledger (/trades) ---- */
 .section-sub {
   font-weight: 500;
   font-size: var(--k-t-body);
@@ -1151,7 +1093,6 @@ a.k-card:visited {
   background: var(--leaf-wash);
 }
 
-/* A totals row closes a table whose rows a filter can change (the pollution card). */
 .ledger-table tfoot th,
 .ledger-table tfoot td {
   color: var(--ink);
@@ -1159,9 +1100,7 @@ a.k-card:visited {
   border-top: 2px solid var(--card-border);
 }
 
-/* A price column carries its norm line (eco-app#8368), so a dense table can
-   outgrow a phone. It scrolls in its own frame there, and the tables are
-   already focusable for keyboard scrolling. */
+/* Scrolls in its own frame on a phone. The tables are already focusable for keyboard scrolling. */
 @media (max-width: 600px) {
   .ledger-table {
     display: block;
@@ -1184,8 +1123,6 @@ a.k-card:visited {
   color: var(--ink);
 }
 
-/* Per-item pivot event lines (/item) — one readable sentence per trade / craft
-   event, newest first. A leading tabular day chip keeps the left edge aligned. */
 .pivot-lines {
   list-style: none;
   margin: 0;
@@ -1325,13 +1262,8 @@ a.k-card:visited {
   background: var(--leaf);
 }
 
-/* ---- civics (/civics) ---- */
-/* Two-series legend for the turnout chart — identity is never colour-alone.
-   Namespaced `civ-` so it never collides with the world surface's own
-   `.chart-legend` / `.legend-swatch` list-style legend below. */
+/* Namespaced civ- so it never collides with .chart-legend / .legend-swatch. */
 
-/* World-mutation timeline — a stacked bar of events per in-game day. Shares the
-   price-chart's framed surface; its own recessive gridlines and legend below. */
 .mutation-timeline {
   width: 100%;
   max-width: 760px;
@@ -1347,8 +1279,6 @@ a.k-card:visited {
   stroke-width: 1;
 }
 
-/* Legend for the stacked timeline — always present so identity is never
-   colour-alone. Swatch + label + the category's total. */
 .chart-legend {
   list-style: none;
   margin: var(--k-s-3) 0 0;
@@ -1403,9 +1333,7 @@ a.k-card:visited {
   line-height: 1.45;
 }
 
-/* Progression / skills-history surface (eco-app#64). Trend small-multiples:
-   one single-hue panel per event kind, so the grid reads on one --leaf hue
-   without a categorical palette. */
+/* One single-hue panel per event kind, so the grid needs no categorical palette. */
 
 .prog-timeline {
   margin: var(--k-s-2) 0 0;
@@ -1435,11 +1363,6 @@ a.k-card:visited {
   color: var(--ink-soft);
 }
 
-/* The progression / trajectory layer folded into /jobs (eco-app#90): the
-   server-wide "how the world got here" block that sits below the current
-   roster. Set off with a leaf rule so it reads as the temporal companion to
-   the current-state tables above it, not a stapled second page. */
-
 .subsection-title {
   margin: var(--k-s-5) 0 var(--k-s-2);
   font-size: 1.02rem;
@@ -1452,7 +1375,6 @@ a.k-card:visited {
   color: var(--ink-faint);
 }
 
-/* Social / chat surface (eco-app#63) */
 .redaction-note {
   margin: var(--k-s-2) 0 0;
   font-size: var(--k-t-body);
@@ -1472,16 +1394,12 @@ a.k-card:visited {
   overflow-wrap: anywhere;
 }
 
-/* Relative-time cell in the chat feed — keep "1 hour ago" on one line and
-   muted, so the message body stays the row's focus (eco-app#74). */
+/* Keep "1 hour ago" on one line so the message body stays the row focus. */
 .chat-when {
   white-space: nowrap;
   color: var(--ink-soft);
 }
 
-/* --- Ecoregion / biodiversity ---------------------------------------- */
-
-/* Donut + legend sit side by side, stacking on narrow viewports. */
 .eco-donut-row {
   display: flex;
   align-items: center;
@@ -1540,9 +1458,6 @@ a.k-card:visited {
   font-weight: 600;
 }
 
-/* Ranked ecoregion matches — name + similarity on top, description below. */
-
-/* Boom / bust drift strip — two columns of ranked movers. */
 .eco-drift {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1568,8 +1483,6 @@ a.k-card:visited {
   color: var(--meteor);
 }
 
-/* Drift rows reuse .rank-row; the extra count detail and a directional bar
-   colour are ecoregion-specific. */
 .rank-detail {
   position: relative;
   z-index: 1;
@@ -1594,9 +1507,6 @@ a.k-card:visited {
   background: var(--meteor-wash);
 }
 
-/* --- World map (/map, eco-app#82) -------------------------------------- */
-/* The live preview blown up to a readable size, with biome highlight rasters
-   and activity-hotspot rings stacked in one square frame. */
 .map-figure {
   margin: 0 0 var(--k-s-2);
 }
@@ -1640,7 +1550,6 @@ a.k-card:visited {
   pointer-events: none;
 }
 
-/* Biome highlight overlays fade in on hover (opacity is set inline). */
 .map-biome {
   pointer-events: none;
   transition: opacity 140ms ease;
@@ -1654,7 +1563,7 @@ a.k-card:visited {
   pointer-events: auto;
 }
 
-/* Town layer (COI-4534). The map under it is every shade of green and blue, so
+/* Town layer. The map under it is every shade of green and blue, so
    the layer is white, amber and black, and "nearly" is hatched, not just dimmer. */
 .map-controls {
   display: flex;
@@ -1808,7 +1717,6 @@ a.k-card:visited {
   font-variant-numeric: tabular-nums;
 }
 
-/* Biome-legend rows that can highlight the map get a hover affordance. */
 .eco-legend-hoverable {
   cursor: pointer;
   border-radius: var(--k-r-1);
@@ -1828,17 +1736,12 @@ a.k-card:visited {
   font-style: italic;
 }
 
-/* --- Item pivot: actionable summary, feed controls, pagination (#92) ------ */
-
-/* Three-up actionable summary at the top of /item: who makes it, what's for
-   sale now, who's buying. Collapses to one column on narrow screens. */
 .summary-cols {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
   gap: var(--k-s-6);
 }
 
-/* A dropdown styled to match .filter-input, for the actor / event-type filters. */
 .filter-select {
   padding: var(--k-s-3) var(--k-s-4);
   border-radius: var(--k-r-1);
@@ -1855,7 +1758,6 @@ a.k-card:visited {
   border-color: var(--leaf-dim);
 }
 
-/* Directory sort chips + untraded toggle live on one row above the table. */
 .controls-row {
   display: flex;
   flex-wrap: wrap;
@@ -1900,7 +1802,6 @@ a.k-card:visited {
   font-weight: 600;
 }
 
-/* "Copy link to this" beside one fact, and the param that aims it (COI-4524). */
 .fact-link {
   display: flex;
   flex-wrap: wrap;
@@ -1926,7 +1827,6 @@ a.k-card:visited {
   gap: var(--k-s-1);
 }
 
-/* Feed pagination controls under the timeline. */
 .pager {
   display: flex;
   align-items: center;
@@ -1946,8 +1846,6 @@ a.k-card:visited {
   cursor: not-allowed;
 }
 
-/* Recipe detail (eco-app#101): a fact strip, a two-column bill-of-materials,
-   and quantity-prefixed component lists. */
 .recipe-facts {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
@@ -2008,14 +1906,13 @@ a.k-card:visited {
   color: var(--leaf);
 }
 
-/* Recipe cards on the item page (eco-app#8383). A /recipe?id= redirect lands
-   on one by anchor and focuses it, so the landed card carries the ring. */
+/* A /recipe?id= redirect lands on a card by anchor and focuses it, so the landed card carries the ring. */
 .recipe-cards {
   display: grid;
   gap: var(--k-s-5);
 }
 
-/* The ROI block (COI-4773) holds a table, and a grid item sizes to its
+/* The ROI block holds a table, and a grid item sizes to its
    content's min-content width unless told it may shrink, so on a phone the
    card would push the page sideways instead of the table scrolling. */
 .recipe-card {
@@ -2068,8 +1965,6 @@ a.k-card:visited {
   color: var(--ink-faint);
 }
 
-/* Refresh-contract caption (eco-app#201). Every fetching page shows one, so a
-   reader can always tell whether what they see is still being updated. */
 .freshness-note {
   font-size: var(--k-t-body);
   color: var(--ink-faint);
@@ -2100,10 +1995,6 @@ a.k-card:visited {
 .freshness-error {
   color: var(--meteor-deep);
 }
-
-/* --- Homepage command center (eco-app#8306) ---------------------------- */
-/* Kit components carry the look. These rules only lay them out, so every
-   colour below is a kit semantic token or eco-app's meteor alias. */
 
 .home-hero {
   padding-block: var(--k-s-4) var(--k-s-2);
@@ -2174,8 +2065,6 @@ a.k-card:visited {
   margin: 0;
 }
 
-/* One row per setting, so a long value wraps under its own label instead of
-   the whole list sharing one label column. */
 .home-deflist {
   grid-template-columns: 1fr;
   gap: var(--k-s-3);
@@ -2235,8 +2124,6 @@ a.k-card:visited {
   font-weight: 700;
 }
 
-/* --- Stat grid on the homepage, from the retired /info (eco-app#8314, #8385) */
-
 .info-facts {
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
@@ -2251,7 +2138,6 @@ a.k-card:visited {
   color: var(--k-dim);
 }
 
-/* /daily has six figures, so three across and two on a narrow screen. */
 .daily-facts {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
@@ -2261,8 +2147,6 @@ a.k-card:visited {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
-
-/* --- /mods from the server brief ----------------------------------------- */
 
 .mods-title,
 .mods-h2 {
@@ -2290,8 +2174,6 @@ a.k-card:visited {
   margin: 0;
 }
 
-/* The source line sits at the foot of every card, so cards in a row share a
-   baseline however long their summaries run. */
 .mods-source,
 .mods-nolink {
   margin-top: auto;
@@ -2324,10 +2206,6 @@ a.k-card:visited {
   color: var(--k-dim);
 }
 
-/* --- Kit sweep (eco-app#8314) --------------------------------------------- */
-/* Pages not yet rebuilt on kit components still wear the kit through their
-   own class names: the floor, radius, and type rules above, and these. */
-
 .dir-card :is(h2, h3) {
   margin: 0;
   font-size: var(--k-t-lead);
@@ -2337,8 +2215,6 @@ a.k-card:visited {
   margin: 0;
 }
 
-/* Phones: a wide table scrolls inside itself instead of pushing the page
-   sideways, and long select options or buyer tags wrap. */
 @media (max-width: 600px) {
   .ledger-table {
     display: block;
@@ -2356,10 +2232,7 @@ a.k-card:visited {
   }
 }
 
-/* The nav floats over the page as coilysiren.me's does: the kit's frame band
-   is already translucent, so sticking it to the top is the whole effect. On a
-   phone the tall two-column nav would eat the screen, so it scrolls away and
-   the one-line k-nav-stub header sticks instead. */
+/* On a phone the tall two-column nav scrolls away and the one-line k-nav-stub header sticks instead. */
 .k-nav {
   position: sticky;
   top: 0;
@@ -2397,7 +2270,6 @@ html {
   align-self: flex-start;
 }
 
-/* --- Chart axis labels (ChartFrame) ------------------------------------ */
 /* Axis labels sit around the drawing as page text, so they hold the 16px
    floor at every width instead of shrinking with the viewBox. */
 .chart-frame {
@@ -2421,9 +2293,7 @@ html {
   justify-content: flex-start;
 }
 
-/* The historical norm beside every item price (eco-app#8368). It stays dim so
-   the live price leads, and a price far from usual reads in full text weight
-   rather than a colour, because far can be good or bad depending on the side. */
+/* Stays dim so the live price leads. A far price reads in full weight, not a colour, because far can be good or bad. */
 /* Contains the absolutely positioned screen-reader sentence, which would
    otherwise escape a scrolling table and widen the whole page. */
 .item-price {
@@ -2457,13 +2327,11 @@ html {
   color: var(--k-text);
 }
 
-/* The castle splat page. docs/frontend/castle-splat.md. */
 .castle-sub {
   max-width: 60ch;
   color: var(--k-dim);
 }
 
-/* The /cycle-14 index: one still above each card's words. docs/frontend/cycle-14-index.md. */
 .cycle-card__still {
   display: block;
   width: 100%;
@@ -2472,7 +2340,6 @@ html {
   object-fit: cover;
 }
 
-/* The build-for-splats guide. docs/frontend/build-for-splats.md. */
 .guide-quote {
   margin: 0;
   padding-left: var(--k-s-4);
@@ -2615,12 +2482,10 @@ html {
   color: var(--k-text);
 }
 
-/* A group heading that sits between sections, such as "Market", belongs to what follows it. */
 .content > .section-title {
   margin-bottom: calc(var(--k-s-4) - var(--section-gap));
 }
 
-/* A status pill never touches what comes after it. */
 .hero-pill + * {
   margin-top: var(--k-s-3);
 }
@@ -2629,7 +2494,6 @@ section:not(.hero) > .hero-pill {
   margin: 0;
 }
 
-/* Filters sit between their heading and their list, with room on the list side. */
 section > .filter-row:not(:last-child) {
   margin-bottom: var(--k-s-3);
 }
@@ -2638,7 +2502,6 @@ section > .filter-row:not(:last-child) {
   margin-top: var(--k-s-3);
 }
 
-/* An item's tags, under its name (COI-4532). */
 .tag-links {
   display: flex;
   align-items: baseline;
@@ -2660,12 +2523,10 @@ section > .filter-row:not(:last-child) {
   text-decoration: none;
 }
 
-/* The tag's two answers stack on a phone rather than squeeze (COI-4532). */
 .tag-summary {
   grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
 }
 
-/* An item's short answers, under its name, so a phone's first screen has them (COI-4723). */
 .item-answers {
   --k-content: var(--k-ground);
   margin: var(--k-s-3) 0 0;
@@ -2716,7 +2577,6 @@ section > .filter-row:not(:last-child) {
   display: none;
 }
 
-/* On a phone the name alone keeps the title to one line. */
 @media (max-width: 600px) {
   .item-title-lead {
     position: absolute;
@@ -2735,7 +2595,6 @@ section > .filter-row:not(:last-child) {
   scroll-margin-top: var(--k-s-4);
 }
 
-/* Why a search answered with this recipe, and where the ingredient matches start (COI-4723). */
 .recipe-makes {
   display: block;
   color: var(--ink-faint);
@@ -2747,7 +2606,6 @@ section > .filter-row:not(:last-child) {
   letter-spacing: normal;
 }
 
-/* The players holding a specialty, run along the row (COI-4723). */
 .holder-list {
   display: flex;
   flex-wrap: wrap;
@@ -2762,8 +2620,6 @@ section > .filter-row:not(:last-child) {
   letter-spacing: normal;
 }
 
-/* A phone keeps the two columns that answer who to ask. Profession and the count
-   are both in the Professions section below. */
 @media (max-width: 600px) {
   .specialty-table tr > :nth-child(2),
   .specialty-table tr > :nth-child(4) {

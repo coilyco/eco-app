@@ -1,4 +1,4 @@
-// The town layer on /map (COI-4534): which homesteads sit together, and where a
+// The town layer on /map: which homesteads sit together, and where a
 // town could be founded. Pure geometry in world metres, x east and z north. The
 // map image runs y down, so a point draws at (x, world.z - z). Drawing it
 // unflipped puts homesteads in the sea, which sank the old deed overlay.
@@ -6,7 +6,6 @@
 export interface Deed {
   name: string
   owner: string
-  /** South-west corners of 5 m plots, as [x, z]. */
   plots: [number, number][]
 }
 
@@ -24,7 +23,6 @@ export const TOWN_PLOTS = 871
 export const FOUNDERS = 3
 export const COVERAGE = 0.5
 export const TOWN_RADIUS_M = PLOT_M * Math.sqrt(TOWN_PLOTS / Math.PI)
-/** Homesteads whose middles are this close read as one neighborhood. */
 export const CLUSTER_LINK_M = 150
 
 export interface Homestead {
@@ -35,14 +33,12 @@ export interface Homestead {
 
 export interface Town {
   name: string
-  /** A foundation is placed but the town is not founded yet. */
   draft: boolean
   centre: Point
 }
 
 const mod = (n: number, size: number) => ((n % size) + size) % size
 
-/** Shortest offset from `a` to `b` along one axis of a world that wraps. */
 function delta(a: number, b: number, size: number): number {
   const d = mod(b - a, size)
   return d > size / 2 ? d - size : d
@@ -52,7 +48,6 @@ export function distance(a: Point, b: Point, world: World): number {
   return Math.hypot(delta(a[0], b[0], world.x), delta(a[1], b[1], world.z))
 }
 
-/** The middle of a set of points, each plot counted at its own middle. */
 function middle(points: Point[], world: World): Point {
   const [ax, az] = points[0]
   let x = 0
@@ -91,7 +86,6 @@ export function townsOf(deeds: Deed[], world: World): Town[] {
     }))
 }
 
-/** Single-linkage groups of two or more homesteads, biggest first. */
 export function clustersOf(homesteads: Homestead[], world: World): Homestead[][] {
   const left = new Set(homesteads)
   const clusters: Homestead[][] = []
@@ -111,24 +105,18 @@ export function clustersOf(homesteads: Homestead[], world: World): Homestead[][]
 }
 
 export interface Zone {
-  /** Everyone whose homestead counts somewhere in this zone. */
   owners: string[]
-  /** The spot counting the most of them, and how many that is. */
   best: Point
   count: number
 }
 
 export interface Founding {
-  /** Grid cells, by column and row, where a town could be founded now. */
   ready: Point[]
-  /** Cells where one more homestead beside them would make it. */
   nearly: Point[]
   zones: Zone[]
-  /** Pairs outside every zone who need one more neighbor. */
   pairs: Zone[]
 }
 
-// Cell offsets whose middles lie within a town's starting radius of a plot's.
 const DISC: Point[] = (() => {
   const r = TOWN_RADIUS_M / PLOT_M
   const out: Point[] = []
@@ -215,7 +203,6 @@ export function foundingOf(homesteads: Homestead[], world: World): Founding {
   }
 }
 
-/** One SVG path over grid cells, each row's neighbors joined into one bar. */
 export function cellPath(cells: Point[], world: World): string {
   const sorted = [...cells].sort((a, b) => a[1] - b[1] || a[0] - b[0])
   let d = ""
@@ -235,7 +222,6 @@ export interface View {
   size: number
 }
 
-/** The square of the map image that holds every point, with room around it. */
 export function viewAround(points: Point[], world: World): View {
   const whole = { x: 0, y: 0, size: Math.max(world.x, world.z) }
   if (points.length === 0) return whole

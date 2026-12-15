@@ -7,9 +7,7 @@ using Newtonsoft.Json;
 
 // One world object that carries an AirPollutionComponent, for GET /api/v1/polluters.
 //
-// Dual JSON attributes and all-nullable fields follow ClimateSettingsDto: the
-// reader leaves anything it cannot read null, and the eco-app consumer
-// (eco_mcp_app/climate.py) renders null as "unknown" rather than dropping the row.
+// Dual JSON attributes and all-nullable fields follow ClimateSettingsDto: unreadable values are null, shown as unknown by the consumer.
 //
 // RatePerHour is AirPollutionComponent.PollutionTonsPerHour, the configured rate
 // and not a measured one, so it reads the same whether or not the device is

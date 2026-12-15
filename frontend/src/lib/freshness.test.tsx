@@ -25,9 +25,7 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-// The audit's own invariant: no plane may exist without a stated contract
-// (eco-app#201). A plane with no entry is a page that silently goes
-// mount-only again.
+// No plane may exist without a stated contract: a plane with no entry is a page that silently goes mount-only again.
 describe("refresh contracts", () => {
   it("gives every plane a mode and a rationale", () => {
     for (const [plane, contract] of allContracts()) {
@@ -69,7 +67,7 @@ describe("describeFreshness", () => {
   })
 
   it("tells a reader to reload once a live plane has stopped keeping up", () => {
-    // Exactly the eco-app#184 shape: data on screen far older than its cadence.
+    // Data on screen far older than its cadence.
     const contract = contractFor("world")
     const text = describeFreshness("world", t0, t0 + contract.staleAfterMs! + 60_000)
     expect(text).toContain("reload")
@@ -176,7 +174,6 @@ describe("useFreshData", () => {
     await waitFor(() =>
       expect(screen.getByTestId("freshness-error-civics")).toBeInTheDocument(),
     )
-    // Stale-but-real beats blank: the reader keeps the numbers they had.
     expect(screen.getByTestId("value")).toHaveTextContent("first")
     expect(screen.getByTestId("error")).toHaveTextContent("")
   })

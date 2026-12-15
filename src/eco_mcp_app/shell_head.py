@@ -3,7 +3,7 @@
 Link-preview scrapers read `<head>` and run no script, so the title,
 description and `og:*` tags must differ per route in the served HTML. The body
 is never touched, which keeps every route's body identical and the
-duplicate-content protection in docs/frontend/crawl-surface.md intact.
+duplicate-content protection intact.
 """
 
 from __future__ import annotations

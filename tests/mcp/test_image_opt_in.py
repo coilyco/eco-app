@@ -73,10 +73,8 @@ async def test_species_omits_the_image_when_not_requested() -> None:
         await species_mod.build_species_payload("SnappingTurtleSpecies", include_image=False)
     ).to_dict()
     assert payload["photoDataUri"] is None
-    # The URL survives, so a caller that wants the image can still get it.
     assert payload["photoUrl"] == _PHOTO_URL
     assert payload["photoAttribution"] == "(c) someone, CC-BY"
-    # The point of the fix: the answer now fits in a response.
     assert len(json.dumps(payload)) < 5_000
 
 

@@ -29,9 +29,6 @@ async function getJson<T>(path: string, signal?: AbortSignal): Promise<T> {
   return (await resp.json()) as T
 }
 
-// Fetch a batch of the newest events plus stats and the mock flag in one shot.
-// The page filters the fetched batch client-side (mirroring /trades), so one
-// generous limit covers the timeline without per-keystroke round-trips.
 export async function fetchReplayData(limit = 200, signal?: AbortSignal): Promise<ReplayData> {
   const [meta, events, stats] = await Promise.all([
     getJson<{ mockData: boolean }>("/replay/api/v1/meta", signal),

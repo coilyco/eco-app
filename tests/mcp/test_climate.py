@@ -195,9 +195,7 @@ def _route_flatlist_dicts(names: list[str]) -> None:
     )
 
 
-# ---------------------------------------------------------------------------
 # fetch_climate
-# ---------------------------------------------------------------------------
 
 
 @pytest.mark.asyncio
@@ -278,7 +276,6 @@ async def test_fetch_climate_picks_first_nonempty_candidate() -> None:
 
     assert snap.co2_dataset_name == "AverageCO2PPM"
     assert [v for _, v in snap.co2_series] == [400.0, 410.0, 420.0]
-    # Sea level + ground pollution are not in the values map → series stay empty.
     assert snap.sea_level_series == []
     assert snap.pollution_series == []
 
@@ -353,7 +350,6 @@ async def test_fetch_climate_defaults_when_settings_endpoint_absent() -> None:
     assert eff["source"] == "default"
     assert eff["temperature"]["threshold_ppm"] == 400.0
     assert eff["temperature"]["ppm_per_degree"] == 25.0
-    # No live extras when the endpoint is absent.
     assert "pollution_multiplier" not in eff
 
 
@@ -469,7 +465,6 @@ async def test_fetch_climate_lists_every_polluting_device() -> None:
 
     block = compute_climate_payload(snap)["polluters"]
     assert block["available"] is True
-    # Rate descending, the device with no readable rate last.
     assert [d["name"] for d in block["devices"]] == ["Fast", "Idle", "Slow", "Unreadable"]
     assert block["total_devices"] == 4
     assert block["operating_devices"] == 2
@@ -684,10 +679,8 @@ async def test_fetch_climate_aggregates_polluter_attribution() -> None:
         default_admin_base=_DEFAULT_BASE,
     )
 
-    # alice: 5 + 2 = 7, bob: 3.
     assert snap.top_polluter_citizens[0] == ("alice", 7.0)
     assert snap.top_polluter_citizens[1] == ("bob", 3.0)
-    # Stations: GeneratorItem 5+3=8, SmelterItem 2.
     assert snap.top_polluter_stations[0] == ("GeneratorItem", 8.0)
     assert snap.pollution_actions_total == 3
     assert "PollutionAction" in snap.pollution_action_types_seen
@@ -719,7 +712,6 @@ async def test_fetch_climate_caches_within_ttl() -> None:
         admin_token="test-token",
         default_admin_base=_DEFAULT_BASE,
     )
-    # Worldlayers hit only once — second call short-circuited by the TTLCache.
     assert wl.call_count == 1
     assert first.pollution_unit == "PPM"
     assert second.pollution_interval_seconds == 86400.0
@@ -752,10 +744,8 @@ async def test_fetch_climate_falls_back_to_flatlist_discovery() -> None:
         default_admin_base=_DEFAULT_BASE,
     )
 
-    # CO2 series populated via the discovery fallback, not the candidate list.
     assert snap.co2_dataset_name == "WorldCO2Level"
     assert [v for _, v in snap.co2_series] == [380.0, 410.0]
-    # Catalog filtered to the climate-relevant subset (the noise name is gone).
     assert "OfferedLoanOrBond" not in snap.available_climate_datasets
     assert "WorldCO2Level" in snap.available_climate_datasets
     assert "TidalSeaLevelHeight" in snap.available_climate_datasets
@@ -793,9 +783,7 @@ async def test_fetch_climate_parses_dict_shape_flatlist() -> None:
         default_admin_base=_DEFAULT_BASE,
     )
 
-    # CO2 candidate hit on the first try (TotalCO2 is at the head now).
     assert snap.co2_dataset_name == "TotalCO2"
-    # Clean names, not dict reprs.
     assert "TotalCO2" in snap.available_climate_datasets
     assert "SeaLevel" in snap.available_climate_datasets
     assert "TotalGroundPollution" in snap.available_climate_datasets
@@ -808,7 +796,6 @@ async def test_fetch_climate_surfaces_catalog_when_all_series_empty() -> None:
     """Real-world failure mode: flatlist exposes climate names but every
     series returns empty (early cycle, or no industry yet). Card should
     name the available datasets so the empty state is debuggable."""
-    # All explicit candidates AND the discovery-matched name return empty.
     respx.get(_DATASET_URL).mock(return_value=httpx.Response(200, json=[]))
     _route_flatlist(["CO2 PPM", "Pollution"])
     _route_worldlayers_empty()
@@ -833,9 +820,7 @@ async def test_fetch_climate_surfaces_catalog_when_all_series_empty() -> None:
     assert "exposes climate datasets" in payload["narrative"]
 
 
-# ---------------------------------------------------------------------------
 # compute_climate_payload
-# ---------------------------------------------------------------------------
 
 
 def _snap(**overrides: object) -> ClimateSnapshot:
@@ -986,9 +971,7 @@ def test_payload_admin_unavailable_narrative() -> None:
     assert "Admin token unavailable" in p["narrative"]
 
 
-# ---------------------------------------------------------------------------
 # Verbose explainer: temperature, source/sink breakdown, CO2 effects
-# ---------------------------------------------------------------------------
 
 
 def test_payload_temperature_block_skips_leading_zero_baseline() -> None:
@@ -1016,7 +999,6 @@ def test_payload_breakdown_sources_and_net() -> None:
     assert b["has_data"] is True
     assert b["pollution"]["lifetime"] == 150.0
     assert b["plants"]["lifetime"] == -500.0
-    # per-day = most recent day-over-day delta.
     assert b["pollution"]["per_day"] == 50.0
     assert b["plants"]["per_day"] == -200.0
     # net = 50 + 15 + (-200) = -135 → CO2 falling.
@@ -1061,7 +1043,6 @@ def test_resolve_rules_partial_settings_fall_back_per_field() -> None:
     assert rules["source"] == "live"  # at least one core field was live
     assert rules["temp_threshold_ppm"] == 420.0
     assert rules["ppm_per_degree"] == 20.0
-    # Sea-level fields weren't emitted → Eco defaults.
     assert rules["sea_threshold_ppm"] == 400.0
     assert rules["ppm_per_meter"] == 25.0
     assert rules["min_co2_ppm"] == 325.0
@@ -1140,9 +1121,7 @@ def test_explainer_tells_at_floor_recovery_story() -> None:
     assert "headroom" in joined
     assert "peaked at 520 ppm" in joined
 
-    # A value pinned at its floor is not falling. The explainer used to read
-    # the source/sink flux as the level's rate of change and announce "CO2 is
-    # falling about N ppm per day" over a series sitting flat at 325 (#235).
+    # A value pinned at its floor is not falling, whatever the source/sink flux says.
     assert "falling" not in joined
     assert "capacity to spare" in joined
     assert "not moving" in joined
@@ -1151,16 +1130,13 @@ def test_explainer_tells_at_floor_recovery_story() -> None:
 def test_breakdown_separates_observed_movement_from_source_sink_flux() -> None:
     """`net_per_day` is a flux; the level's own movement is its own field (#235)."""
     snap = _snap(
-        # Level flat at the floor across the last two samples.
         co2_series=[(0.0, 325.0), (1.0, 325.0), (2.0, 325.0)],
         co2_pollution_series=[(0.0, 0.0), (1.0, 12000.0), (2.0, 12687.0)],
         co2_animals_series=[(0.0, 0.0), (1.0, 1400.0), (2.0, 1450.0)],
         co2_plants_series=[(0.0, 0.0), (1.0, -28000.0), (2.0, -28989.0)],
     )
     breakdown = compute_climate_payload(snap)["breakdown"]
-    # Sinks still outrun sources by a wide margin...
     assert breakdown["net_per_day"] < 0
-    # ...while the observed level has not moved at all.
     assert breakdown["observed_per_day"] == 0.0
 
 
@@ -1177,9 +1153,7 @@ def test_observed_per_day_tracks_a_level_that_is_actually_moving() -> None:
     assert "climbing about 7.0 ppm per day" in joined
 
 
-# ---------------------------------------------------------------------------
 # Pure helpers
-# ---------------------------------------------------------------------------
 
 
 def test_percent_change_handles_zero_baseline() -> None:
@@ -1188,7 +1162,6 @@ def test_percent_change_handles_zero_baseline() -> None:
 
 
 def test_earth_year_for_ppm_returns_closest() -> None:
-    # 339 ppm matches 1980 exactly.
     match = _earth_year_for_ppm(339.0)
     assert match is not None and match["year"] == 1980
 
@@ -1259,9 +1232,7 @@ def test_parse_dataset_point_drops_invalid() -> None:
     assert _parse_dataset_point({"_id": 1, "IsPaused": True}) is None
 
 
-# ---------------------------------------------------------------------------
 # MCP tool wiring
-# ---------------------------------------------------------------------------
 
 
 @pytest.mark.asyncio
@@ -1301,7 +1272,6 @@ async def test_call_get_climate_returns_iframe_fragment() -> None:
     assert isinstance(blocks[0], mt.TextContent)
     assert isinstance(blocks[1], mt.TextContent)
 
-    # Markdown mentions the headline.
     md = blocks[0].text
     assert "climate" in md.lower()
     assert "ppm" in md.lower()
@@ -1320,7 +1290,6 @@ async def test_call_get_climate_returns_iframe_fragment() -> None:
     assert payload["status"] in {"stable", "warming", "critical", "unknown"}
     assert "explainer" in payload
 
-    # Just-data per eco-app#87: get_climate no longer emits a widget.
     assert result.root.meta is None
 
 
@@ -1337,13 +1306,10 @@ async def test_call_get_climate_handles_info_failure() -> None:
     result = await handler(req)
     assert result.root.isError is True
     assert "unreachable" in result.root.content[0].text.lower()
-    # Just-data per eco-app#87: get_climate no longer emits a widget.
     assert result.root.meta is None
 
 
-# ---------------------------------------------------------------------------
 # Map pollution-overlay extension
-# ---------------------------------------------------------------------------
 
 
 _TINY_GIF = bytes.fromhex(
@@ -1400,9 +1366,7 @@ async def test_map_bundle_omits_pollution_overlay_when_404() -> None:
     assert payload["pollutionDataUri"] is None
 
 
-# ---------------------------------------------------------------------------
-# Pollution attribution (eco-app#226)
-# ---------------------------------------------------------------------------
+# Pollution attribution
 
 
 def test_unattributed_pollution_rows_are_not_named_a_station() -> None:
@@ -1423,7 +1387,6 @@ def test_unattributed_pollution_rows_are_not_named_a_station() -> None:
     attribution = compute_climate_payload(snap)["attribution"]
     assert attribution["top_citizens"] == []
     assert attribution["top_stations"] == []
-    # has_data no longer claims attribution exists when nothing resolved.
     assert attribution["has_data"] is False
     assert attribution["unattributed_rows"] == {"citizen": 816, "station": 816}
 

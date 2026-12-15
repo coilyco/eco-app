@@ -3,8 +3,8 @@
 // The endpoint returns map.build_map_payload() from eco_mcp_app/map.py: the
 // base world preview and optional pollution raster inlined as data URIs, and a
 // biomeLayers list of per-biome raster overlays keyed to the ecoregion donut's
-// biome names, so hovering a biome highlights where it sits on the map (#82).
-// Deed plots feed the town layer (COI-4534).
+// biome names, so hovering a biome highlights where it sits on the map.
+// Deed plots feed the town layer.
 
 import type { Deed } from "./townLayer"
 import { request } from "./reach"

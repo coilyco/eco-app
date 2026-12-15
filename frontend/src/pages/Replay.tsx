@@ -10,9 +10,7 @@ import { useFreshData } from "../lib/useFreshData"
 
 const VISIBLE_ROWS = 100
 
-// Render a recorded event's UTC wall-clock from its unix-seconds stamp. Kept
-// local (not format.ts) because it's the only unix-seconds surface — every
-// other page formats an ISO string via formatFetchedAt.
+// Kept local (not format.ts) because it is the only unix-seconds surface. Every other page formats an ISO string via formatFetchedAt.
 function formatEventTime(unixSeconds: number): string {
   const d = new Date(unixSeconds * 1000)
   if (Number.isNaN(d.getTime())) return "—"
@@ -26,7 +24,6 @@ function matchesEvent(e: ReplayEvent, needle: string): boolean {
 }
 
 export default function Replay() {
-  // Refresh contract lives in freshness.ts, not here (eco-app#201).
   const replayPlane = useFreshData("replay", (signal) => fetchReplayData(200, signal))
   const events = replayPlane.data?.events ?? null
   const total = replayPlane.data?.total ?? 0

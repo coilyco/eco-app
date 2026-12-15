@@ -54,10 +54,7 @@ from .store_match import norm_store as _norm_store
 from .store_match import store_closeness as _store_closeness
 from .trades import SECONDS_PER_DAY, _label, fetch_parsed_trades
 
-# ---------------------------------------------------------------------------
-# Tuning knobs — named constants with sane seeds. Each is env-overridable so
-# the boards can be re-tuned against real early-cycle data without a redeploy.
-# ---------------------------------------------------------------------------
+# Tuning knobs: env-overridable so the boards can be re-tuned without a redeploy.
 
 # An arbitrage spread must clear BOTH gates. The percent gate keeps cheap items
 # (a Board at 0.60) from firing on a rounding wobble; the absolute gate keeps
@@ -85,19 +82,16 @@ OVERPRICED_PCT = float(os.environ.get("ECO_LOGI_OVERPRICED_PCT", "30.0"))
 # "current" asking price. Falls back to the full history when the window is bare.
 HISTORY_RECENT_DAYS = float(os.environ.get("ECO_LOGI_RECENT_DAYS", "7.0"))
 
-# Payload bounds — the SPA table is browsable, not exhaustive.
 TOP_PER_ITEM = int(os.environ.get("ECO_LOGI_TOP_PER_ITEM", "6"))
 TOP_ROWS = int(os.environ.get("ECO_LOGI_TOP_ROWS", "40"))
 
-# Supply gaps are the valued board (Kai, eco-app#95: "great — I want 20+"), so
-# they get their own, deliberately generous cap instead of sharing the price
-# boards' TOP_ROWS. The SPA renders the whole list, so this is what caps how many
-# gaps a busy server can surface.
+# Supply gaps are the valued board, so they get their own deliberately generous cap instead of
+# sharing the price boards TOP_ROWS.
 SUPPLY_GAP_ROWS = int(os.environ.get("ECO_LOGI_GAP_ROWS", "40"))
 
 # A named-store query (`store`) lists that store's whole shelf, so it needs its
 # own caps: the stores returned, and shelf lines per store. The line count that
-# was cut is reported, never silent (COI-758).
+# was cut is reported, never silent.
 STORE_ROWS = int(os.environ.get("ECO_LOGI_STORE_ROWS", "10"))
 STORE_SHELF_LINES = int(os.environ.get("ECO_LOGI_STORE_SHELF_LINES", "60"))
 
@@ -174,11 +168,6 @@ def resolved_item_id(payload: dict[str, Any], query: str | None) -> str | None:
     return exact[0] if len(exact) == 1 else None
 
 
-# ---------------------------------------------------------------------------
-# Normalized offer — the one unit both the live shelf and trade history produce.
-# ---------------------------------------------------------------------------
-
-
 @dataclass
 class ShelfOffer:
     """One store's offer for one item on one side. JSON-serializable."""
@@ -215,11 +204,6 @@ class ShelfOffer:
         }
 
 
-# ---------------------------------------------------------------------------
-# Report model — the four boards + provenance. JSON-serializable for the SPA.
-# ---------------------------------------------------------------------------
-
-
 @dataclass
 class LogisticsReport:
     fetched_at_iso: str
@@ -234,15 +218,15 @@ class LogisticsReport:
     market_summaries: list[dict[str, Any]] = field(default_factory=list)
     # The shelf of each store a `store` query matched. `store_query` echoes the
     # query and `stores_matched` is None without one, so 0 reads as a miss and
-    # never as an empty store (COI-758).
+    # never as an empty store.
     stores: list[dict[str, Any]] = field(default_factory=list)
     store_query: str | None = None
     stores_matched: int | None = None
     # The one-line answer `{{reply}}` templates when `store` and `item` were both
-    # asked and exactly one store matched; null otherwise (COI-2612).
+    # asked and exactly one store matched, null otherwise.
     reply: str | None = None
     # A store name nothing contained, answered as a near one or offered as the
-    # likely match: what was asked, and the stores it is near to (COI-3279).
+    # likely match: what was asked, and the stores it is near to.
     store_resolved_from: str | None = None
     store_suggestions: list[dict[str, Any]] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
@@ -270,11 +254,6 @@ class LogisticsReport:
         }
 
 
-# ---------------------------------------------------------------------------
-# The engine — pure over a list of ShelfOffer.
-# ---------------------------------------------------------------------------
-
-
 def _passes_filters(
     offer: ShelfOffer,
     want_item: str | None,
@@ -290,7 +269,7 @@ def _passes_filters(
         return False
     if want_item is not None:
         # A typed search matches part of a name. An item id names one item, so
-        # Corn must not take Charred Corn with it (COI-4537).
+        # Corn must not take Charred Corn with it.
         if exact_item:
             if _norm_item(offer.item) != want_item:
                 return False
@@ -335,14 +314,13 @@ def build_logistics(
     medians = medians or {}
 
     # Keep the last-writer-wins offer per (store, item, currency, side): a live
-    # offer overwrites a history one for the same shelf line (see `_merge`), so
-    # by here the list is already deduped; we just bucket by market.
+    # offer overwrites a history one for the same shelf line (see `_merge`).
     everything = list(offers)
     # The price boards take paid lines only: a 0 or negative price would read there as the
-    # best deal. A named store's own shelf takes every line (COI-3319).
+    # best deal. A named store own shelf takes every line.
     priced = [o for o in everything if o.price > 0]
     # Kept so an empty filtered result can tell a lookup miss from a dead
-    # market — see the warning below (#247).
+    # market, see the warning below.
     total_before_filter = len(priced)
     # A name no store contains is tried again as a near one, before the filter runs,
     # so the resolved store's lines are the ones kept.
@@ -368,7 +346,6 @@ def build_logistics(
         if _passes_filters(o, want_item, want_currency, want_store, near_keys, exact_item)
     ]
 
-    # (item, currency) -> {"sell": [...], "buy": [...]}
     markets: dict[tuple[str, str], dict[str, list[ShelfOffer]]] = defaultdict(
         lambda: {"sell": [], "buy": []}
     )
@@ -389,7 +366,7 @@ def build_logistics(
 
     for (item_name, cur), sides in markets.items():
         all_sells = sorted(sides["sell"], key=lambda o: o.price)  # cheapest first
-        # A shelf line with nothing on it is not a place to buy (COI-2045: a 0-stock
+        # A shelf line with nothing on it is not a place to buy (a 0-stock
         # Barter line outranked a 185-stock Spectres line). Every board below reads
         # `sells`, the buyable lines. `sold_out` only feeds the explicit sold-out row.
         sells = [o for o in all_sells if o.quantity > 0]
@@ -413,7 +390,6 @@ def build_logistics(
             }
         )
 
-        # --- Cheapest source: where to BUY (stores selling), cheapest first ---
         if sells:
             cheapest.append(
                 {
@@ -448,7 +424,6 @@ def build_logistics(
                 }
             )
 
-        # --- Best resale: where to SELL (stores buying), highest paid first ---
         if buys:
             resale.append(
                 {
@@ -461,8 +436,8 @@ def build_logistics(
                 }
             )
 
-        # --- Arbitrage: buy cheapest (a store's sell) then sell dearest (a
-        # different store's buy). Needs depth AND two distinct stores. ---
+        # Arbitrage: buy at the cheapest sell, sell at a different store dearest buy. Needs depth
+        # AND two distinct stores.
         distinct = len({o.store_key for o in sides["sell"] + sides["buy"]})
         if sells and buys and distinct >= min_depth:
             buy_from = sells[0]  # player buys here (store's cheapest sell offer)
@@ -487,8 +462,8 @@ def build_logistics(
                         }
                     )
 
-        # --- Supply gap: demand (buy orders) with thin/absent supply, or a
-        # cheapest sell sitting well above the in-game median. ---
+        # Supply gap: demand with thin/absent supply, or a cheapest sell well above the in-game
+        # median.
         seller_count = len({o.store_key for o in sells})
         buyer_count = len({o.store_key for o in buys})
         gap = _supply_gap_row(
@@ -506,9 +481,8 @@ def build_logistics(
         if gap is not None:
             supply_gaps.append(gap)
 
-    # Rank each board. Cheapest/resale by best price achievable; arbitrage by
-    # opportunity size (spread * movable volume, both of what the issue asks to
-    # rank on); supply gaps by unmet demand quantity.
+    # Rank each board: cheapest/resale by best price, arbitrage by opportunity size (spread *
+    # movable volume), supply gaps by unmet demand quantity.
     # Buyable rows by price, then sold-out rows, so `cheapest[0]` is a store with
     # stock whenever any market has one.
     cheapest.sort(key=lambda r: (r["cheapest"] is None, r["cheapest"] or 0.0))
@@ -570,7 +544,6 @@ def build_logistics(
                 "they are left out. Drop store to see them."
             )
 
-    # Honest depth note — the whole point of the "single-store" acceptance case.
     if want_store is not None and not matched_keys:
         # A store name nobody has is a lookup miss. It is never the same fact as a
         # store with nothing on its shelves, so say which, and name real stores.
@@ -597,7 +570,7 @@ def build_logistics(
         # facts, and only one of them is knowable from an empty result. Saying
         # the first when the second was true is what let a Discord agent tell a
         # member, fluently and wrongly, that zero wooden hull planks existed on
-        # a server with 913 of them on one shelf (#247).
+        # a server with 913 of them on one shelf.
         if want_item is not None and total_before_filter > 0:
             report.warnings.append(
                 f"no offers matched item={item!r} — the item name was not recognized. "
@@ -681,7 +654,7 @@ def _fill_store_board(
             "shelf": shelf,
         }
         # Lines the exporter sent that this board cannot show, counted so the total
-        # a caller reads is the store's. Only a line with no item name is hidden (COI-3279).
+        # a caller reads is the store total. Only a line with no item name is hidden.
         nameless = unlisted.get(key, {}).get("nameless", 0)
         row["unlistedLines"] = nameless
         row["listings"] = sum(1 for o in priced if o.store_key == key) + nameless
@@ -877,10 +850,8 @@ def _supply_gap_row(
         "cheapestSell": round(cheapest_sell, 4) if cheapest_sell is not None else None,
         "median": round(median, 4) if median is not None else None,
         "overMedianPct": round(over_pct, 1) if over_pct is not None else None,
-        # Who needs it — the buy-side owners folded per citizen with the amount
-        # each still wants, biggest demand first. This is the "who should I sell
-        # to" half of a supply gap: a gap is only actionable if you know who is
-        # asking (eco-app#77).
+        # Who needs it: buy-side owners folded per citizen with the amount each still wants,
+        # biggest first, so a gap is actionable.
         "buyers": _gap_buyers(buys),
     }
 
@@ -917,11 +888,6 @@ def _gap_buyers(buys: list[ShelfOffer], *, top: int = 8) -> list[dict[str, Any]]
         }
         for r in ranked[:top]
     ]
-
-
-# ---------------------------------------------------------------------------
-# History-derived shelf — recent-median reconstruction from the trades ledger.
-# ---------------------------------------------------------------------------
 
 
 def _history_offers(fetch: Any) -> tuple[list[ShelfOffer], dict[tuple[str, str], float]]:
@@ -1010,11 +976,6 @@ def _history_offers(fetch: Any) -> tuple[list[ShelfOffer], dict[tuple[str, str],
 
     medians = {k: statistics.median(v) for k, v in market_prices.items() if v}
     return offers, medians
-
-
-# ---------------------------------------------------------------------------
-# Live shelf — the reset-gated store-offer exporter (best-effort).
-# ---------------------------------------------------------------------------
 
 
 def _count_unlisted(unlisted: dict[str, dict[str, int]] | None, key: str, why: str) -> None:
@@ -1205,10 +1166,6 @@ async def fetch_store_names(
     return sorted({(_store_name(o), o.owner) for o in offers})
 
 
-# ---------------------------------------------------------------------------
-# Card / text shaping — the SPA owns product UX; these stay compact summaries.
-# ---------------------------------------------------------------------------
-
 _GAP_LABEL = {
     "no_supply": "no supply",
     "thin_supply": "thin supply",
@@ -1276,7 +1233,7 @@ def logistics_markdown(report: LogisticsReport) -> str:
     src = "live shelf + history" if report.live else "history-derived"
     if report.store_query is not None and report.total_offers == 0:
         # A store miss gets its own words: "no shelf offers yet" would read as an
-        # empty store (COI-758).
+        # empty store.
         head = f"**Store shelf** — no offers for store {report.store_query!r}."
         return "\n".join([head, "", *(f"- ⚠ {w}" for w in report.warnings)]).rstrip()
     if report.total_offers == 0:

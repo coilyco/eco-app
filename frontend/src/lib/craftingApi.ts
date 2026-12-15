@@ -1,28 +1,10 @@
 import { request } from "./reach"
 // Typed client for the crafting atlas (/preview/get_crafting_atlas.json).
-// byCitizen carries display names joined from the jobs mod's /api/v1/citizens
-// surface, falling back to "Citizen #<id>" when a name is missing (eco-app#5).
-//
-// Produced items are split into two boards (eco-app#70): byCrafted counts
-// crafting *iterations* from per-event ItemCraftedAction rows, byGathered
-// counts harvest/chop/dig *events* (their raw Count is biomass magnitude, not
-// a unit count, so summing it buried player crafting under plant biomass).
-//
-// The server rolls craft events older than its detail window into per-citizen
-// hourly aggregates whose item/station labels are unreliable, so those rows
-// are excluded from the item and station boards and surfaced via
-// rollupEvents / rollupIterations instead. The citizen boards keep them - the
-// citizen is the rollup's grouping key, so they span all history (eco-app#131).
-//
-// Two citizen boards, because they carry two different units (eco-app#222):
-// byCitizen counts events, matching get_world.byCitizen, while
-// byCitizenIterations weighs crafts by Count. The iteration board legitimately
-// exceeds totalEvents, so it has to be labelled wherever it is shown.
-//
-// byMiner is the one mining board (COI-2049): DigOrMine rows per player, one
-// per dig or mine event. Neither citizen board above is a mining count. It is
-// null when the DigOrMine exporter was not fetched, and optional here because
-// the page does not render it yet.
+// byCitizen carries display names joined from the jobs mod's /api/v1/citizens, falling back to "Citizen #<id>".
+// Produced items are split into two boards: byCrafted counts crafting iterations from per-event ItemCraftedAction rows, byGathered counts harvest/chop/dig events (their raw Count is biomass magnitude, so summing it buried player crafting under plant biomass).
+// The server rolls craft events older than its detail window into per-citizen hourly aggregates whose item/station labels are unreliable, so those rows are excluded from the item and station boards and surfaced via rollupEvents / rollupIterations. The citizen boards keep them: the citizen is the rollup's grouping key.
+// Two citizen boards carry two units: byCitizen counts events, matching get_world.byCitizen, while byCitizenIterations weighs crafts by Count and can exceed totalEvents, so label it wherever shown.
+// byMiner is the one mining board: DigOrMine rows per player. It is null when the DigOrMine exporter was not fetched, and optional here because the page does not render it yet.
 
 export interface CraftingAtlas {
   fetchedAtISO: string
@@ -43,8 +25,7 @@ export interface CraftingAtlas {
 }
 
 export async function fetchCraftingAtlas(signal?: AbortSignal): Promise<CraftingAtlas> {
-  // limit=0: the SPA renders the full set; the bounded default exists for
-  // MCP callers, who have a response cap the browser does not (eco-app#256).
+  // limit=0: the SPA renders the full set. The bounded default exists for MCP callers, who have a response cap.
   const resp = await request("/preview/get_crafting_atlas.json?limit=0", { signal })
   if (!resp.ok) {
     throw new Error(`crafting atlas fetch failed: HTTP ${resp.status}`)

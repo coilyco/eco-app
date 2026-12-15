@@ -41,9 +41,7 @@ ECO_SERVER_APP_ID = "739590"
 # (`Eco_Data/Server/Mods/AutoGen`), so this path is not interchangeable.
 AUTOGEN_RELATIVE = Path("Mods/__core__/AutoGen")
 REPO_ROOT = Path(__file__).resolve().parent.parent
-# Gzipped: the index is ~1.6 MB of generated data nobody reads by hand, and it is
-# regenerable from this script. Compressing keeps it out of grep results and out
-# of diffs, where 73k lines of machine output drowns real review.
+# Gzipped: ~1.6 MB of generated data, kept out of grep results and diffs.
 OUTPUT = REPO_ROOT / "data" / "eco_autogen_data.json.gz"
 
 _BUILD_ID_RE = re.compile(r'"buildid"\s*"(?P<value>\d+)"')
@@ -111,11 +109,8 @@ def main() -> int:
     payload = index.to_dict()
 
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    # sort_keys so an unrelated Eco patch produces a stable ordering rather than a
-    # reshuffled 1,500-recipe file, and mtime=0 so the gzip header contributes no
-    # nondeterminism. The payload's own `fetchedAtISO` still changes per run, so
-    # two refreshes of the same Eco build differ; compare the `source` build id
-    # and the counts to tell a real content change from a re-run.
+    # sort_keys and mtime=0 keep the output deterministic. `fetchedAtISO` still changes
+    # per run, so compare the `source` build id and counts to spot a real change.
     text = json.dumps(payload, indent=1, sort_keys=True, ensure_ascii=False) + "\n"
     args.output.write_bytes(gzip.compress(text.encode("utf-8"), mtime=0))
 

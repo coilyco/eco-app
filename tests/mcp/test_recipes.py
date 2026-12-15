@@ -125,12 +125,10 @@ def test_build_recipe_index_maps_the_dto() -> None:
     assert r.display_name == "Ashlar Shale"
     assert r.product.item == "AshlarShaleItem"
     assert r.product.quantity == 2.0
-    # BaseValue, not the modifier-shrunk value.
     shale = next(i for i in r.ingredients if i.item == "ShaleItem")
     assert shale.quantity == 20.0 and shale.is_tag is False
     wood = next(i for i in r.ingredients if i.item == "Wood")
     assert wood.is_tag is True
-    # The second product is a byproduct.
     assert [b.item for b in r.byproducts] == ["CrushedShaleItem"]
     assert r.station == "MasonryTableItem"
     assert r.skill_name == "MasonrySkill" and r.skill_level == 1
@@ -142,7 +140,6 @@ def test_family_siblings_become_variants() -> None:
     index = build_recipe_index(_RAW)
     r = _recipe(index, "AshlarShaleRecipe")
     assert r.variants == ["AshlarShaleKilnRecipe"]
-    # Both recipes produce AshlarShaleItem, so by_product lists both.
     assert set(index.by_product["AshlarShaleItem"]) == {
         "AshlarShaleRecipe",
         "AshlarShaleKilnRecipe",
@@ -215,9 +212,8 @@ def test_filter_index_narrows_by_facet() -> None:
         "AshlarShaleRecipe",
         "AshlarShaleKilnRecipe",
     }
-    # A filtered payload restricts its lookup maps to the surviving recipes.
-    # Shipping the whole graph beside a one-recipe answer was 99% of the
-    # response and blew the MCP cap on every filtered call (#254).
+    # A filtered payload restricts its lookup maps to the surviving recipes; the whole graph
+    # beside a one-recipe answer blew the MCP cap.
     assert "PlankItem" not in by_skill["byProduct"]
     assert by_skill["byProduct"] == {"AshlarShaleItem": ["AshlarShaleRecipe"]}
     assert by_skill["indexScope"] == "filtered"
@@ -286,10 +282,8 @@ def test_load_recipe_index_serves_the_autogen_graph() -> None:
     assert index.counts()["tags"] == 111
     assert index.source.startswith("Eco dedicated server AutoGen")
     assert not index.warnings
-    # Every recipe has a product and a station; the graph is well-formed.
     assert all(r.product.item for r in index.recipes)
     assert all(r.station for r in index.recipes)
-    # The fields the Gnome seed could not supply are populated for every recipe.
     assert all(r.craft_minutes > 0 for r in index.recipes)
     assert all(r.labor_cost > 0 for r in index.recipes)
     # Tag ingredients are only useful if the tag is resolvable to its members.
@@ -341,7 +335,6 @@ def test_preview_recipes_route_serves_and_filters() -> None:
     assert payload["counts"]["recipes"] == 1487
     assert payload["source"].startswith("Eco dedicated server AutoGen")
 
-    # A skill filter narrows the recipes but keeps the lookup maps.
     some_skill = payload["recipes"][0]["skill"]
     if some_skill:
         r2 = client.get("/preview/recipes.json", params={"skill": some_skill["name"]})

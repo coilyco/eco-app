@@ -77,7 +77,6 @@ def _mock_image(url: str) -> None:
 async def test_build_card_iron_via_sparql() -> None:
     respx.get(WIKIDATA_SPARQL_URL).mock(return_value=httpx.Response(200, json=_IRON_SPARQL))
     _mock_image("https://upload.wikimedia.org/iron.jpg")
-    # Wikipedia extract supplements the Wikidata description.
     respx.get("https://en.wikipedia.org/api/rest_v1/page/summary/Iron").mock(
         return_value=httpx.Response(
             200,
@@ -102,7 +101,6 @@ async def test_build_card_iron_via_sparql() -> None:
 @respx.mock
 @pytest.mark.asyncio
 async def test_build_card_oak_via_wikipedia_fallback() -> None:
-    # No category -> hit Wikipedia first.
     respx.get("https://en.wikipedia.org/api/rest_v1/page/summary/Oak").mock(
         return_value=httpx.Response(200, json=_WIKIPEDIA_OAK)
     )
@@ -151,9 +149,7 @@ async def test_sparql_result_is_cached_on_repeat() -> None:
 
     await build_ecopedia_card("Iron", category="material")
     await build_ecopedia_card("Iron", category="material")
-    # Second call reads both SPARQL + image from the SQLite cache.
     assert route.call_count == 1
-    # Cache file was created.
     assert cache_path().exists()
 
 
@@ -184,7 +180,6 @@ async def test_explain_item_tool_wraps_card() -> None:
     payload = json.loads(blocks[1].text)
     assert "iron" in md.lower()
     assert payload["title"].lower() == "iron"
-    # Just-data per eco-app#87: explain_item no longer emits a widget.
     assert result.root.meta is None
 
 
@@ -200,9 +195,7 @@ async def test_explain_item_requires_name() -> None:
     assert result.root.isError is True
 
 
-# ---------------------------------------------------------------------------
-# The category parameter is applied and echoed (eco-app#233)
-# ---------------------------------------------------------------------------
+# The category parameter is applied and echoed
 
 
 @respx.mock
@@ -248,7 +241,6 @@ async def test_empty_facts_explain_themselves() -> None:
     card = await build_ecopedia_card("Wheat", "plant", include_image=False)
     assert card.facts == []
     assert card.facts_note is not None
-    # Names the category, the item, and what was looked for.
     assert "plant" in card.facts_note
     assert "Wheat" in card.facts_note
     assert "Taxon rank" in card.facts_note
@@ -288,7 +280,7 @@ async def test_a_returned_image_carries_a_credit() -> None:
     assert card.image_credit == "https://upload.wikimedia.org/wheat.jpg"
 
 
-# --- Q-id resolution + canonical Eco ids (#262) -----------------------------
+# --- Q-id resolution + canonical Eco ids -----------------------------
 
 _BISON_SPARQL = {
     "head": {"vars": ["item", "itemLabel", "itemDescription", "Taxon_rank"]},
@@ -353,7 +345,6 @@ def test_eco_item_ids_produce_common_name_candidates() -> None:
 
     assert eco_name_candidates("SteelAxeItem")[:2] == ["SteelAxeItem", "Steel Axe"]
     assert eco_name_candidates("IronOreItem")[:2] == ["IronOreItem", "Iron Ore"]
-    # A real-world name is passed through untouched — no wasted lookups.
     assert eco_name_candidates("Iron Ore") == ["Iron Ore"]
 
 

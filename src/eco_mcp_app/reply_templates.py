@@ -1,8 +1,8 @@
 """One-line reply templates carried on each tool's MCP ``_meta``.
 
 A router that has already picked a tool can answer from the call result
-without an LLM when a template renders. The contract, shared with the Go
-renderer in Sirens Echo, is docs/dual-route-inventory.md#reply-templates. This module is the
+without an LLM when a template renders. The contract is shared with the Go
+renderer in Sirens Echo. This module is the
 reference implementation and the single source of the shipped templates.
 """
 
@@ -39,12 +39,12 @@ REPLY_TEMPLATES: dict[str, list[dict[str, Any]]] = {
                 "{{cheapest.0.offers.0.owner}}."
             ),
         },
-        # Only a row whose sellers are all empty carries soldOutNote, and the
-        # builder sorts such rows after every buyable one (COI-2045).
+        # Only a row whose sellers are all empty carries soldOutNote, and the builder sorts such
+        # rows after every buyable one.
         {"when_args": ["item"], "text": "{{cheapest.0.soldOutNote}}"},
     ],
-    # Who owns a named store: the payload carries one line, or null when the name did
-    # not resolve to exactly one store (COI-3407).
+    # Who owns a named store: the payload carries one line, or null when the name did not resolve to
+    # exactly one store.
     "get_stores": [{"when_args": ["store"], "text": "{{reply}}"}],
     # What a named store sold and bought: the payload carries the line, or null when
     # the model should answer. Most arguments first, so a said item or window is kept.

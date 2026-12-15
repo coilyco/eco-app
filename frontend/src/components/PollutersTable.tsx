@@ -19,7 +19,7 @@ const COLUMNS: { key: PolluterSortKey; label: string; num?: boolean }[] = [
 ]
 
 // Every air-polluting device in the world with its owner and how much it makes,
-// from the telemetry mod (COI-3149). The totals row follows the owner filter, so
+// from the telemetry mod. The totals row follows the owner filter, so
 // filtering to one owner answers "how much does this person pollute".
 export default function PollutersTable({ block }: { block: PollutersBlock }) {
   const [owner, setOwner] = useState(ALL_OWNERS)

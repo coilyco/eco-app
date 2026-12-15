@@ -19,17 +19,12 @@ const TOP_MOVERS = 6
 const TOP_TRADED = 12
 const DIR_ROWS = 10
 const LOGI_ROWS = 8
-// Supply gaps are the valued board (eco-app#95): render the whole delivered list
-// (the backend caps it at SUPPLY_GAP_ROWS) rather than clipping to LOGI_ROWS, so
-// 20+ gaps surface when the server has them.
+// Supply gaps are the valued board: render the whole delivered list (the backend caps it at SUPPLY_GAP_ROWS), not clipped to LOGI_ROWS.
 const GAP_ROWS = 40
 const LEDGER_ROWS = 60
 
-// Prices carry fractional cents; formatCount rounds to whole units, so trade
-// surfaces get their own 2-dp formatter.
-// Trend is encoded glyph + label + colour (never colour alone, per the dataviz
-// non-negotiables): rising leans on the leaf green, falling on meteor amber,
-// flat/insufficient stay muted ink.
+// Prices carry fractional cents and formatCount rounds to whole units, so trade surfaces get their own 2-dp formatter.
+// Trend is glyph + label + colour, never colour alone: rising leans leaf green, falling meteor amber, flat/insufficient stay muted ink.
 const TREND: Record<MarketTrend, { glyph: string; label: string; color: string }> = {
   rising: { glyph: "▲", label: "rising", color: "var(--leaf)" },
   falling: { glyph: "▼", label: "falling", color: "var(--meteor)" },
@@ -50,20 +45,14 @@ function TrendTag({ trend, delta }: { trend: MarketTrend; delta: number | null }
   )
 }
 
-// Supply-gap severity, encoded glyph + label + colour (never colour alone, per
-// the dataviz non-negotiables): an unmet buy order is the loudest (meteor
-// amber), a lone monopolist is thin supply (bark), a merely over-priced shelf
-// stays muted ink.
+// Severity is glyph + label + colour, never colour alone: an unmet buy order is loudest (meteor amber), a lone monopolist is thin supply (bark), an over-priced shelf stays muted ink.
 const GAP: Record<GapReason, { glyph: string; label: string; color: string }> = {
   no_supply: { glyph: "✖", label: "out of stock", color: "var(--meteor)" },
   thin_supply: { glyph: "◐", label: "low stock", color: "var(--meteor-deep)" },
   overpriced: { glyph: "▲", label: "overpriced", color: "var(--ink-faint)" },
 }
 
-// One supply gap: the item, a reason tag, and — the point of eco-app#77 — WHO
-// needs it. A gap is only actionable if you know who is asking, so the buy-side
-// citizens and how much each still wants get their own line rather than being
-// crushed into the narrow count column.
+// One supply gap: the item, a reason tag, and WHO needs it on its own line, since a gap is only actionable if you know who is asking.
 function SupplyGapRow({ gap }: { gap: SupplyGap }) {
   const g = GAP[gap.reason]
   const summary =
@@ -105,9 +94,7 @@ function SupplyGapRow({ gap }: { gap: SupplyGap }) {
   )
 }
 
-// Compact inline SVG line of an item's median unit price per in-game day. No
-// chart lib — a single sparkline keeps the bundle lean and CSP trivial, matching
-// the sibling /trades chart.
+// Inline SVG sparkline, no chart lib, keeping the bundle lean and CSP trivial.
 function PriceChart({ points }: { points: Array<[number, number]> }) {
   const width = 620
   const height = 160
@@ -155,8 +142,6 @@ function PriceChart({ points }: { points: Array<[number, number]> }) {
   )
 }
 
-// A ranked market list used for movers and most-traded. Concrete item ids link
-// to their pivots; the surrounding row remains a non-interactive summary.
 function MarketList({
   rows,
   onPick,
@@ -206,17 +191,8 @@ function matchesTrade(t: TradeRow, needle: string): boolean {
 }
 
 export default function Trade() {
-  // Refresh contract lives in freshness.ts, not here (eco-app#201). This is a
-  // `live` composite: two of its five planes advance continuously and a trader
-  // leaves the page open while deciding, so the board keeps up rather than
-  // going quietly stale under them.
-  //
-  // Every plane stays best-effort and independent: siblings land on their own
-  // schedule, so one 404 must never take the page down. Each resolves to null
-  // and its panel degrades in place. The trades ledger
-  // (folded in from the former /trades page, eco-app#90) is one more such
-  // plane: the market plane carries the price-intelligence view, the ledger
-  // the row-level trades.
+  // Refresh contract lives in freshness.ts. This is a `live` composite: two of its five planes advance continuously and a trader leaves the page open, so the board keeps up.
+  // Every plane stays best-effort and independent: one 404 must never take the page down, so each resolves to null and its panel degrades in place.
   const tradePlane = useFreshData("trade", async (signal) => {
     const [market, stores, logistics, ledger] = await panels([
       fetchMarket(signal),
@@ -264,7 +240,6 @@ export default function Trade() {
     [ledger, needle],
   )
 
-  // The drilled item: the ?q= match if there is one, else the busiest market.
   const drill = useMemo(() => {
     if (markets.length === 0) return null
     if (needle) {

@@ -4,7 +4,7 @@ import { resolveId } from "./itemSearch"
 import { useFreshData } from "./useFreshData"
 
 /**
- * A URL's item name, typed any way (COI-4532). `redirect` is the same URL with
+ * A URL's item name, typed any way. `redirect` is the same URL with
  * the game's id in it, and `name` is what to call the item on screen.
  */
 export function useItemParam(key = "item"): { name: string | null; redirect: string | null } {

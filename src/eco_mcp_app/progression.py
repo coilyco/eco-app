@@ -62,8 +62,8 @@ from .crafting import (
     prettify_eco_name,
 )
 
-# The seven progression action exporters the survey (#7) flags as overlapping
-# the jobs view. Each is fetched from `/api/v1/exporter/actions?actionName=<n>`.
+# The seven progression action exporters that overlap the jobs view, each fetched from
+# `/api/v1/exporter/actions?actionName=<n>`.
 PROGRESSION_ACTION_TYPES = (
     "GainProfession",
     "GainSpecialty",
@@ -86,11 +86,8 @@ ACTION_KIND: dict[str, str] = {
     "EnrollAction": "enroll",
 }
 
-# Candidate column names for the "which skill/profession/class" field, tried in
-# order. Eco's GameActions name these fields after the concept, and the exporter
-# serializes the field name as the CSV header. We accept several spellings so a
-# version / mod drift degrades to a blank skill rather than a wrong row. See the
-# column-shape caveat in the module docstring.
+# Candidate column names for the skill/profession/class field, tried in order. Several spellings are
+# accepted so version/mod drift degrades to a blank skill rather than a wrong row.
 SKILL_COLUMNS = (
     "Specialty",
     "SpecialtyType",
@@ -105,32 +102,21 @@ SKILL_COLUMNS = (
     "Item",
 )
 
-# Candidate columns for a numeric level (specialty / character level-ups).
 LEVEL_COLUMNS = ("Level", "SkillLevel", "NewLevel", "CharacterLevel", "Star")
 
 DEFAULT_CACHE_TTL_S = float(os.environ.get("ECO_PROGRESSION_CACHE_TTL", "60"))
 
-# Per-action safety valve, same rationale as crafting / trades: 500k rows is
-# ~50 MB of CSV, well past the late-cycle estimate and still sub-second to fold.
 MAX_ROWS_PER_ACTION = int(os.environ.get("ECO_PROGRESSION_MAX_ROWS", "500000"))
 
-# How many per-citizen trajectory cards ship to the client (busiest first).
 MAX_CITIZENS = int(os.environ.get("ECO_PROGRESSION_MAX_CITIZENS", "80"))
 
-# Per-citizen timeline cap — the newest N events per citizen. The derived
-# summaries (professions, specialties, level count) see every event regardless.
 MAX_TIMELINE_PER_CITIZEN = int(os.environ.get("ECO_PROGRESSION_TIMELINE_ROWS", "60"))
 
-# In-game day length in real seconds, matching the species population CSV's
-# `seconds / 86400` convention (species.py, trades.py).
 SECONDS_PER_DAY = 86400.0
 
-# Best-effort discovery keywords for the three progression *daily series* the
-# survey lists (#7). We scan `/datasets/flatlist` for names containing one of
-# these and fold whatever `/datasets/get` returns. Kept progression-specific to
-# avoid false positives (e.g. "level" would catch the SeaLevel climate series),
-# so an unreachable / mismatched catalog simply yields no series rather than
-# garbage — the action-derived trends carry the surface regardless. See eco-app#64.
+# Best-effort discovery keywords for the progression daily series: scan `/datasets/flatlist` for
+# names containing one. Kept progression-specific ("level" would catch the SeaLevel climate series),
+# so a mismatched catalog yields no series rather than garbage.
 SERIES_DISCOVERY_KEYWORDS = (
     "specialt",
     "profession",
@@ -173,29 +159,23 @@ class ProgressionHistory:
     total_events: int = 0
     # exporter name -> rows folded (0 = fetched-but-empty).
     per_action_counts: dict[str, int] = field(default_factory=dict)
-    # Per-citizen trajectory dicts, busiest first, capped at MAX_CITIZENS. Each
-    # is already camelCase for the SPA (see `_citizen_dict`).
+    # Per-citizen trajectory dicts, busiest first, capped at MAX_CITIZENS.
     citizens: list[dict[str, Any]] = field(default_factory=list)
-    # Server-wide per-day trends: kind -> [(day, count)] sorted by day.
     trends: dict[str, list[tuple[float, float]]] = field(default_factory=dict)
-    # Leaderboards: (name, count), heaviest first.
     by_specialty: list[tuple[str, int]] = field(default_factory=list)
     by_profession: list[tuple[str, int]] = field(default_factory=list)
     class_completions: list[tuple[str, int]] = field(default_factory=list)
-    # (citizen_name, level_up_count), heaviest first.
     top_levelers: list[tuple[str, int]] = field(default_factory=list)
     # First server-wide observation for every gained specialty. This is folded
     # from the uncapped event set before citizen timelines are bounded, so item
     # price-history markers never disappear behind the presentation cap.
     first_specialty_gains: list[dict[str, Any]] = field(default_factory=list)
-    # Every specialty anyone has taken, from the uncapped event set (the citizen
-    # cards are capped at MAX_CITIZENS, so they cannot answer "was it ever taken").
-    # Feeds the tech-progression view, see tech_progression.py (COI-2090).
+    # Every specialty anyone has taken, from the uncapped event set (citizen cards are capped, so
+    # they cannot answer "was it ever taken"). Feeds tech_progression.py.
     specialties_taken: list[dict[str, Any]] = field(default_factory=list)
     # GainSpecialty rows whose skill column was blank or unrecognised, so the
     # count above cannot name them (the column-shape caveat in the module docstring).
     unnamed_specialty_gains: int = 0
-    # Best-effort discovered progression daily series: name -> [(day, value)].
     daily_series: dict[str, list[tuple[float, float]]] = field(default_factory=dict)
     warnings: list[str] = field(default_factory=list)
 
@@ -346,8 +326,6 @@ def _label(cid: str, name_map: dict[str, str]) -> str:
     return name if name is not None else f"Citizen #{cid}"
 
 
-# Kinds that count as a "level up" for the top-levelers leaderboard and the
-# per-citizen level-up tally.
 _LEVELUP_KINDS = {"specialty_levelup", "character_levelup"}
 
 
@@ -395,7 +373,6 @@ def _citizen_dict(name: str, events: list[_ParsedEvent]) -> dict[str, Any]:
         {"name": s, "pretty": prettify_eco_name(s), "level": lvl} for s, lvl in held_specialties
     ]
 
-    # Newest events ship in the timeline (aggregates already saw them all).
     tail = ordered[-MAX_TIMELINE_PER_CITIZEN:]
     timeline = [
         {
@@ -465,7 +442,6 @@ def build_history(
     """Resolve ids and roll `parsed` up into trajectories + trends + leaderboards."""
     history.total_events = len(parsed)
 
-    # Server-wide per-day trend buckets, keyed by event kind.
     trend_buckets: dict[str, dict[int, int]] = defaultdict(lambda: defaultdict(int))
     by_specialty: dict[str, int] = defaultdict(int)
     by_profession: dict[str, int] = defaultdict(int)
@@ -517,7 +493,6 @@ def build_history(
     history.unnamed_specialty_gains = unnamed_gains
     history.specialties_taken = _specialties_taken(first_specialty_gains, ever_taken, per_citizen)
 
-    # Per-citizen trajectory cards, busiest first, capped.
     citizen_cards = [
         _citizen_dict(_label(cid, name_map), events) for cid, events in per_citizen.items()
     ]
@@ -550,7 +525,6 @@ async def _discover_daily_series(
     names and fold whatever `/datasets/get` returns, capped. Any failure is a
     non-fatal empty result — the action-derived trends stand on their own.
     """
-    # Imported lazily to avoid a hard climate.py dependency at module import.
     from .climate import _fetch_dataset, _fetch_dataset_flatlist
 
     try:
@@ -567,7 +541,6 @@ async def _discover_daily_series(
         if any(kw in str(name).lower() for kw in SERIES_DISCOVERY_KEYWORDS)
     ]
     series: dict[str, list[tuple[float, float]]] = {}
-    # A generous day window — the exporter clamps to the real span anyway.
     for name in matches:
         if len(series) >= MAX_DISCOVERED_SERIES:
             break
@@ -624,7 +597,6 @@ async def fetch_history(
                         batch = [header]
                 if header is not None and len(batch) > 1 and remaining > 0:
                     parse_progression_rows(action, batch, history, parsed, max_rows=remaining)
-                # Record fetched-but-empty so the UI tells "empty" from "errored".
                 history.per_action_counts.setdefault(action, 0)
             except httpx.HTTPStatusError as e:
                 history.warnings.append(f"{action}: HTTP {e.response.status_code}")
@@ -678,7 +650,6 @@ def _history_from_dict(data: dict[str, Any]) -> ProgressionHistory:
     )
 
 
-# Human labels for the normalized event kinds — shared by the card + markdown.
 KIND_LABELS: dict[str, str] = {
     "profession": "professions gained",
     "specialty": "specialties gained",

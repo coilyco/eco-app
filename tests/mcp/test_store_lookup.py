@@ -130,7 +130,6 @@ async def test_the_live_exporter_stores_become_vocabulary_names(
     assert ("Food Coming Soon", "quillfeather") in pairs
     assert ("Food Coming Soon", "tarnbright") in pairs
 
-    # The resource a client reads is those pairs as vocabulary entries.
     async def served(*_: Any) -> list[tuple[str, str]]:
         return pairs
 
@@ -240,7 +239,7 @@ def test_a_short_shelf_is_not_marked_cut() -> None:
     assert row["unlistedLines"] == 0 and "note" not in row
 
 
-# Mode 4: a free or negative-price line is on the shelf with its real price (COI-3319).
+# Mode 4: a free or negative-price line is on the shelf with its real price.
 
 
 def _shelf_by_item(row: dict[str, Any]) -> dict[tuple[str, str], dict[str, Any]]:
@@ -348,7 +347,7 @@ def test_a_line_with_no_item_name_is_the_only_one_still_counted_as_hidden() -> N
     assert row["unlistedLines"] == 1 and row["listings"] == 2 and row["shelfLines"] == 1
 
 
-# The one-line reply lists as many in-stock lines as fit, then says how many more (COI-3279).
+# The one-line reply lists as many in-stock lines as fit, then says how many more.
 
 
 def _stocked_store(name: str, owner: str, count: int) -> dict[str, Any]:

@@ -1,4 +1,4 @@
-// A small recipe graph for the search tests (COI-4518): a tag whose members
+// A small recipe graph for the search tests: a tag whose members
 // share a head noun, a tag that shares its name with an item, and a skill.
 
 const part = (item: string, displayName: string, isTag = false) => ({ item, displayName, quantity: 1, isTag })

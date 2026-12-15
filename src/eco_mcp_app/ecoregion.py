@@ -51,9 +51,8 @@ BIOME_LAYERS: tuple[str, ...] = (
     "IceBiome",
 )
 
-# Stable palette for the donut. Pulled from the CSS theme variables where they
-# match intuitively (moss=forest, water=ocean, sun=desert) and filled in with
-# neighbors otherwise. Not rigorous — just needs to be readable side-by-side.
+# Stable palette for the donut, borrowing CSS theme variables where they fit (moss=forest,
+# water=ocean, sun=desert).
 BIOME_COLORS: dict[str, str] = {
     "TaigaBiome": "#3c5a3a",
     "ColdForestBiome": "#4a6b44",
@@ -69,15 +68,11 @@ BIOME_COLORS: dict[str, str] = {
     "IceBiome": "#e0eaf2",
 }
 
-# Water accounting — the missing 60% (eco-app#82). Eco's `Biome` category only
-# tags Ocean + DeepOcean (deep, open water) as biomes, so the raw biome percents
-# sum to ~39% and the old card showed ~61% as an undifferentiated grey
-# "unclassified" slice. But the `World` layer reports `SaltWater` (total salt
-# water, ~57%) and `Moisture` reports `FreshWater` (~5%): the bulk of that grey
-# gap is simply *water* the biome layers don't name. We reclassify it into two
-# synthetic slices so the donut reads honestly — coastal/shallow salt water
-# (SaltWater minus what's already tagged Ocean/DeepOcean biome) and fresh water —
-# leaving only genuine mountain/transitional terrain unclassified (~20%).
+# Water accounting. Eco `Biome` only tags Ocean + DeepOcean, so biome percents sum to ~39%. `World`
+# reports `SaltWater` (~57%) and `Moisture` reports `FreshWater` (~5%), so the grey gap is mostly
+# water. Reclassify it into two synthetic slices, coastal/shallow salt water (SaltWater minus the
+# Ocean/DeepOcean biomes) and fresh water, leaving only mountain/transitional terrain (~20%)
+# unclassified.
 _SALTWATER_KEY = "CoastalWater"
 _FRESHWATER_KEY = "FreshWater"
 _SALTWATER_DISPLAY = "Coastal & shallow sea"
@@ -88,9 +83,8 @@ _FRESHWATER_COLOR = "#7fc8bf"
 # don't double-count them when deriving the coastal remainder from World.SaltWater.
 _OCEAN_BIOME_KEYS: tuple[str, ...] = ("OceanBiome", "DeepOceanBiome")
 
-# Pretty labels for the card — these are what LayerDisplayName tends to be in
-# live data, but we don't depend on the upstream name so the card renders even
-# if the /worldlayers endpoint truncates one.
+# Pretty labels for the card, independent of upstream LayerDisplayName so it renders even if
+# /worldlayers truncates one.
 BIOME_DISPLAY: dict[str, str] = {
     "TaigaBiome": "Taiga",
     "DesertBiome": "Desert",
@@ -106,9 +100,7 @@ BIOME_DISPLAY: dict[str, str] = {
     "IceBiome": "Ice",
 }
 
-# Drift needs >= 2 samples to compute a delta. With 600s (10-min) cadence
-# that means the cycle has to have ticked at least twice — on Day 3 every
-# species should meet this, but the guard is cheap.
+# Drift needs >= 2 samples to compute a delta (600s cadence, so the cycle must have ticked twice).
 _PERCENT_RE = re.compile(r"(\d+(?:\.\d+)?)")
 
 _WORLDLAYERS_PATH = "/api/v1/worldlayers/layers"
@@ -138,9 +130,6 @@ _MIN_OBSERVATION_SECONDS = 1800
 _STALE_LAG_SECONDS = 1800
 
 
-# ---------- data loading ----------
-
-
 def _load_ecoregions_bundled() -> list[dict[str, Any]]:
     """Load the committed WWF fixture.
 
@@ -166,12 +155,8 @@ def _load_ecoregions_bundled() -> list[dict[str, Any]]:
     return []
 
 
-# ---------- HTTP fetchers ----------
-
-
 def _base_url_from_info_url(info_url: str) -> str:
     """``http://host:3001/info`` → ``http://host:3001``. Admin routes share the host."""
-    # Strip the trailing /info (or any path); keep scheme + netloc.
     from urllib.parse import urlparse, urlunparse
 
     p = urlparse(info_url)
@@ -252,9 +237,6 @@ async def fetch_species_samples(
         samples.append((t, v))
     _species_cache[key] = (now, samples)
     return samples
-
-
-# ---------- biome extraction + normalization ----------
 
 
 def extract_biome_percents(categories: list[dict[str, Any]]) -> dict[str, float]:
@@ -371,9 +353,6 @@ def top_ecoregions(
         )
     scored.sort(key=lambda m: (-m.similarity, m.name))
     return scored[:n]
-
-
-# ---------- drift ----------
 
 
 @dataclass
@@ -620,11 +599,8 @@ def classify_species_risk(
                 )
             )
         elif recent_change_pct is not None and recent_change_pct >= _RECOVERY_RECENT_GROWTH:
-            # Growth past the same band. This branch used to be absent, so the
-            # `declining` else-arm swallowed it: the test was on
-            # `abs(recent_change_pct)`, which reported a species up 74% in the
-            # recent window as declining (#220). This is the field a reader
-            # uses to decide what to protect, so it was naming the winners.
+            # Growth past the same band. The test used abs(recent_change_pct), which reported a
+            # species up 74% as declining.
             out.append(
                 replace(
                     evidence,
@@ -659,9 +635,6 @@ def classify_species_risk(
     }
     out.sort(key=lambda row: (state_order[row.state], row.name))
     return out
-
-
-# ---------- payload + cache invalidation for tests ----------
 
 
 def _drift_entry(d: SpeciesDrift) -> dict[str, Any]:
@@ -765,9 +738,8 @@ def build_payload(
         }
         for key in BIOME_LAYERS
     ]
-    # Append the derived water slices so the donut + legend render them as
-    # first-class classified area. They carry sharePercent 0 because they're
-    # not part of the WWF biome-shape vector the ecoregion matcher compares.
+    # Append the derived water slices as classified area. sharePercent is 0 because they are not
+    # part of the WWF biome-shape vector the matcher compares.
     for key, display, color, pct in (
         (_SALTWATER_KEY, _SALTWATER_DISPLAY, _SALTWATER_COLOR, coastal_water),
         (_FRESHWATER_KEY, _FRESHWATER_DISPLAY, _FRESHWATER_COLOR, fresh_water),
@@ -846,7 +818,6 @@ def build_payload(
 
 
 # Sequential per-species calls on a cold cache outran the 120s MCP transport.
-# Bounded fan-out under one budget. teable:coilyco/eco-app#8321.
 _SPECIES_CONCURRENCY = 8
 _SPECIES_BUDGET_S = 30.0
 

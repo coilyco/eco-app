@@ -1,9 +1,7 @@
 import hero from "../assets/biodrive-v2-hero.jpg"
 import SplatPage, { type SplatConfig } from "./SplatPage"
 
-// Scuba Steve's BioDrive station, cycle 14. The title and caption are Kai's, from
-// COI-2368, and the facts are from the capture's run.json in eco-ops. Everything but
-// the numbers is SplatPage, docs/frontend/biodrive-splat.md.
+// Scuba Steve's BioDrive station, cycle 14. The facts are from the capture's run.json in eco-ops. Everything but the numbers is SplatPage.
 export const SPLAT_URL = "https://files.coilysiren.me/eco/cycle-14/biodrive-v2.sog"
 
 export const BIODRIVE: SplatConfig = {

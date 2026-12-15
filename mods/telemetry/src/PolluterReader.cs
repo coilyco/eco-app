@@ -8,14 +8,9 @@ using System.Diagnostics;
 using Eco.Gameplay.Components;
 using Eco.Gameplay.Objects;
 
-// The one Eco-bound piece of /api/v1/polluters: walks every live WorldObject and
-// hands each to PolluterRowBuilder. Everything else in the endpoint names no Eco
-// type, so the test project can drive it.
+// The one Eco-bound piece of /api/v1/polluters: walks every live WorldObject and hands each to PolluterRowBuilder.
 //
-// WorldObjectManager.ForEach is `objectsByID.Select(...)` over a ConcurrentDictionary
-// (Eco source, Eco.Gameplay/Objects/WorldObjectManager.cs), so this walk takes no
-// world lock and runs on the caller's thread, not the simulation thread. The same
-// walk backs the eco.world_objects.count metric in MetricsWorker.
+// WorldObjectManager.ForEach is a Select over a ConcurrentDictionary, so this walk takes no world lock and runs on the caller's thread.
 internal static class PolluterReader
 {
     // Null means the object manager was unreadable before any row came out (for

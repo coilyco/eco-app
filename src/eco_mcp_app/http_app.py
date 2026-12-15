@@ -284,11 +284,9 @@ def _cost_params(params: Any) -> CostParams:
     return CostParams(calorie_cost=_num("caloriePrice"), minute_cost=_num("minutePrice"))
 
 
-# Server-side script extensions. A request for one of these is never a client
-# route on a Python service — it is a scanner looking for a PHP host.
-# `.json` is here because every real JSON endpoint is a registered route above
-# the catch-all, so anything reaching the fallback with that suffix is a probe
-# — and a real file in dist is served before this check runs either way.
+# Server-side script extensions. A request for one is never a client route on a Python service, it
+# is a scanner looking for a PHP host.
+# `.json` is here because every real JSON endpoint is a registered route above the catch-all.
 _NEVER_SPA_SUFFIXES: tuple[str, ...] = (
     ".php",
     ".asp",
@@ -325,9 +323,8 @@ def _is_never_a_spa_route(path: str) -> bool:
     return lowered.endswith(_NEVER_SPA_SUFFIXES)
 
 
-# The shell names the hashed bundle, so a stale shell after a deploy points at
-# assets that no longer exist. It revalidates every load against its ETag, and
-# the content-hashed assets never change. teable:coilyco/eco-app#8324.
+# The shell names the hashed bundle, so a stale shell after a deploy points at assets that no
+# longer exist. It revalidates every load against its ETag, the hashed assets never change.
 SHELL_CACHE_CONTROL = "no-cache"
 ASSET_CACHE_CONTROL = "public, max-age=31536000, immutable"
 
@@ -370,8 +367,6 @@ def create_app(route_registry: DualRouteRegistry | None = None) -> Starlette:
     init_telemetry()
     dual_routes = route_registry if route_registry is not None else DualRouteRegistry()
     mcp_server = build_server(dual_routes)
-    # stateless=True: every request gets a fresh transport. Fits the tool shape
-    # — each call is a one-shot /info fetch, no long-lived session state.
     session_manager = StreamableHTTPSessionManager(app=mcp_server, stateless=True)
 
     @asynccontextmanager
@@ -394,10 +389,9 @@ def create_app(route_registry: DualRouteRegistry | None = None) -> Starlette:
         result = await list_tools_handler(mt.ListToolsRequest(method="tools/list"))
         return cast(mt.ListToolsResult, result.root)
 
-    # The built React SPA (frontend/dist, baked into the Docker image) owns
-    # the root and every client route. A checkout without a frontend build
-    # has no HTML surface at all (the dev `/preview` cards were removed) — it
-    # serves the JSON/MCP APIs only and points the visitor at the build verb.
+    # The built React SPA (frontend/dist, baked into the Docker image) owns the root and every
+    # client route. A checkout without a frontend build serves the JSON/MCP APIs only and points
+    # the visitor at the build verb.
     # Path is cwd-relative because the image WORKDIR and local `just http`
     # both run from the repo root; FRONTEND_DIST overrides for anything else.
     frontend_dist = Path(os.getenv("FRONTEND_DIST", "frontend/dist"))
@@ -549,8 +543,6 @@ def create_app(route_registry: DualRouteRegistry | None = None) -> Starlette:
         an unbounded supply of them to an indexer.
         """
         path = request.path_params["path"]
-        # A real file in dist always wins, so manifest.json and friends keep
-        # serving regardless of the rules below.
         candidate = (frontend_dist / path).resolve()
         if candidate.is_file() and candidate.is_relative_to(frontend_dist.resolve()):
             served = FileResponse(candidate)
@@ -571,11 +563,8 @@ def create_app(route_registry: DualRouteRegistry | None = None) -> Starlette:
         return await _shell(request, path)
 
     async def service_info(_: Request) -> JSONResponse:
-        # Service-discovery blob. Debug/discovery, not a user surface, so it
-        # lives under `/api/service` — every JSON endpoint under an `/api`-style
-        # path (eco-app#96). `/info` is freed for the SPA's React Info page: it
-        # falls through to the catch-all below and renders on a hard load, where
-        # the old Starlette `/info` route would have returned this JSON instead.
+        # Service-discovery blob under `/api/service`, so `/info` is freed for the SPA React Info
+        # page and falls through to the catch-all.
         tools_result = await _list_tools()
         names = sorted(t.name for t in tools_result.tools)
         return JSONResponse(
@@ -648,11 +637,8 @@ def create_app(route_registry: DualRouteRegistry | None = None) -> Starlette:
             )
         return response
 
-    # The `/preview*.json` family is the SPA's data plane: the React pages
-    # (/info, /trade, /crafting, /jobs, the World map) fetch these. The HTML
-    # `/preview` cards that used to share these handlers were removed — product
-    # UX lives in the SPA, the Jinja cards live only on MCP `_meta.ui` for in-chat
-    # hosts.
+    # The `/preview*.json` family is the SPA data plane. The Jinja cards live only on MCP
+    # `_meta.ui` for in-chat hosts.
     async def preview_map_json(request: Request) -> JSONResponse:
         server_arg = request.query_params.get("server")
         try:
@@ -780,13 +766,10 @@ def create_app(route_registry: DualRouteRegistry | None = None) -> Starlette:
         return JSONResponse(await _with_norms("/preview/price-history.json", payload, server_arg))
 
     async def _with_norms(route: str, payload: Any, server_arg: str | None) -> Any:
-        # The pages show these prices too, so they carry the same norm (#8368).
         norms.annotate(route, payload, await norms.live_context(server_arg))
         return payload
 
     def _extract_json_block(call_result: mt.CallToolResult) -> Any:
-        # Each tool emits markdown + JSON TextContent blocks. Find the JSON
-        # block by trying to parse each text block; first that parses wins.
         for block in call_result.content:
             text = getattr(block, "text", "") or ""
             try:
@@ -812,7 +795,7 @@ def create_app(route_registry: DualRouteRegistry | None = None) -> Starlette:
         tool_name = raw_name[: -len(".json")]
         # A dual-route tool served elsewhere (`get_stores` at `/preview/stores.json`)
         # goes to its typed route, which coerces `?limit=0`. Here every query value
-        # stays a string and fails the tool's schema (teable:coilyco/eco-app#8363).
+        # stays a string and fails the tool schema.
         canonical = dual_routes.rest_path(tool_name)
         if canonical is not None and canonical != request.url.path:
             query = request.url.query
@@ -852,15 +835,11 @@ def create_app(route_registry: DualRouteRegistry | None = None) -> Starlette:
 
     routes: list[BaseRoute] = [
         Route("/", root, methods=["GET"]),
-        # Service-discovery JSON moved off `/info` → `/api/service` so `/info`
-        # falls through to the SPA (eco-app#96). `/healthz` and `/page-auth`
-        # stay on their bare paths: both are probes with external contracts
-        # (the k8s liveness/readiness check hits `/healthz`; the SPA's page-auth
-        # gate hardcodes `/page-auth`), not new user-facing surfaces, so moving
-        # them would break those consumers for no SPA-collision gain.
+        # Service-discovery JSON lives at `/api/service` so `/info` falls through to the SPA.
+        # `/healthz` and `/page-auth` stay on their bare paths: the k8s probe and the
+        # SPA page-auth gate hardcode them.
         Route("/api/service", service_info, methods=["GET"]),
-        # Crawl surface. Explicit routes so neither can fall through to the
-        # catch-all and answer as the SPA shell (eco-app: search-console noise).
+        # Explicit routes so crawl files cannot fall through to the catch-all SPA shell.
         Route("/robots.txt", robots_txt, methods=["GET"]),
         Route("/sitemap.xml", sitemap_xml, methods=["GET"]),
         Route("/healthz", healthz, methods=["GET"]),

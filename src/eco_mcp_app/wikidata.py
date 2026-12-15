@@ -34,21 +34,15 @@ WIKIPEDIA_SUMMARY_URL = "https://en.wikipedia.org/api/rest_v1/page/summary/{name
 
 USER_AGENT = "eco-mcp-app/0.1 (coilysiren@gmail.com)"
 
-# 7 days. Wikidata facts are stable; Wikipedia summaries occasionally change
-# but not fast enough to matter for a game ecopedia card.
 DEFAULT_TTL_SECONDS = 7 * 24 * 60 * 60
 
-# Wikidata instance-of (P31) classes used to disambiguate a bare item name.
-# Restricted to the five categories the `explain_item` tool advertises.
 CATEGORY_INSTANCE_OF: dict[str, list[str]] = {
     # Q11344 = chemical element. Eco's "materials" are mostly elements
     # (Iron, Copper, Gold) plus a few compounds; the element filter is a
     # pragmatic default that matches all the vanilla "Bar" items.
     "material": ["Q11344"],
-    # Q16521 = taxon. All living things are taxa in Wikidata's ontology.
     "plant": ["Q16521"],
     "animal": ["Q16521"],
-    # Q7946 = mineral.
     "mineral": ["Q7946"],
     # Q2095 = food. Also matches many "ingredient" / "dish" subclasses.
     "food": ["Q2095"],
@@ -56,9 +50,6 @@ CATEGORY_INSTANCE_OF: dict[str, list[str]] = {
 
 SUPPORTED_CATEGORIES = frozenset(CATEGORY_INSTANCE_OF.keys())
 
-# Category -> list of (label, wikidata property id) pairs to surface in the
-# rendered facts table. Only the properties actually returned by SPARQL make
-# it into the card; missing fields are elided.
 CATEGORY_FACTS: dict[str, list[tuple[str, str]]] = {
     "material": [("Atomic number", "P1086")],
     "plant": [("Taxon rank", "P105")],
@@ -130,24 +121,21 @@ class EcopediaCard:
     category: str | None
     title: str = ""
     description: str = ""
-    # The inlined image. ~100 KB of base64 around a three-sentence description
-    # blew the MCP response budget, so it is opt-in for MCP callers and
-    # `image_url` is populated either way (#230).
+    # The inlined image. ~100 KB of base64 around a three-sentence description blew the MCP response
+    # budget, so it is opt-in for MCP callers and `image_url` is populated either way.
     image_data_uri: str | None = None
     image_url: str | None = None
     image_credit: str | None = None
     facts: list[tuple[str, str]] = field(default_factory=list)
-    # Why `facts` is empty, when it is. A bare [] alongside a documented
-    # promise of "category-specific facts" read as a broken feature (#233).
+    # Why `facts` is empty, when it is: a bare [] beside a promise of "category-specific facts" read
+    # as a broken feature.
     facts_note: str | None = None
     source: str = ""
     source_url: str | None = None
     not_found: bool = False
-    # Set when a canonical Eco id (`SteelAxeItem`) was resolved to the common
-    # name that actually matched (`Steel Axe`), so the swap is visible (#262).
+    # Set when a canonical Eco id (`SteelAxeItem`) was resolved to the common name that actually
+    # matched (`Steel Axe`), so the swap is visible.
     resolved_from: str | None = None
-    # Every spelling tried, on a total miss. Turns "not_found" into something
-    # a caller can act on.
     tried_names: list[str] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
@@ -172,11 +160,9 @@ def _sparql_query(name: str, category: str) -> str:
     optional_clauses = "\n".join(
         f"  OPTIONAL {{ ?item wdt:{pid} ?{label.replace(' ', '_')}. }}" for label, pid in facts
     )
-    # Select the label service's companion `?xLabel` alongside each raw value.
-    # A property whose value is an entity comes back as a Q-id, and shipping
-    # that through as a "fact" rendered "Taxon rank: Q34740" (#262). The label
-    # service resolves it in the same request, so this costs no extra round
-    # trip; a literal-valued property just labels to itself.
+    # Select the label service's companion `?xLabel` alongside each raw value: an entity-valued
+    # property comes back as a Q-id ("Taxon rank: Q34740"). The label service resolves it in the
+    # same request; a literal labels to itself.
     select_vars = " ".join(
         f"?{label.replace(' ', '_')} ?{label.replace(' ', '_')}Label" for label, _pid in facts
     )
@@ -293,13 +279,10 @@ def _build_card_from_sparql(name: str, category: str, binding: dict[str, Any]) -
     facts: list[tuple[str, str]] = []
     for label, _pid in CATEGORY_FACTS.get(category, []):
         var = label.replace(" ", "_")
-        # Prefer the resolved label. Falling back to the bare Q-id keeps the
-        # fact rather than dropping it, but a readable value always wins: a
-        # consumer rendering this showed the user "Taxon rank: Q34740" (#262).
+        # Prefer the resolved label. Falling back to the bare Q-id keeps the fact rather than
+        # dropping it, but a readable value always wins.
         value = _extract_sparql_value(binding, f"{var}Label") or _extract_sparql_value(binding, var)
         if value:
-            # Wikidata returns URIs for linked entities; surface the trailing
-            # segment rather than the full `http://www.wikidata.org/entity/Q...`.
             if value.startswith("http://") or value.startswith("https://"):
                 value = value.rsplit("/", 1)[-1]
             facts.append((label, value))
@@ -329,10 +312,8 @@ def _build_card_from_wikipedia(
         source_url = desktop.get("page")
     return EcopediaCard(
         name=name,
-        # Echo the caller's category. Hardcoding None here discarded the hint
-        # whenever the Wikipedia path won, so `explain_item(name="Wheat",
-        # category="plant")` answered `category: null` and looked like the
-        # parameter did nothing (#233).
+        # Echo the caller's category. Hardcoding None discarded the hint whenever the Wikipedia path
+        # won, so `explain_item(name="Wheat", category="plant")` answered `category: null`.
         category=category,
         title=title,
         description=description,
@@ -475,8 +456,6 @@ async def _build_ecopedia_card_exact(
                     if card is None:
                         card = wiki_card
                 else:
-                    # SPARQL title + facts, but prefer Wikipedia's human-friendly
-                    # prose over the Wikidata one-liner description.
                     if wiki_card.description:
                         card.description = wiki_card.description
                     if not card.source_url:
@@ -489,8 +468,6 @@ async def _build_ecopedia_card_exact(
         if sparql_binding:
             image_url = _extract_sparql_value(sparql_binding, "image")
         if not image_url:
-            # Wikipedia summary body: thumbnail.source / originalimage.source.
-            # Only populated if we fetched via Wikipedia, so re-check the cache.
             wiki_cached = _cache_get(f"wiki::{name.lower()}")
             if isinstance(wiki_cached, dict) and wiki_cached:
                 thumb = wiki_cached.get("thumbnail") or {}
@@ -498,10 +475,9 @@ async def _build_ecopedia_card_exact(
                     image_url = thumb.get("source")
         if image_url:
             card.image_url = image_url
-            # Attribution for an image we did return. get_species populates
-            # photoAttribution from iNat; Wikimedia's summary endpoint carries
-            # no licence string, so the file URL is the honest credit — a link
-            # to the source beats a null next to a rendered image (#233).
+            # Attribution for an image we did return. Wikimedia's summary endpoint carries no
+            # licence string, so the file URL is the honest credit: a link beats a null next to a
+            # rendered image.
             if not card.image_credit:
                 card.image_credit = image_url
             if include_image:

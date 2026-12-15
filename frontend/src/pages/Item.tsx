@@ -21,7 +21,6 @@ import { isTypicalCycle, POOLED_CURRENCY, typicalSpan, type PriceNorm } from "..
 import { suggestPrice } from "../lib/priceSuggestion"
 import { useFreshData } from "../lib/useFreshData"
 
-// Maps the raw production action id to a past-tense verb for the feed lines.
 const ACTION_VERBS: Record<string, string> = {
   ItemCraftedAction: "crafted",
   HarvestOrHunt: "harvested",
@@ -36,17 +35,13 @@ const USED_IN_SHOWN = 30
 
 type EventType = "all" | "craft" | "trade"
 
-// A run of collapsed identical events reads as "(×N over 3 minutes)". A single
-// event carries no run tail.
 function runTail(row: ItemFeedRow): string {
   if (row.runCount <= 1) return ""
   const noun = row.kind === "craft" ? "crafts" : "trades"
   return ` (${formatCount(row.runCount)} ${noun} over ${formatDuration(row.spanSeconds)})`
 }
 
-// One feed row rendered as a single relative-time sentence. Compressed runs sum
-// their quantity, so "crafted 100 Hewn Log" is the whole run, not one event.
-// Feed rows and offers share the pivot's one item-level norm (eco-app#8368).
+// Compressed runs sum their quantity, so "crafted 100 Hewn Log" is the whole run. Feed rows and offers share the pivot's one item-level norm.
 function FeedLine({ row, item, now, norm }: { row: ItemFeedRow; item: string; now: number; norm?: PriceNorm | null }) {
   const when = formatRelative(row.time, now)
   if (row.kind === "craft") {
@@ -112,13 +107,8 @@ function RecipeLinks({ recipes, testId, via }: { recipes: Recipe[]; testId: stri
   )
 }
 
-// One page per item (eco-app#8383), keyed ?id=<item id minus "Item">: the market
-// (an actionable summary over a reverse-chrono feed of crafts and trades), every
-// recipe that makes it as a card, and, one tap away, what it goes into. Search / actor / type
-// filters and the page are deep-linkable (?q= ?actor= ?type= ?page=), and
-// /recipe?id= lands on its card here by anchor.
-// The day-0 suggestion: what the item went for in past cycles, labelled by what it is
-// relative to, since this cycle's own sales are not there yet (COI-4517).
+// Keyed ?id=<item id minus "Item">. Search / actor / type filters and the page are deep-linkable (?q= ?actor= ?type= ?page=), and /recipe?id= lands on its card here by anchor.
+// The day-0 suggestion: what the item went for in past cycles, since this cycle's own sales are not there yet.
 function ReferencePrice({ norm, item, sales: thisCycle }: { norm: PriceNorm; item: string; sales: number }) {
   const price = norm.referencePrice as number
   const typical = isTypicalCycle(norm)
@@ -180,7 +170,7 @@ export default function Item() {
   const makes = makesIndex ? sortMakes(makesIndex.recipes, id) : []
   const item = !id ? "" : makesIndex ? pivotItemFor(makes, id) : makesPlane.error ? pivotItemFor([], id) : ""
 
-  // Each recipe's ROI at typical market prices (COI-4773). Keyed by the product
+  // Each recipe's ROI at typical market prices. Keyed by the product
   // the recipes resolved to, so it waits for them. A failure only hides the block.
   const roiProduct = makes[0]?.product.item ?? ""
   const caloriePrice = Number(params.get("caloriePrice")) || 0
@@ -197,7 +187,7 @@ export default function Item() {
   const roiRows = makes.map((r) => roiBy.get(r.name)).filter((r): r is RecipeRoi => !!r)
 
   // Tags and the id's real spelling come from the catalog. It loads beside the
-  // page, which never waits for it (COI-4532).
+  // page, which never waits for it.
   const catalogPlane = useFreshData("recipes", () => (id ? loadCatalog() : Promise.resolve(null)), [!!id])
   const catalog = catalogPlane.data
   const spelled = catalog && id ? canonicalItemPageId(catalog, id) : null
@@ -213,9 +203,7 @@ export default function Item() {
   )
   const model = graphPlane.data && id ? itemPageModel(graphPlane.data, id) : null
 
-  // Refresh contract lives in freshness.ts, not here (eco-app#201). `item` is
-  // in the deps, so a pivot always belongs to the item currently in the URL —
-  // and so does an error.
+  // `item` is in the deps, so a pivot and an error always belong to the item in the URL. Refresh contract lives in freshness.ts.
   const itemPlane = useFreshData(
     "items",
     (signal) => (item ? fetchItemPivot(item, signal) : Promise.resolve(null)),
@@ -224,8 +212,6 @@ export default function Item() {
   const fetched: ItemPivot | null = itemPlane.data
   const erroredItem = itemPlane.error ? item : null
 
-  // Gate on the item the state belongs to, so switching items shows a clean
-  // loading gap rather than the previous item's data.
   const pivot = fetched && fetched.item === item ? fetched : null
   const error = erroredItem === item
   const pretty = makes[0]?.product.displayName ?? model?.displayName ?? (id ? prettifyEcoName(id) : "")
@@ -241,8 +227,6 @@ export default function Item() {
     return holdInView(card, "start")
   }, [hash, makesIndex])
 
-  // Preserve the other params when one control changes; always reset to page 1
-  // (except when the page itself changes).
   const update = (patch: Record<string, string>) => {
     const next: Record<string, string> = { id }
     if (q) next.q = q
@@ -260,11 +244,10 @@ export default function Item() {
   const summary = pivot?.summary
   const suggestion = pivot ? suggestPrice(pivot.trades) : null
   // Too few sales this cycle to trust: past cycles' reference stands in, or sits
-  // beside a suggestion one sale could set (COI-4517).
+  // beside a suggestion one sale could set.
   const thinSales = suggestion ? suggestion.sales : 0
   const reference = pivot && thinSales < 5 && pivot.norm?.referencePrice != null ? pivot.norm : null
   const hasPriceSection = !!pivot && (pivot.tradeCount > 0 || !!reference)
-  // A shelf offer is a price even before anything has sold or been made (COI-4518).
   const hasShelfSections =
     !!pivot &&
     !!summary &&
@@ -279,7 +262,6 @@ export default function Item() {
       ? pivot.worldClockS
       : pivot.feed.reduce((mx, r) => Math.max(mx, r.time), 0)
 
-  // Distinct actors (crafters + both trade sides) for the actor dropdown.
   const actorSet = new Set<string>()
   for (const r of pivot?.feed ?? []) {
     for (const name of [r.actor, r.seller, r.buyer]) {
@@ -305,7 +287,6 @@ export default function Item() {
   const clampedPage = Math.min(page, totalPages)
   const pageRows = filtered.slice((clampedPage - 1) * PAGE_SIZE, clampedPage * PAGE_SIZE)
 
-  // Retired ?item=<full id> links keep working, filters included.
   if (legacyItem && !id) {
     const next = new URLSearchParams(params)
     next.delete("item")
