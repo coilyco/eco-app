@@ -4,9 +4,8 @@ namespace EcoTelemetry.Tests;
 
 using Xunit;
 
-// COI-3216: the reader looks members up by string, so a wrong name leaves a field null and the
-// eco-app card quietly shows the Eco default. This object carries the member names and values
-// of Configs/EcoSim.eco "ClimateSettings" as the Sirens server runs them.
+// The reader looks members up by string, so a wrong name leaves a field null and the card shows the Eco default.
+// This object carries the member names and values of Configs/EcoSim.eco ClimateSettings as the server runs them.
 public class ClimateSettingsReaderTests
 {
     private sealed class EcoSimClimateSettings

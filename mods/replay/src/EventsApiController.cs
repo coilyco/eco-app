@@ -2,11 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace EcoReplay;
 
-// HTTP surface for the recorded events.
-//
-// Same shape as eco-jobs-tracker: a small JSON API mounted under /api/v1/
-// that the Python web app drives. Eco's ASP.NET host auto-registers
-// [ApiController] types from loaded mod assemblies, so no plugin glue.
+// HTTP surface for the recorded events. Eco's ASP.NET host auto-registers [ApiController] types from mod assemblies.
 [ApiController]
 [Route("api/v1/events")]
 public class EventsApiController : ControllerBase

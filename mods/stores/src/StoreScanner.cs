@@ -4,27 +4,10 @@ using static EcoStoreExporter.Reflect;
 
 namespace EcoStoreExporter;
 
-// Walks every live StoreComponent and flattens its shelf into StoreDto/OfferDto.
-//
-// Why reflection instead of the typed Store API? Two reasons, both grounded in
-// how this exact chain breaks:
-//
-//  1. Dangling references. The gaming-eco-investigation case library records a
-//     reproducible NRE inside Eco's own trade path
-//     (StoreComponent -> TradeOffer -> Stack.Item, and store.Parent / currency
-//     accessors) caused by orphaned stores and items removed by a mod update
-//     surviving a save migration. Enumerating live shelves has to assume any
-//     referent can be null and skip-and-continue, never throw - one bad offer
-//     must not sink the whole export.
-//
-//  2. API drift. Eco.ReferenceAssemblies member names shift across beta
-//     releases. Reading offer/price/stack/currency members by name, guarded,
-//     keeps the exporter building and running across versions instead of
-//     failing to compile on a renamed property. The StoreComponent TYPE is
-//     stable, so we still find it via wo.GetComponent by name.
-//
-// Everything here swallows exceptions and returns best-effort data. A partial
-// shelf is the correct answer; a 500 is not.
+// Walks every live StoreComponent and flattens its shelf into StoreDto/OfferDto, by reflection.
+// Eco's trade path throws NREs on orphaned stores and items removed by a mod update (surviving a save migration),
+// so any referent may be null: skip-and-continue, swallow exceptions, return best-effort data. A partial shelf is correct, a 500 is not.
+// Member names also drift across Eco.ReferenceAssemblies releases, so they are read by name, guarded.
 public static class StoreScanner
 {
     public static List<StoreDto> Scan()
@@ -33,8 +16,7 @@ public static class StoreScanner
 
         try
         {
-            // ForEach is the static, manager-owned iterator - the defensive
-            // pattern the telemetry mod uses. No singleton reach, no manual lock.
+            // ForEach is the manager-owned static iterator: no singleton reach, no manual lock.
             WorldObjectManager.ForEach(wo =>
             {
                 try
@@ -57,8 +39,7 @@ public static class StoreScanner
         return stores;
     }
 
-    // A WorldObject holds its StoreComponent among its components. We match by
-    // type name so we never take a compile-time dependency on the type's members.
+    // Matched by type name to avoid a compile-time dependency on the type's members.
     private static object? FindStoreComponent(WorldObject wo)
     {
         foreach (var component in EnumerateComponents(wo))
@@ -74,8 +55,7 @@ public static class StoreScanner
 
     private static IEnumerable<object> EnumerateComponents(WorldObject wo)
     {
-        // WorldObject exposes its components through one of a few accessors
-        // across Eco versions. Try each; yield whatever enumerates.
+        // Components are exposed through one of a few accessors across Eco versions.
         var raw = GetMember(wo, "Components")
                   ?? Invoke(wo, "GetComponents")
                   ?? Invoke(wo, "GetAllComponents");

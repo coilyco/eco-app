@@ -8,15 +8,9 @@ using System.Collections.Generic;
 using System.Reflection;
 using System.Text.RegularExpressions;
 
-// Flattens one WorldObject into a PolluterDto. Reflection by member name, guarded,
-// for the reasons ClimateSettingsReader and mods/stores give: Eco member names
-// drift across ReferenceAssemblies betas, and a dangling object must cost one
-// skipped row, never a 500. It takes a plain object and names no Eco type, so the
-// test project links this file and drives it without a running Eco server.
-//
-// Air only. GroundPolluterReportComponent exposes no public rate (its numbers
-// come out of ComputePollutionForStacks over whatever the device holds), so
-// ground polluters are not listed rather than listed with a made-up rate.
+// Flattens one WorldObject into a PolluterDto by guarded reflection on member names: they drift across ReferenceAssemblies betas,
+// and a dangling object must cost one skipped row, never a 500. Names no Eco type so the test project links this file.
+// Air only. GroundPolluterReportComponent exposes no public rate, so ground polluters are not listed rather than given a made-up rate.
 internal static class PolluterRowBuilder
 {
     public const string AirRateUnit = "tons/hour";

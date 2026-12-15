@@ -18,9 +18,7 @@ internal sealed record PolluterScan(
     double TypedRateSum,
     DateTimeOffset CompletedUtc);
 
-// Serves /api/v1/polluters from the last completed pass, so no HTTP request pays
-// for a walk of the world. COI-3157 measured 134.9s for one request, far past the
-// 10s the eco-app caller allows.
+// Serves /api/v1/polluters from the last completed pass, so no HTTP request pays for a world walk (one measured 134.9s, far past the 10s the eco-app caller allows).
 //
 // Stale-while-revalidate: past the TTL the next request still gets the old rows at
 // once and starts one background pass. Only the very first request has nothing to

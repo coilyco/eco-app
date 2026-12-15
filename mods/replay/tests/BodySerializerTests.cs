@@ -5,14 +5,10 @@ using Xunit;
 
 namespace EcoReplay.Tests;
 
-// Regression tests for issue #28, bug 1: ActionMapper.ToRow serialization was
-// bounded in depth but not breadth, so a click action carrying a wide entity
-// collection allocated gigabytes before erroring. These exercise the extracted
-// BodySerializer against synthetic stand-ins for those wide references.
+// Exercises BodySerializer against synthetic wide-reference stand-ins: breadth, not just depth, must be bounded.
 public class BodySerializerTests
 {
-    // A stand-in for an Eco entity: has a Name and a self-referential-ish graph
-    // that a naive walk would happily expand.
+    // Stand-in for an Eco entity with a self-referential-ish graph.
     private sealed class FakeEntity
     {
         public string Name { get; set; } = "";
@@ -25,7 +21,6 @@ public class BodySerializerTests
     {
         public string ActionType => "Interact";
         public int Count { get; set; } = 3;
-        // The pathological property: a huge collection of complex entities.
         public IEnumerable<FakeEntity> Inventory { get; set; } = new List<FakeEntity>();
         public FakeEntity Actor { get; set; } = new() { Name = "Alice" };
     }
@@ -50,17 +45,13 @@ public class BodySerializerTests
         var body = BodySerializer.Serialize(action);
         sw.Stop();
 
-        // Bounded time: summarizing a 10k collection must be near-instant, not
-        // the multi-second GB-allocating walk of the original bug.
+        // Bounded time: summarizing a 10k collection must be near-instant.
         Assert.True(sw.ElapsedMilliseconds < 1000,
             $"serialization took {sw.ElapsedMilliseconds}ms, expected < 1s");
 
-        // Bounded size: well under the hard cap, because the collection became
-        // a count summary rather than 10k expanded entities.
         Assert.True(body.Length < BodySerializer.MaxBodyBytes,
             $"body was {body.Length} bytes, expected < {BodySerializer.MaxBodyBytes}");
 
-        // The collection is a count summary, and its elements never appear.
         Assert.Contains("<10000 items>", body);
         Assert.DoesNotContain("stack-500", body);
     }
@@ -76,7 +67,6 @@ public class BodySerializerTests
 
         Assert.True(sw.ElapsedMilliseconds < 1000,
             $"lazy count took {sw.ElapsedMilliseconds}ms, expected < 1s");
-        // A lazy (non-ICollection) sequence is counted only up to the cap.
         Assert.Contains("1000+ items", body);
         Assert.DoesNotContain("item-500", body);
     }
@@ -104,8 +94,7 @@ public class BodySerializerTests
     [Fact]
     public void ObjectTypedProperty_HoldingAnEntity_IsSummarized_NotWalked()
     {
-        // Declared `object`, runtime an entity graph — the original resolver's
-        // exact-FullName match missed this; the allow-list resolver catches it.
+        // Declared `object`, runtime an entity graph (a FullName match on the declared type misses this).
         var holder = new { Payload = (object)new FakeEntity { Name = "Carol" } };
         var body = BodySerializer.Serialize(holder);
 
@@ -170,9 +159,7 @@ public class BodySerializerTests
     [Fact]
     public void OversizedBody_IsReplacedWithATruncationStub()
     {
-        // A single scalar string that on its own exceeds the 16 KB cap: the
-        // structural bound can't help (it's genuinely one big value), so the
-        // hard byte cap must kick in.
+        // One scalar string over the 16 KB cap: the structural bound cannot help, the hard byte cap must.
         var holder = new { Blob = new string('z', BodySerializer.MaxBodyBytes + 1) };
         var body = BodySerializer.Serialize(holder);
 
@@ -191,7 +178,6 @@ public class BodySerializerTests
     [Fact]
     public void DeeplyNestedEntityGraph_DoesNotRecurse()
     {
-        // Build a chain a naive walk would follow; the resolver must flatten it.
         var root = new FakeEntity { Name = "root" };
         var cur = root;
         for (var i = 0; i < 100; i++)
@@ -204,7 +190,6 @@ public class BodySerializerTests
         var body = BodySerializer.Serialize(new { Root = root });
         var json = JObject.Parse(body);
 
-        // Root collapses to its name; the 100-deep chain never materializes.
         Assert.Equal("root", (string?)json["Root"]);
         Assert.True(body.Length < 1024);
     }

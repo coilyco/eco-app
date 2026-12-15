@@ -3,14 +3,8 @@ using Eco.Gameplay.Players;
 
 namespace EcoReplay;
 
-// Flatten a GameAction into the (citizen, action_type, time, body_json)
-// columns of the event store. The body is a best-effort JSON snapshot of
-// public properties — opaque to the recorder, useful for the viewer.
-//
-// The body snapshot is bounded in both breadth and depth by BodySerializer,
-// which never deep-walks into Eco entities (Users, WorldObjects, ItemStacks,
-// inventories) because Newtonsoft.Json on those pulls in serializable graphs
-// that are huge and self-referential (issue #28, bug 1).
+// Flatten a GameAction into the (citizen, action_type, time, body_json) columns of the event store.
+// The body is bounded by BodySerializer, which never deep-walks Eco entities (huge self-referential graphs).
 public static class ActionMapper
 {
     public static EventRow? ToRow(GameAction action)
@@ -23,12 +17,8 @@ public static class ActionMapper
         string? citizen;
         string body;
 
-        // A craft completion is the one high-volume action we intentionally do
-        // not send through the generic reflection snapshot. ItemCraftedAction
-        // fires once for WorkOrder.CompleteIteration, so one row is one output
-        // iteration (not the order's requested quantity). Keep its body fixed
-        // and scalar-only: this path runs hundreds of thousands of times per
-        // cycle and must never walk a station, item, or inventory graph.
+        // ItemCraftedAction fires once per WorkOrder.CompleteIteration (one row per output iteration, not the requested quantity).
+        // Fixed scalar-only body: this path runs hundreds of thousands of times per cycle and must never walk a station, item, or inventory graph.
         if (action is ItemCraftedAction crafted)
         {
             citizen = crafted.Citizen?.Name;
@@ -56,9 +46,7 @@ public static class ActionMapper
 
     private static string? TryGetCitizenName(GameAction action)
     {
-        // Every GameAction subclass has its own field naming; the most common
-        // is `Citizen` of type User. Use reflection so we don't have to know
-        // every subclass shape.
+        // GameAction subclasses name this differently, most commonly `Citizen` of type User. Reflection avoids knowing each shape.
         var prop = action.GetType().GetProperty("Citizen");
         if (prop?.GetValue(action) is User user)
             return user.Name;

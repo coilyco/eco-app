@@ -5,10 +5,8 @@ namespace EcoTelemetry.Tests;
 using System.Text.Json;
 using Xunit;
 
-// COI-3157: every numeric and boolean field of /api/v1/polluters came back as `{}`
-// live, because Eco's Newtonsoft contract resolver treats Nullable<T> structs as
-// objects. These tests read the rendered bytes, so a regression to any serializer
-// that emits an object for those fields fails here.
+// Eco's Newtonsoft resolver treats Nullable<T> structs as objects, which made numeric and boolean polluter fields come back as `{}`.
+// These tests read the rendered bytes, so any serializer that emits an object for those fields fails here.
 public class PolluterJsonTests
 {
     private static readonly string[] NumberFields = { "ratePerHour", "operatingEfficiency", "totalTons" };

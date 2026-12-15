@@ -16,9 +16,7 @@ using Microsoft.Extensions.Logging;
 /// <summary>Registers pull-based Eco metric instruments. See ../docs/internals.md.</summary>
 internal sealed class MetricsWorker
 {
-    // GlobalStats fields exported under eco.stats.*. Name -> accessor, evaluated on
-    // the OTel export thread. Kept curated (population + economy) rather than every
-    // field so the metric cardinality stays legible. See ../docs/internals.md.
+    // GlobalStats fields exported under eco.stats.*, evaluated on the OTel export thread. Curated (population + economy) to keep cardinality legible.
     private static readonly (string Name, string Description, Func<Eco.Gameplay.Stats.GlobalStats, double> Read)[] StatGauges =
     {
         ("eco.stats.citizen_population", "Total citizens.", s => s.CitizenPopulation),
@@ -93,8 +91,7 @@ internal sealed class MetricsWorker
         var byType = new Dictionary<string, int>();
         try
         {
-            // ForEach is the static, manager-owned iterator, so we do not have to
-            // reach for the singleton or lock the collection ourselves.
+            // ForEach is the manager-owned static iterator: no singleton reach, no manual lock.
             WorldObjectManager.ForEach(wo =>
             {
                 if (wo is null) return;

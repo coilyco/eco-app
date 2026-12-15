@@ -3,11 +3,8 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace EcoStoreExporter.Shell;
 
-// Same route and DTOs as the real mod with canned data, so the Python
-// store-directory and logistics siblings can develop and test against a live
-// C# HTTP server without booting Eco (the pattern mods/jobs uses). The shelves
-// below cover the shapes the real scanner emits: sell offers, buy offers, a
-// store with no owner, and a store with no currency set. See ../docs/dto.md.
+// Same route and DTOs as the real mod with canned data, to develop consumers without booting Eco.
+// Covers sell offers, buy offers, a store with no owner, and a store with no currency set.
 [ApiController]
 [Route("api/v1/stores")]
 public class MockStoresController : ControllerBase
