@@ -140,7 +140,7 @@ async def test_fetch_item_index_unions_both_exporters() -> None:
         "tradeVolume": 250.0,
         # Three per-event iterations plus the rollup row's one proven
         # representative iteration - a confirmed floor, not the merged 810
-        #.
+        # .
         "craftCount": 4.0,
     }
     assert by_id["BeetItem"]["tradeVolume"] == 20.0

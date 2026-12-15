@@ -73,7 +73,7 @@ def _page(before: str | None) -> list[dict]:
             body = json.loads(cp.stdout)
         except ValueError:
             body = None
-        # An isError envelope is a dict with no "result" list; iterating it wrote its keys as messages.
+        # An isError envelope is a dict with no "result" list; iterating it wrote its keys.
         if isinstance(body, dict) and isinstance(body.get("result"), list):
             return body["result"]
         if isinstance(body, list):

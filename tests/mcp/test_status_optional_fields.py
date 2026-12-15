@@ -88,7 +88,7 @@ def test_markdown_still_renders_real_numbers() -> None:
         TotalCulture=171.0,
         DaysRunning=40,
         # The countdown is only reported when a meteor is actually coming
-        #.
+        # .
         HasMeteor=True,
         DaysUntilMeteor=20,
     )

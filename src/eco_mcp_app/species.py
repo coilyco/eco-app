@@ -37,7 +37,6 @@ from urllib.parse import quote
 import httpx
 from aiolimiter import AsyncLimiter
 
-
 ECO_BASE_URL = os.environ.get("ECO_ADMIN_BASE_URL", "http://eco.coilysiren.me:3001")
 INAT_BASE_URL = "https://api.inaturalist.org/v1"
 WIKIPEDIA_SUMMARY_URL = "https://en.wikipedia.org/api/rest_v1/page/summary"
