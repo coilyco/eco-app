@@ -82,6 +82,8 @@ const FACT_FONTS = [
   ["chakra-petch", "chakra-petch-latin-700-normal.woff"],
   ["roboto", "roboto-latin-400-normal.woff"],
   ["roboto", "roboto-latin-700-normal.woff"],
+  ["exo-2", "exo-2-latin-600-normal.woff"],
+  ["exo-2", "exo-2-latin-700-normal.woff"],
 ]
 
 async function factGround() {
