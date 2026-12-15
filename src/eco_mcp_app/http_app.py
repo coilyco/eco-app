@@ -63,6 +63,7 @@ from .daily_keep import keep_forever
 from .dual_routes import DualRouteRegistry
 from .food import fetch_food_report
 from .items import fetch_item_index, fetch_item_pivot
+from .laws import LAW_STATES, fetch_law_text
 from .link_preview import BOT_BUDGET_S, Preview, PreviewCache, budget_for
 from .link_preview_card import render as render_card
 from .livereload import DEBUG, livereload_route
@@ -696,6 +697,21 @@ def create_app(route_registry: DualRouteRegistry | None = None) -> Starlette:
             return JSONResponse({"error": str(e)}, status_code=502)
         return JSONResponse(index.to_dict())
 
+    async def preview_law_json(request: Request) -> JSONResponse:
+        """`/preview/law.json?name=<law>&state=Removed` - a law's plain text (COI-5150)."""
+        name = request.query_params.get("name", "").strip()
+        state = request.query_params.get("state", "").strip() or None
+        if not name:
+            return JSONResponse({"error": "name is required"}, status_code=400)
+        if state is not None and state not in LAW_STATES:
+            known = sorted(LAW_STATES)
+            return JSONResponse({"error": f"state must be one of {known}"}, status_code=400)
+        try:
+            payload = await fetch_law_text(name, state, request.query_params.get("server"))
+        except httpx.HTTPError as e:
+            return JSONResponse({"error": str(e)}, status_code=502)
+        return JSONResponse(payload)
+
     async def preview_food_json(request: Request) -> JSONResponse:
         """`/preview/food.json` - confirmed-food restock and overstock signals."""
         server_arg = request.query_params.get("server")
@@ -839,6 +855,7 @@ def create_app(route_registry: DualRouteRegistry | None = None) -> Starlette:
         Route("/preview-map.json", preview_map_json, methods=["GET"]),
         Route("/preview/items.json", preview_items_json, methods=["GET"]),
         Route("/preview/food.json", preview_food_json, methods=["GET"]),
+        Route("/preview/law.json", preview_law_json, methods=["GET"]),
         Route("/preview/daily.json", daily_json, methods=["GET"]),
         Route("/preview/item.json", preview_item_json, methods=["GET"]),
         Route("/preview/price-history.json", preview_price_history_json, methods=["GET"]),
