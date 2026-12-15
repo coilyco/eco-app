@@ -20,7 +20,7 @@ Inventory of what ships from this monorepo. Component detail lives in the docs l
 - **Crawl surface** - `robots.txt`, `sitemap.xml`, `301`s, `404`s and index posture from `data/spa_routes.json` ([crawl-surface](frontend/crawl-surface.md)).
 - **Link previews** - every route's preview carries its facts and a matching image, `show=` aims a link at one of them, and pages carry "Copy link to this" ([link-previews](frontend/link-previews.md)). Static cards are drawn at build time ([og-cards](frontend/og-cards.md)).
 
-**Data surfaces.** [civics](civics.md), [cost](cost.md), [crafting](crafting.md), [progression](progression.md), [recipes](recipes.md), [modded-recipes](modded-recipes.md), [trades](trades.md), [uses](uses.md), [world](world.md), [calculator](calculator.md), [spa-freshness](spa-freshness.md).
+**Data surfaces.** [civics](civics.md), [laws](laws.md), [cost](cost.md), [crafting](crafting.md), [progression](progression.md), [recipes](recipes.md), [modded-recipes](modded-recipes.md), [trades](trades.md), [uses](uses.md), [world](world.md), [calculator](calculator.md), [spa-freshness](spa-freshness.md).
 
 **Mods, build, dev.** In-game C# plugins live in `mods/`, built with the `just build-mod-*` verbs ([mod-packages](mod-packages.md)). The offline dev loop is [snapshot-harness](snapshot-harness.md). Deploy lives in `coilyco-bridge/deploy/services/eco-app`. `just join-watch` proves a real client reached the world and stayed.
 
