@@ -20,7 +20,7 @@ reads JSON config from `Configs/`.
 (`EcoDef.Obj.ClimateSettings`: CO2 and temperature thresholds and rates, `PollutionMultiplier`,
 animal and plant caps, and the max sea-level and temperature rise with their daily rates) as camelCase JSON, because Eco has no HTTP surface for them and the
 eco-app `/climate` card would otherwise show Eco defaults on a retuned server
-([eco-app#8](https://forgejo.coilysiren.me/coilyco-gaming/eco-app/issues/8)). Reflection-based and
+(eco-app#8). Reflection-based and
 best-effort like `mods/stores`: unreadable fields are `null`, and `404` before the simulation is
 up is valid. It rides the `/api/v1/*` admin-token (`X-API-Key`) middleware.
 `GET /api/v1/polluters` lists every world object carrying an `AirPollutionComponent`: type, name,

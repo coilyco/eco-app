@@ -9,7 +9,7 @@ A C# Eco mod exposing a read-only HTTP endpoint of every player's learned specia
 ## JSON API (FastAPI)
 
 - **Mount** - `/jobs/api` of the fused service: `/v1/professions`, `/v1/players`, `/v1/specialties`, plus `/v1/meta` reporting the mock-data flag.
-- **Browser UI** - `/jobs` (`frontend/src/pages/Jobs.tsx`): server-wide progression, Professions and Specialties, the recipe-driven "Most valuable to craft" board, and skill trees from the bundled recipe graph ([eco-app#195](https://forgejo.coilysiren.me/coilyco-gaming/eco-app/issues/195)). Rows default to holders in the Eco demographics **Active** or **Long Term**, show covered/total counts, and warn when nobody in that union covers a populated role. A page control reveals other holders. Opportunity rows link into `/uses/price`.
+- **Browser UI** - `/jobs` (`frontend/src/pages/Jobs.tsx`): server-wide progression, Professions and Specialties, the recipe-driven "Most valuable to craft" board, and skill trees from the bundled recipe graph (eco-app#195). Rows default to holders in the Eco demographics **Active** or **Long Term**, show covered/total counts, and warn when nobody in that union covers a populated role. A page control reveals other holders. Opportunity rows link into `/uses/price`.
 - **Iframe embedding** - CSP `frame-ancestors` allows `coilysiren.me`, shipped site-wide by `FrameAncestorsCSP` in `eco_mcp_app.http_app`.
 - **Mock fallback** - `UPSTREAM_URL` unset serves `mock_data.py`, flagged via `/v1/meta`.
 - **Upstream fetch** - `UPSTREAM_URL` set makes `upstream.py` call `/api/v1/skills` with `UPSTREAM_API_KEY` as `X-API-Key`, 5s timeout, no fallback on a dead endpoint.
@@ -17,7 +17,7 @@ A C# Eco mod exposing a read-only HTTP endpoint of every player's learned specia
 ## C# Eco mod (`EcoJobsTracker.dll`)
 
 - **`GET /api/v1/skills`** - ModKit UserCode `[ApiController]`. Iterates `UserManager.Users` with `Level > 0 && IsSpecialty`, returning name, level, max-level, online state, and membership in `DemographicManager.Active` and `LongTerm`. `Active` and `Long Term` are literal Eco demographic names, not last-seen windows.
-- **`GET /api/v1/citizens`** - `{id, name}` per user: the numeric id the action exporter keys `Citizen` by, which admin `/api/v1/users` omits ([eco-app#5](https://forgejo.coilysiren.me/coilyco-gaming/eco-app/issues/5)).
+- **`GET /api/v1/citizens`** - `{id, name}` per user: the numeric id the action exporter keys `Citizen` by, which admin `/api/v1/users` omits (eco-app#5).
 - **Auth** - Eco's admin-token `X-API-Key` gate, nothing bespoke.
 - **DTOs** - carry `System.Text.Json` and `Newtonsoft.Json` camelCase attributes.
 - **Distribution** - mod.io listing copy and zip shape in `mod/modio.md`.

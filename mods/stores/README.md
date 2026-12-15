@@ -6,11 +6,11 @@ closes both gaps from inside the Eco process, over HTTP:
 
 - **`GET /api/v1/stores`** walks every live `StoreComponent` and exposes its current offers,
   so the Python store directory and logistics engine become shelf-accurate
-  ([eco-app#55](https://forgejo.coilysiren.me/coilyco-gaming/eco-app/issues/55)).
+  (eco-app#55).
 - **`GET /api/v1/currency-holdings`** reads per-account, per-currency balances from the
   in-process `CurrencyManager` and joins owners to citizen names through `UserManager`, as
-  `mods/jobs` does ([eco-app#58](https://forgejo.coilysiren.me/coilyco-gaming/eco-app/issues/58)).
-  Parent epic: [eco-app#37](https://forgejo.coilysiren.me/coilyco-gaming/eco-app/issues/37).
+  `mods/jobs` does (eco-app#58).
+  Parent epic: eco-app#37.
 
 ## Layout
 

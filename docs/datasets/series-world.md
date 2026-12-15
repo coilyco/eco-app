@@ -1,6 +1,6 @@
 # World & misc (series) - 7 populated
 
-Point-in-time capture: Eco via Sirens, cycle 13 day 56 (2026-06-12). Action datasets have row-level CSV exporters at `/api/v1/exporter/actions?actionName=<name>`; series come from `/datasets/get` as daily samples. Format: `* name - rows (csv) / points with data - latest / peak`. Part of the pull-everything survey, [#7](https://forgejo.coilysiren.me/coilyco-gaming/eco-app/issues/7).
+Point-in-time capture: Eco via Sirens, cycle 13 day 56 (2026-06-12). Action datasets have row-level CSV exporters at `/api/v1/exporter/actions?actionName=<name>`; series come from `/datasets/get` as daily samples. Format: `* name - rows (csv) / points with data - latest / peak`. Part of the pull-everything survey, coilyco-gaming/eco-app#7.
 
 * ItemsForSale - 56/57 daily pts - latest 192,532.9, peak 211,140.6 Count
 * ItemTypesForSale - 56/57 daily pts - latest 590.8, peak 737.5 Count

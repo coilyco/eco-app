@@ -1,15 +1,15 @@
 # `/api/v1/currency-holdings` DTO contract
 
 The shape the live exporter emits and `eco_mcp_app/currency.py`'s per-currency report
-consumes ([eco-app#58](https://forgejo.coilysiren.me/coilyco-gaming/eco-app/issues/58), under
-epic [#37](https://forgejo.coilysiren.me/coilyco-gaming/eco-app/issues/37)).
+consumes (eco-app#58, under
+epic coilyco-gaming/eco-app#37).
 ## Why this exists
 History cannot reconstruct the **top-holders list**: `PersonalWealthInDefaultCurrency` and
 `GovernmentHoldingsInDefaultCurrency` are aggregate series, and `CurrencyTrade` rows are
 flows with ids that still hit the id-to-name blocker
-([#5](https://forgejo.coilysiren.me/coilyco-gaming/eco-app/issues/5)). This is also the only
+(coilyco-gaming/eco-app#5). This is also the only
 place a currency's id and name appear together, which trade attribution needs
-([#217](https://forgejo.coilysiren.me/coilyco-gaming/eco-app/issues/217)).
+(coilyco-gaming/eco-app#217).
 
 ## Endpoint and shape
 `GET /api/v1/currency-holdings` with `X-API-Key: <admin token>`. Returns an array, one entry
