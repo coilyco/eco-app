@@ -2,7 +2,7 @@
 `Currencies` surface, owned on the website.
 
 DiscordLink ships two currency commands this module meets for everything
-exportable today (see ``docs/datasets/currency.md`` for the probe):
+exportable today:
 
 * ``Currencies`` - the roster of live currencies, split into **minted/backed**
   and **personal/credit**, ranked by trade activity.
@@ -57,7 +57,7 @@ from cachetools import TTLCache
 
 # ---------------------------------------------------------------------------
 # Dataset + action names (confirmed live on Eco 0.13.0.4 via the public
-# /datasets/flatlist catalog - see docs/datasets/currency.md).
+# /datasets/flatlist catalog).
 # ---------------------------------------------------------------------------
 
 # ContinuousValue series pulled from /datasets/get. Each is absence-tolerant.

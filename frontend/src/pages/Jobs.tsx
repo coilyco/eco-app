@@ -134,7 +134,7 @@ function coveredByRole(roles: string[]): boolean {
 
 // A specialty someone has taken that fewer than two Active or Long Term players cover
 // (COI-752). Nobody covering it comes first, then one, and within each the specialty
-// more players have taken, since losing it costs more. docs/frontend/jobs-coverage.md.
+// more players have taken, since losing it costs more.
 export function coverageGaps(specialties: SpecialtyStat[]): SpecialtyStat[] {
   return specialties
     .filter((s) => s.total > 0 && s.covered <= 1)

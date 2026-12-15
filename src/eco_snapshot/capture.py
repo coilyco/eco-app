@@ -1,7 +1,6 @@
 """Capture every upstream eco-server response into a snapshot directory.
 
-The endpoint list is the union of everything the app consumes (see
-docs/datasets/README.md for the survey): the public /info card, the dataset
+The endpoint list is the union of everything the app consumes: the public /info card, the dataset
 catalog and every series in it, every action exporter CSV, the species
 exporter, civics/elections/laws, map dimensions + world-layer rasters, and
 the mod surfaces (jobs skills/citizens, stores, replay events). Discovery is

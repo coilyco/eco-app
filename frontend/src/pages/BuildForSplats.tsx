@@ -8,7 +8,6 @@ import { splatSpecs, stillFor } from "./Cycle14Index"
 // merge criteria bind them: "45 degrees" stays Kai's rule of thumb, and point 3 stays
 // her observation with the camera-distance caveat, with no "sharpest" for BioDrive and no
 // "only" in point 2. Change a sentence there first.
-// docs/frontend/build-for-splats.md.
 interface Point {
   id: string
   heading: string

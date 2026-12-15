@@ -4,7 +4,7 @@ import Layout from "../components/Layout"
 import manifest from "../../../data/spa_routes.json"
 
 // The cycle 14 splat pages, listed from the route table so a new /cycle-14/<slug>
-// route shows up here with no edit to this file. docs/frontend/cycle-14-index.md.
+// route shows up here with no edit to this file.
 const STILLS = import.meta.glob<string>("../assets/og-art/*.jpg", { eager: true, query: "?url", import: "default" })
 
 const PREFIX = "/cycle-14/"

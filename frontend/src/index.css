@@ -2457,13 +2457,12 @@ html {
   color: var(--k-text);
 }
 
-/* The castle splat page. docs/frontend/castle-splat.md. */
 .castle-sub {
   max-width: 60ch;
   color: var(--k-dim);
 }
 
-/* The /cycle-14 index: one still above each card's words. docs/frontend/cycle-14-index.md. */
+/* The /cycle-14 index: one still above each card's words. */
 .cycle-card__still {
   display: block;
   width: 100%;
@@ -2472,7 +2471,6 @@ html {
   object-fit: cover;
 }
 
-/* The build-for-splats guide. docs/frontend/build-for-splats.md. */
 .guide-quote {
   margin: 0;
   padding-left: var(--k-s-4);

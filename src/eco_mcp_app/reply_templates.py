@@ -1,8 +1,8 @@
 """One-line reply templates carried on each tool's MCP ``_meta``.
 
 A router that has already picked a tool can answer from the call result
-without an LLM when a template renders. The contract, shared with the Go
-renderer in Sirens Echo, is docs/dual-route-inventory.md#reply-templates. This module is the
+without an LLM when a template renders. The contract is shared with the Go
+renderer in Sirens Echo. This module is the
 reference implementation and the single source of the shipped templates.
 """
 

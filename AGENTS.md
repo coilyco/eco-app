@@ -8,20 +8,10 @@ Workspace conventions load globally via `~/.claude/CLAUDE.md`. This file covers 
 
 ## Scope
 
-The Eco application monorepo: one fused Python service (MCP + SPA + jobs API), a local replay browser, and the in-game C# plugins that feed them. Consolidated per coilysiren/inbox#101.
-
 ## Project shape
 
-- `src/eco_mcp_app/` - the core service. `server.py` is the MCP server, `__main__.py` the stdio entry for Claude Desktop, `http_app.py` the Starlette ASGI app.
-- `src/eco_spec_tracker/` - jobs JSON API (FastAPI), mounted at `/jobs/api`. The jobs UI is the SPA's `/jobs` route.
-- `src/eco_replay/` - FastAPI browser for the replay mod's SQLite event log. Local-only.
-- `frontend/` - Vite + React + TypeScript SPA, served at `/` by the fused service. Built in the Dockerfile's node stage; local dev via `just frontend-dev` against `just http`.
 - `mods/jobs/`, `mods/replay/`, `mods/telemetry/` - C# Eco server plugins. jobs and replay share DTO contracts with their Python consumers, so they live here, not in eco-mods.
-- `data/ecoregions.json` - bundled WWF ecoregion definitions. Species/ecopedia lookups go to live web fetches.
-- `data/eco_gnome_data.json` - the vendored, en-US-trimmed vanilla Eco recipe graph. `data/eco_gnome_data.LICENSE.txt` carries its attribution.
-- `tests/mcp/`, `tests/jobs/` - per-component pytest suites under one `tests/` root.
 - `investigation/` - preserved post-mortem from eco-mcp-app. Read before questioning weird-looking decisions.
-- `Dockerfile` - the single fused image, entrypoint `eco_mcp_app.http_app:app` on port 4000.
 
 ## Repo boundaries
 
@@ -32,11 +22,6 @@ This repo is the application layer (`infra -> eco-app -> deploy`). Its deploy su
 Route every dev command through the gate as `just <verb>`. The canonical manifest is the [`justfile`](justfile). Each verb invokes one tool directly or delegates shell behavior to the focused [`scripts/just-command.sh`](scripts/just-command.sh) dispatcher.
 
 ## Validation
-
-- `just test` - pytest across tests/mcp and tests/jobs.
-- `just lint` - ruff check + format check + mypy.
-- `just smoke` - stdio MCP round-trip.
-- `just precommit` - the managed agentic-os hook suite. Opt-outs live under `[tool.agentic-os.*]` in `pyproject.toml`.
 
 ## Safety
 
@@ -106,7 +91,6 @@ temporary root could be purged.
 
 - [README.md](README.md) - human-facing intro.
 - [docs/FEATURES.md](docs/FEATURES.md) - inventory of what ships today.
-- [docs/datasets/README.md](docs/datasets/README.md) - dataset survey + probe how-to.
 - [justfile](justfile) - dev verbs.
 
 Cross-reference convention from [coilysiren/agentic-os#59](https://github.com/coilyco-flight-deck/agentic-os/issues/59).

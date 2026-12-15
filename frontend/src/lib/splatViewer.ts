@@ -1,7 +1,6 @@
 // The one place the PlayCanvas engine is touched, imported on demand so only the
 // splat routes pay for it. The page owns every state a person can see (loading,
 // failed, unsupported); this module owns the camera and the input.
-// docs/frontend/castle-splat.md.
 
 export interface SplatViewer {
   destroy(): void

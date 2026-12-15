@@ -4,7 +4,6 @@ A client that calls a tool without a model (Sirens Echo's direct tool reply,
 sirens-echo#8249) has to turn "where can I buy limestone" into `item=...`
 deterministically. These resources publish the closed sets to match against,
 and `_meta["coilyco/args"]` on each tool says which set feeds which argument.
-Contract: docs/dual-route-inventory.md#reply-templates.
 """
 
 from __future__ import annotations

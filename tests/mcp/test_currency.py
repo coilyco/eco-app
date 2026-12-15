@@ -99,8 +99,7 @@ def _route_action(action: str, csv_text: str, status: int = 200) -> None:
     respx.get(_action_url(action)).mock(return_value=httpx.Response(status, text=csv_text))
 
 
-# Representative exporter CSVs (columns keyed off the header, per the probe in
-# docs/datasets/currency.md). Two minted currencies, one personal.
+# Representative exporter CSVs (columns keyed off the header). Two minted currencies, one personal.
 _CREATE_CSV = "Time,Citizen,Currency\n0,101,Sirens\n3600,102,GoldNote\n7200,103,Kai\n"
 _MINT_CSV = (
     "Time,Citizen,Currency,Amount\n0,101,Sirens,1000\n3600,101,Sirens,500\n7200,102,GoldNote,250\n"
@@ -641,7 +640,7 @@ async def test_tool_declaration_uses_currency_uri() -> None:
     handler = mcp.request_handlers[mt.ListToolsRequest]
     result = await handler(mt.ListToolsRequest(method="tools/list"))
     tool = next(t for t in result.root.tools if t.name == "get_currency")
-    # Reply templates share _meta (docs/dual-route-inventory.md), so check the widget key only.
+    # Reply templates share _meta so check the widget key only.
     assert "ui" not in (tool.meta or {})
 
 

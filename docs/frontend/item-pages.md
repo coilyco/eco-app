@@ -2,7 +2,7 @@
 
 Each item has one page, `/item?id=<id>`, holding its market, every recipe that makes it, and what it goes into (teable:coilyco/eco-app#8383).
 
-Under `Market` it suggests an ask and a bid from its own sales: [item-price-suggestion](item-price-suggestion.md).
+Under `Market` it suggests an ask and a bid from its own sales.
 
 ## The short answers
 

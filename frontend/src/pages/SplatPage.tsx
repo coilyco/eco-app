@@ -9,7 +9,7 @@ import type { SplatViewer, ViewSpec } from "../lib/splatViewer"
 // and the facts of the capture. The splat is too big to commit (the repo caps files at
 // 2 MB), so it loads from the files host. A new build is a config and a one-line page,
 // like BioDriveSplat. docs/frontend/biodrive-splat.md. The markup and styles are the
-// castle page's, docs/frontend/castle-splat.md.
+// castle page's.
 export interface SplatConfig {
   /** Names the test ids and the viewer's asset, like `biodrive`. */
   slug: string

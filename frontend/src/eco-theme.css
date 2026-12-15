@@ -2,8 +2,7 @@
 
    ./vendor/coilyco-kit/ is a verbatim copy of coilyco/website
    packages/kit/dist/coilyco-kit.css and packages/kit/vendor/fonts at 41eca17.
-   Never edit it here: refresh it by copying the files again. Walkthrough and
-   the derivation behind every value below: docs/frontend/kit-theme.md.
+   Never edit it here: refresh it by copying the files again.
 
    This block swaps primitives only. Every semantic token the kit derives from
    them (--k-ground, --k-brand, --k-edge, the shadows, the planet texture on
