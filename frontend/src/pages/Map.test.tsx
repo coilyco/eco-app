@@ -85,7 +85,7 @@ const WORLD = {
   timeline: [{ day: 0, counts: { construction: 300 } }],
   byCitizen: [["coilysiren", 210]],
   byPolluter: [["coilysiren", 21]],
-  // Touch counts (#82) — small integers, not runaway summed Count.
+  // Touch counts: small integers, not runaway summed Count.
   byObject: [
     ["DirtRampItem", 42],
     ["StoneItem", 30],
@@ -123,7 +123,6 @@ const DEEDS: Deed[] = [
   { name: "Riverton Foundation Deed", owner: "Riverton Mayor (draft)", plots: [[540, 520]] },
 ]
 
-// Climate folded into the world page as its environmental overlay (eco-app#90).
 const CURRENT_OBSERVATION: ClimateObservation = {
   latest_game_time_seconds: 59 * 86400,
   latest_game_day: 59,
@@ -295,7 +294,6 @@ describe("Map page", () => {
     const legend = screen.getByTestId("eco-legend")
     expect(legend).toHaveTextContent("Coastal & shallow sea")
     expect(legend).toHaveTextContent("Fresh water")
-    // 39% unclassified, not 61%.
     expect(legend).toHaveTextContent("39%")
   })
 
@@ -410,7 +408,6 @@ describe("Map page", () => {
     stubFetch()
     renderPage()
     await waitFor(() => expect(screen.getByTestId("climate")).toBeInTheDocument())
-    // The climate narrative pill and the CO2 atmosphere tile both render.
     expect(screen.getByTestId("climate-pill")).toHaveTextContent("warming")
     expect(screen.getByTestId("climate")).toHaveTextContent("325 ppm")
     expect(screen.getByTestId("climate")).toHaveTextContent("437.5 PPM")
@@ -419,7 +416,6 @@ describe("Map page", () => {
       "up to date for game time Day 59, 00:00",
     )
     expect(screen.getByTestId("climate-coordination")).toHaveTextContent("Risk right now")
-    // The former standalone /climate cross-link card is gone — it's folded in.
     expect(screen.queryByTestId("link-climate")).not.toBeInTheDocument()
   })
 

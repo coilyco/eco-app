@@ -11,11 +11,9 @@ describe("the shared route manifest", () => {
   it("builds a react-router element for every route and redirect in it", () => {
     const elements = spaRoutes()
     expect(elements).toHaveLength(manifest.routes.length + manifest.redirects.length)
-    // Every element resolved a component — elementFor throws on an unknown name.
     expect(elements.every((el) => Boolean(el.props.element))).toBe(true)
     const paths = elements.map((el) => el.props.path)
     expect(paths).toContain("/replay")
-    // /info folded into / and /social went away; both redirect home (eco-app#8385).
     expect(paths).toContain("/info")
     expect(paths).toContain("/social")
     expect(paths).not.toContain("/users/:hex")
@@ -37,7 +35,7 @@ describe("the shared route manifest", () => {
 
   it("gives a route a title and a description together or not at all, at a search result's length", () => {
     // Completeness is deliberately not asserted, so the mechanism can land before
-    // every string exists (eco-app#8577). A half-filled route, or one too long to
+    // every string exists. A half-filled route, or one too long to
     // show, is the failure.
     for (const spec of routeSpecs) {
       expect(Boolean(spec.title), `${spec.path}: title and description go together`).toBe(Boolean(spec.description))

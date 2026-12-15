@@ -40,7 +40,6 @@ const FONTS = [
 ]
 const MARK = `data:image/png;base64,${readFileSync(path.join(FRONTEND, "src", "assets", "eco-icon.png")).toString("base64")}`
 
-// FNV-1a into mulberry32: the same path always draws the same art.
 export function seeded(text) {
   let h = 2166136261
   for (const ch of text) h = Math.imul(h ^ ch.codePointAt(0), 16777619)
@@ -54,7 +53,6 @@ export function seeded(text) {
   }
 }
 
-// A planet, contour rings around it, and a scatter of stars, all from the seed.
 function art(seed) {
   const rand = seeded(seed)
   const cx = 720 + rand() * 360
@@ -119,7 +117,6 @@ const h = (type, style, ...children) => ({
   props: { style: { display: "flex", ...style }, children: children.length === 1 ? children[0] : children.filter(Boolean) },
 })
 
-// The card shows the page's own part of a title, not the "| Eco via Sirens" suffix.
 const cardTitle = (title) => title.split(" | ")[0]
 const titleSize = (text) => (text.length > 46 ? 54 : text.length > 34 ? 64 : 76)
 
@@ -128,8 +125,6 @@ export function card({ title, description, url, seed, photo }) {
   return h(
     "div",
     { width: WIDTH, height: HEIGHT, display: "flex", position: "relative", background: `linear-gradient(135deg, ${INK.deep} 0%, ${INK.mid} 58%, ${INK.lift} 100%)`, fontFamily: "Roboto" },
-    // A real image, when a route names one, sits under a scrim that keeps the text
-    // legible. Without one the card draws its own procedural art.
     ...(photo
       ? [
           { type: "img", props: { src: photo, width: WIDTH, height: HEIGHT, style: { position: "absolute", top: 0, left: 0 } } },
@@ -164,8 +159,7 @@ export function card({ title, description, url, seed, photo }) {
 // resvg writes only lossless RGBA PNG, and a photographic backdrop makes that
 // about 670K. A 256-colour palette is about a quarter of it and reads the same at
 // 1200x630 under the scrim. Cards without a photo are already small and keep the
-// lossless PNG. The path stays .png, which the shell and the server name
-// (eco-app#8586).
+// lossless PNG. The path stays .png, which the shell and the server name.
 const PALETTE_COLOURS = 256
 function palette(png) {
   const frames = UPNG.toRGBA8(UPNG.decode(png))
@@ -178,7 +172,6 @@ export async function render(spec) {
   return spec.photo ? palette(png) : png
 }
 
-// The shell's own description, so the default card never disagrees with it.
 function shellWords() {
   const html = readFileSync(path.join(FRONTEND, "index.html"), "utf8")
   return html.match(/name="description"\s+content="([^"]*)"/)?.[1] ?? ""

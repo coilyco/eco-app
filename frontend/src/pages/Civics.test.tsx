@@ -39,7 +39,6 @@ const REPORT = {
   demographicChanges: 0,
   recentDemographics: [
     { name: "bob", nameId: null, day: 2, kind: "joined", settlement: "Rivertown", settlementId: null },
-    // An id the citizens join missed: null name, raw id alongside (eco-app#223).
     { name: null, nameId: "104", day: 2, kind: "left", settlement: "Rivertown", settlementId: null },
   ],
   settlementsFounded: 1,
@@ -114,7 +113,6 @@ describe("Civics", () => {
     stubFetch({
       ...REPORT,
       recentElections: [
-        // An id the citizens join missed: null name, raw id alongside (eco-app#223).
         { subject: "MayorRace", subjectId: null, proposer: null, proposerId: "104", day: 3 },
       ],
     })
@@ -123,7 +121,6 @@ describe("Civics", () => {
     await waitFor(() => {
       expect(screen.getByTestId("elections-table")).toBeInTheDocument()
     })
-    // Some of those ids are election titles, not people (eco-app#223).
     expect(screen.getByText("#104")).toBeInTheDocument()
     expect(screen.queryByText("Citizen #104")).toBeNull()
   })
@@ -147,7 +144,7 @@ describe("Civics", () => {
 
   it("says nothing was measured when no exporter could be read", async () => {
     // Every scalar null with adminAvailable false is an auth failure, not a
-    // quiet server — the two must not render the same (eco-app#259).
+    // quiet server — the two must not render the same.
     stubFetch({
       ...REPORT,
       adminAvailable: false,

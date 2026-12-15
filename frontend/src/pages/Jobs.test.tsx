@@ -7,8 +7,7 @@ const META = { mockData: true }
 const PROFESSIONS = [
   { profession: "Carpentry", active: 2, covered: 1, total: 2, players: ["coilysiren", "ekans"] },
   { profession: "Masonry", active: 1, covered: 0, total: 1, players: ["hammerhand"] },
-  // Universal starter professions — everyone has these, so they must be
-  // filtered out of the surface (eco-app#94).
+  // Universal starter professions are filtered out of the surface.
   { profession: "Self Improvement", active: 2, covered: 1, total: 2, players: ["coilysiren", "ekans"] },
   { profession: "Survivalist", active: 2, covered: 1, total: 2, players: ["coilysiren", "ekans"] },
 ]
@@ -502,8 +501,7 @@ describe("Jobs", () => {
   })
 
   it("renders skill trees from the live AutoGen shape, which carries no talents", async () => {
-    // 2026-09-27: live skills arrive without `talents`, and the page crashed on
-    // skill.talents.length.
+    // Live skills arrive without `talents`, and the page once crashed on skill.talents.length.
     recipesBody = {
       ...VALUE_RECIPES,
       skills: VALUE_RECIPES.skills.map(({ talents: _drop, ...skill }) => skill),
@@ -538,13 +536,10 @@ describe("Jobs", () => {
     await waitFor(() => {
       expect(screen.getByText("Professions")).toBeInTheDocument()
     })
-    // Professions section: Self Improvement / Survivalist cards gone.
     expect(screen.queryByRole("button", { name: /Self Improvement/ })).not.toBeInTheDocument()
     expect(screen.queryByRole("button", { name: /Survivalist/ })).not.toBeInTheDocument()
-    // Specialties + per-player rows: no trace anywhere.
     expect(screen.queryByText("Self Improvement")).not.toBeInTheDocument()
     expect(screen.queryByText("Survivalist")).not.toBeInTheDocument()
-    // The real professions and specialties still render.
     expect(screen.getByRole("button", { name: /Carpentry/ })).toBeInTheDocument()
     expect(screen.getAllByText("Basic Carpentry").length).toBeGreaterThan(0)
   })

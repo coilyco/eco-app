@@ -16,7 +16,7 @@ describe("ItemLink", () => {
       "/item?id=Fancy%20Item%2FOne%20%26%20Two",
     )
     expect(itemHref("A+B")).toBe("/item?id=A%2BB")
-    // The page key drops the Item suffix, so a recipe name and its product agree (eco-app#8383).
+    // The page key drops the Item suffix, so a recipe name and its product agree.
     expect(itemHref("AcornPowderItem")).toBe("/item?id=AcornPowder")
   })
 

@@ -45,8 +45,6 @@ const toHex = (rgb: number[]) =>
 
 const cache = new Map<string, string>()
 
-/** The player's colour if it reads at 4.5:1 on the raised surface, else the
- * nearest lighter tint of it that does. Non-hex input passes through. */
 export function legibleColor(hex: string): string {
   const cached = cache.get(hex)
   if (cached) return cached

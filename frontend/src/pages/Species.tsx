@@ -57,10 +57,7 @@ export default function Species() {
   const [params] = useSearchParams()
   const name = params.get("name") ?? ""
 
-  // Refresh contract lives in freshness.ts, not here (eco-app#201). The
-  // fetcher carries the name it answered for so a slow response for the
-  // previous species can never be shown against the current one — the
-  // stale-result guard this page already had.
+  // The fetcher carries the name it answered for so a slow response for the previous species is never shown against the current one.
   const speciesPlane = useFreshData(
     "species",
     async (signal): Promise<{ name: string; profile: SpeciesProfile | null }> => {

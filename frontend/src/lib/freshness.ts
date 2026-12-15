@@ -1,32 +1,14 @@
-// Refresh contracts for every SPA data plane (eco-app#201).
-//
-// eco-app#184 found the public world page showing pollution numbers that had
-// not moved in over 12 hours. The audit behind eco-app#201 found the general
-// case: every page fetched once on mount and never again, so any page left
-// open silently drifted from its source with nothing on screen to say so.
-//
-// This module is the single place that answers, per plane: how often can the
-// source advance, and what does an open page do about it. A plane is either
-// `live` (polls), `manual` (a refresh control, no timer), or `static` (the
-// data cannot advance within a session). `unknown` is a real answer and is
-// rendered as one — an honest "we don't know how fresh this is" beats a
-// confident timestamp we cannot stand behind.
-//
-// Cadences live here rather than in components so they are tunable in one
-// place, and so tests assert behaviour rather than restating the constants.
+// Refresh contracts for every SPA data plane. A plane is `live` (polls), `manual` (a refresh control, no timer), or `static` (cannot advance in a session).
+// `unknown` is rendered as such: an honest "we do not know" beats a timestamp we cannot stand behind.
+// Cadences live here so tests assert behaviour rather than restating the constants.
 
 export type RefreshMode = "live" | "manual" | "static"
 
 export interface RefreshContract {
   mode: RefreshMode
-  /** Poll period in ms. Only meaningful for `live`. */
   pollMs?: number
-  /**
-   * How long after a load the data should be treated as possibly stale. Undefined
-   * means the cadence is genuinely unknown, which the UI says out loud.
-   */
+  /** How long after a load the data counts as possibly stale. Undefined means the cadence is genuinely unknown. */
   staleAfterMs?: number
-  /** Why this plane has the contract it has — shown in docs, not in the UI. */
   rationale: string
 }
 
@@ -40,12 +22,9 @@ export const LIVE_POLL_MS = 2 * MINUTE
 export const SLOW_POLL_MS = 5 * MINUTE
 
 export const REFRESH_CONTRACTS = {
-  // --- Live: the source moves on its own while a page sits open -----------
   status: {
     mode: "live",
-    // 60s, preserved from useEcoStatus — the one plane that already polled
-    // before this audit. Online player counts are the fastest-moving thing on
-    // the site and /info is cheap.
+    // 60s. Online player counts move fastest and /info is cheap.
     pollMs: MINUTE,
     staleAfterMs: 5 * MINUTE,
     rationale: "Online players and the meteor countdown change continuously.",
@@ -77,7 +56,6 @@ export const REFRESH_CONTRACTS = {
     rationale: "Players trade continuously, so the ledger grows during a session.",
   },
 
-  // --- Manual: advances, but slowly enough that a timer is not justified ---
   civics: {
     mode: "manual",
     staleAfterMs: 15 * MINUTE,
@@ -145,7 +123,6 @@ export const REFRESH_CONTRACTS = {
     rationale: "The replay log appends as events happen, but is browsed historically.",
   },
 
-  // --- Static: cannot advance within a session ----------------------------
   recipes: {
     mode: "static",
     rationale: "The recipe graph is a vendored build artifact that changes on deploy.",
@@ -176,15 +153,7 @@ export function contractFor(plane: PlaneName): RefreshContract {
   return REFRESH_CONTRACTS[plane]
 }
 
-/**
- * How the page should describe its own freshness right now.
- *
- * `loadedAt` is *browser load age* — when this tab last received data. It is
- * deliberately not presented as the age of the observation itself: the backend
- * cache and the game server's own sampling sit in between, and conflating them
- * is what eco-app#184 warns against. When a payload carries its own
- * `fetchedAtISO`, pass it as `observedAt` and both are shown.
- */
+/** How the page describes its own freshness. `loadedAt` is browser load age, not the age of the observation: the backend cache and game sampling sit in between. A payload's own `fetchedAtISO` goes in `observedAt` and both are shown. */
 export function describeFreshness(
   plane: PlaneName,
   loadedAt: number | null,

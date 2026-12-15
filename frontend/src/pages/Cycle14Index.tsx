@@ -3,8 +3,6 @@ import { Link } from "react-router-dom"
 import Layout from "../components/Layout"
 import manifest from "../../../data/spa_routes.json"
 
-// The cycle 14 splat pages, listed from the route table so a new /cycle-14/<slug>
-// route shows up here with no edit to this file.
 const STILLS = import.meta.glob<string>("../assets/og-art/*.jpg", { eager: true, query: "?url", import: "default" })
 
 const PREFIX = "/cycle-14/"
@@ -24,7 +22,6 @@ export function splatSpecs(specs: SplatSpec[] = manifest.routes as SplatSpec[]):
 
 export const stillFor = (spec: SplatSpec) => (spec.art ? STILLS[`../assets/og-art/${spec.art}`] : undefined)
 
-// Placeholder words: Kai's or dev-advocate's to replace (COI-2401).
 export default function Cycle14Index({ specs = splatSpecs() }: { specs?: SplatSpec[] } = {}) {
   return (
     <Layout>

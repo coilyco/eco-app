@@ -2,7 +2,7 @@ import "@testing-library/jest-dom/vitest"
 import { afterEach } from "vitest"
 import { looseText } from "./looseText"
 
-// Every page state any test renders is held to the card rule (COI-4785), so a
+// Every page state any test renders is held to the card rule, so a
 // loaded, empty or error state is checked wherever a test already reaches it.
 const loose = new Set<string>()
 

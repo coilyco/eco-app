@@ -11,7 +11,7 @@ import { fetchRecipeRoi, roiPath, signedMoney, type RecipeRoi } from "../lib/rec
 import { useFreshData } from "../lib/useFreshData"
 
 // Every recipe that loses money at typical market prices, grouped by the mod it
-// came from (COI-4773). The same rows are JSON at /preview/recipe-roi.json?verdict=negative.
+// came from. The same rows are JSON at /preview/recipe-roi.json?verdict=negative.
 
 type SortKey = "loss" | "pct" | "name"
 

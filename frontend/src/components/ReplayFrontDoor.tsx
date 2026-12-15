@@ -2,7 +2,7 @@ import Card from "./Card"
 import { useEffect, useState } from "react"
 import { formatCount } from "../lib/format"
 
-// The public half of /replay (COI-4486): what anyone sees above the sign-in.
+// The public half of /replay: what anyone sees above the sign-in.
 // Counts and one timestamp, served by GET /preview/replay-front.json.
 
 interface FrontDoor {

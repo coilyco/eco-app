@@ -8,7 +8,7 @@ import type { Recipe, RecipeComponent, RecipeIndex } from "../lib/recipesApi"
 import { recipeAnchor } from "../lib/itemPage"
 import { formatCount, formatDuration, prettifyEcoName } from "../lib/format"
 
-// One recipe, as a card on its product's item page (eco-app#8383). The id is
+// One recipe, as a card on its product's item page. The id is
 // the anchor /recipe?id= redirects to, so a deep link lands on this card.
 
 function craftTime(minutes: number): string {

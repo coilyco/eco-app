@@ -28,7 +28,7 @@ export interface ViewSpec {
   level?: { axis: [number, number, number]; degrees: number }
 }
 
-// The castle is about 150 blocks across. It opens on its tallest tower (COI-2248), the
+// The castle is about 150 blocks across. It opens on its tallest tower, the
 // clock tower, centred and 62 blocks away at a 3 degree rise, from the south-south-east.
 // The tower leaned 4.8 degrees in the capture, so `level` stands it up.
 export const CASTLE_VIEW: ViewSpec = {

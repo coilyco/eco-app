@@ -9,7 +9,7 @@
 //
 // --pages FILE checks the data states instead of the outage ones: the pages in
 // a serve.json (src/test/fixtures/norms), which must each draw a price, against
-// FIXTURE_BUDGETS. Point --base at scripts/kit-check-stub.mjs for it (COI-2617).
+// FIXTURE_BUDGETS. Point --base at scripts/kit-check-stub.mjs for it.
 // --break-css CSS injects a rule after load, the negative control for overflow.
 //
 // Needs a Chromium-family browser on the machine (playwright-core downloads
@@ -39,12 +39,9 @@ const VIEWPORTS = [
 ]
 const FLOOR_PX = 16
 
-// Transfer budgets in KiB, measured on 2026-09-27 and set just above what each
-// route moved then, so a regression fails while today's pages pass. eco-app is
-// a data app: a route's weight is mostly its API payloads, not the shell.
+// Transfer budgets in KiB, set just above what each route moved when measured, so a regression fails while today's pages pass. eco-app is a data app: a route's weight is mostly its API payloads.
 const DEFAULT_BUDGET = 900
 // /cycle-14/castle moves 11974K: 8386K splat, 2388K of its engine, 437K shell, 435K posters, 177K still.
-// Measured live on 2026-10-09, kit-check at 1000px: castle 11990K, biodrive 15374K, terrace-farms 12020K.
 // The splat host sends no Timing-Allow-Origin, so weight is summed on the wire, not by Resource Timing.
 const BUDGETS = {
   "/jobs": 3200,
@@ -56,9 +53,7 @@ const BUDGETS = {
   "/cycle-14/terrace-farms": 12400,
 }
 
-// The data states, in KiB, measured on 2026-10-12 against the trimmed fixtures
-// and set just above what each route moved. The shell is most of it, so a
-// payload that grows past the fixture's few KiB is what a route has to notice.
+// The data states, in KiB, set just above what each route moved against the trimmed fixtures. The shell is most of it, so a payload growing past the fixture's few KiB is what a route has to notice.
 // /item is first through a fresh browser context, so it carries the shell (612K).
 const FIXTURE_DEFAULT = 12
 const FIXTURE_BUDGETS = {
@@ -85,7 +80,6 @@ if (PAGES) routes = JSON.parse(readFileSync(path.resolve(PAGES), "utf8")).pages.
 if (ONLY) routes = routes.filter((r) => ONLY.split(",").includes(r.split("?")[0]))
 const AXE = readFileSync(path.join(HERE, "..", "node_modules", "axe-core", "axe.min.js"), "utf8")
 
-// Runs in the page. Returns everything but axe, which runs separately.
 function inspect(floor) {
   const main = document.querySelector("main") || document.body
   const name = (el) =>
@@ -100,7 +94,6 @@ function inspect(floor) {
     return "rgb(0, 0, 0)"
   }
 
-  // Rendered text below the floor, with SVG text scaled by its screen matrix.
   const small = new Map()
   for (const el of main.querySelectorAll("*")) {
     if (![...el.childNodes].some((c) => c.nodeType === 3 && c.textContent.trim())) continue
@@ -137,7 +130,7 @@ function inspect(floor) {
 }
 
 // Ready is a loaded document with the app drawn into #root. Network quiet is
-// awaited for SETTLE_MS only, and an open request is a note (eco-app#8680).
+// awaited for SETTLE_MS only, and an open request is a note.
 const SETTLE_MS = 15000
 async function open(page, url, errors) {
   const inFlight = new Set()

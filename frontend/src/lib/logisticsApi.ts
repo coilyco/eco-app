@@ -1,23 +1,11 @@
-// Typed client for the logistics board (/preview/logistics.json).
-//
-// This is the "what should I do" plane: cheapest-source lookups, best-resale,
-// cross-store arbitrage spreads, and supply gaps folded out of the live store
-// offers (and history-derived shelf). The backend is `logistics.py`'s
-// `LogisticsReport.to_dict()` — this client mirrors that shape exactly. An
-// earlier draft of this file guessed a flatter contract (`cheapestSources`,
-// `arbitrage.buyPrice`, `supplyGaps.note`) the backend never emitted, so every
-// logistics row rendered as `NaN`; it now tracks the real payload (eco-app#77).
-//
-// The backend sibling may still 404 (reset-gated live shelf, empty history), so
-// fetchLogistics resolves to null on a miss and normalises every array so a
-// partial payload never crashes the panel (eco-app#54).
+// Typed client for the logistics board (/preview/logistics.json): cheapest-source lookups, best-resale, cross-store arbitrage spreads, and supply gaps folded out of live store offers (and history-derived shelf). Mirrors `logistics.py`'s `LogisticsReport.to_dict()` exactly.
+// The backend sibling may still 404 (reset-gated live shelf, empty history), so fetchLogistics resolves to null on a miss and normalises every array so a partial payload never crashes the panel.
 
 import { fetchJsonOrNull } from "./api"
 import type { PriceNorm } from "./priceNorm"
 
 // One store's offer for one item on one side — `ShelfOffer.to_dict()`.
 export interface ShelfOffer {
-  /** Historical price norm (eco-app#8368). Optional while payloads gain it. */
   norm?: PriceNorm | null
   store: string
   owner: string
@@ -35,14 +23,13 @@ export interface ShelfOffer {
 // Cheapest-source / best-resale row: a market with its ranked offers. `cheapest`
 // is the lowest sell price; `best` the highest buy price.
 export interface PricedBoardRow {
-  /** Historical price norm (eco-app#8368). Optional while payloads gain it. */
   norm?: PriceNorm | null
   item: string
   itemPretty: string
   currency: string
   sellerCount?: number
   buyerCount?: number
-  /** null when every seller of this market is out of stock (COI-2045). */
+  /** null when every seller of this market is out of stock. */
   cheapest?: number | null
   best?: number
   soldOutCount?: number
@@ -53,7 +40,6 @@ export interface PricedBoardRow {
 }
 
 export interface ArbitrageSpread {
-  /** Historical price norm (eco-app#8368). Optional while payloads gain it. */
   norm?: PriceNorm | null
   item: string
   itemPretty: string
@@ -67,9 +53,7 @@ export interface ArbitrageSpread {
   sellTo: ShelfOffer
 }
 
-// Who needs a supply-gap item — one citizen's folded demand.
 export interface GapBuyer {
-  /** Historical price norm (eco-app#8368). Optional while payloads gain it. */
   norm?: PriceNorm | null
   owner: string
   store: string
@@ -80,7 +64,6 @@ export interface GapBuyer {
 export type GapReason = "no_supply" | "thin_supply" | "overpriced"
 
 export interface SupplyGap {
-  /** Historical price norm (eco-app#8368). Optional while payloads gain it. */
   norm?: PriceNorm | null
   item: string
   itemPretty: string

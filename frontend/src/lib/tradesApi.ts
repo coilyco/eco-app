@@ -6,7 +6,7 @@ import { request } from "./reach"
 // fall out of them — top buyers/sellers by currency, per-currency volume,
 // most-traded items, and a per-item price-over-time series. Party ids are
 // already joined to names (Buyer/Seller/ShopOwner), falling back to
-// "Citizen #<id>" when the jobs-mod citizens join misses one (eco-app#5).
+// "Citizen #<id>" when the jobs-mod citizens join misses one.
 
 export interface Trade {
   tradeType: string
@@ -50,8 +50,7 @@ export interface TradesLedger {
 }
 
 export async function fetchTradesLedger(signal?: AbortSignal): Promise<TradesLedger> {
-  // limit=0: the SPA renders the full set; the bounded default exists for
-  // MCP callers, who have a response cap the browser does not (eco-app#256).
+  // limit=0: the SPA renders the full set. The bounded default exists for MCP callers, who have a response cap.
   const resp = await request("/preview/get_trades.json?limit=0", { signal })
   if (!resp.ok) {
     throw new Error(`trades ledger fetch failed: HTTP ${resp.status}`)

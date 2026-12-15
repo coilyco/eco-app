@@ -1,13 +1,4 @@
-// Typed client for the market price-intelligence plane (/preview/market.json).
-//
-// The endpoint returns MarketIntelligence.to_dict() from eco_mcp_app/market.py:
-// per-item, per-currency price series folded out of the trades ledger. Each
-// ItemMarket carries daily buckets (median / min / max / units / trades), a
-// median & latest price, and a short-vs-long-window trend verdict (rising /
-// falling / flat, or "insufficient" when the history is too thin). Markets
-// arrive already sorted by (totalTrades, totalVolume) descending, so the head
-// of the list is the most-traded set. Resolves to null on a missing / failing
-// endpoint so the /trade page degrades panel-by-panel (eco-app#54).
+// Typed client for the market price-intelligence plane (/preview/market.json): MarketIntelligence.to_dict() from eco_mcp_app/market.py, per-item, per-currency price series folded out of the trades ledger. Each ItemMarket carries daily buckets (median / min / max / units / trades), a median & latest price, and a short-vs-long-window trend verdict (rising / falling / flat, or "insufficient" when history is too thin). Markets arrive sorted by (totalTrades, totalVolume) descending. Resolves to null on a missing / failing endpoint so /trade degrades panel-by-panel.
 
 import { fetchJsonOrNull } from "./api"
 import type { PriceNorm } from "./priceNorm"
@@ -24,7 +15,6 @@ export interface PriceBucket {
 }
 
 export interface ItemMarket {
-  /** Historical price norm (eco-app#8368). Optional while payloads gain it. */
   norm?: PriceNorm | null
   item: string
   itemPretty: string

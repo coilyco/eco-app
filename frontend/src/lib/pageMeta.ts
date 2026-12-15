@@ -79,7 +79,6 @@ export function applyPageMeta({ title, description, image, canonical }: PageMeta
   put('meta[property="og:url"]', "property", "og:url", canonical ?? null)
 }
 
-// For tests, which build their own document head.
 export function resetPageMeta(): void {
   shell = null
 }

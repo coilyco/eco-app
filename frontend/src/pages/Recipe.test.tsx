@@ -96,7 +96,7 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-// A recipe has no page of its own any more (eco-app#8383): /recipe?id= lands on
+// A recipe has no page of its own any more: /recipe?id= lands on
 // its card on the product's item page.
 describe("Recipe", () => {
   it("redirects to the recipe's card on its product's item page", async () => {

@@ -111,17 +111,13 @@ function elementFor(spec: RouteSpec): ReactElement {
   )
 }
 
-// The rendered shape is spelled out so a consumer (and the parity test) can
-// read `path` and `element` off each entry without casting through unknown.
 type RouteElement = ReactElement<{ path: string; element: ReactElement }>
 
 export function spaRoutes(): RouteElement[] {
   const pages = routeSpecs.map((spec) => (
     <Route key={spec.path} path={spec.path} element={elementFor(spec)} />
   ))
-  // Retired paths (eco-app#90, #93). The service answers a hard load with a
-  // 301 so a crawler collapses the duplicate; this keeps an in-app click on a
-  // stale link working without a round trip.
+  // Retired paths. The service answers a hard load with a 301 so a crawler collapses the duplicate. This keeps an in-app click on a stale link working without a round trip.
   const moved = redirectSpecs.map(({ from, to }) => (
     <Route key={from} path={from} element={<Navigate to={to} replace />} />
   ))

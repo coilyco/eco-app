@@ -1,8 +1,7 @@
-// The historical price norm every price-bearing payload object carries
-// (eco-app#8368). The backend computes it, including `multiple`, so the browser
+// The historical price norm every price-bearing payload object carries.
+// The backend computes it, including `multiple`, so the browser
 // does no basket math. Method: docs/price-history.md. Rendering: docs/frontend/price-norms.md.
 
-// Shared once per payload as `normContext` (stage, currency, caveat).
 export interface NormContext {
   stage?: string | null
   cycle?: number | null
@@ -12,9 +11,8 @@ export interface NormContext {
   source?: string | null
   notes?: string[]
   /** "typical-cycle" on a cycle with no indexed trades yet: referencePrice is then
-   * a typical past cycle's price in credits, not the live currency (COI-4517). */
+   * a typical past cycle's price in credits, not the live currency. */
   referenceBasis?: "cycle" | "typical-cycle" | null
-  /** How far past cycles' price levels ran from a typical one, as [low, high]. */
   indexRange?: [number, number] | null
 }
 
@@ -32,16 +30,13 @@ export interface PriceNorm extends Omit<NormContext, "cycle"> {
   p75?: number | null
   currency?: string | null
   currencyN?: number | null
-  /** The cycle the in-currency median comes from. */
   cycle?: number | null
   /** The price beside it was ranked against referencePrice alone, a typical past
-   * cycle's in credits, so that is the only figure to say (COI-4536). */
+   * cycle's in credits, so that is the only figure to say. */
   typicalOnly?: boolean
-  /** The live cycle, from normContext.cycle. */
   liveCycle?: number | null
 }
 
-// Walks a payload once and merges its normContext into every `norm` it holds.
 export function hydrateNorms<T>(payload: T): T {
   const raw = (payload as { normContext?: NormContext } | null)?.normContext
   if (!raw || typeof raw !== "object") return payload
@@ -68,7 +63,6 @@ export function hydrateNorms<T>(payload: T): T {
 
 export type NormState = "missing" | "none" | "unidentified" | "median" | "reference" | "elsewhere" | "pooled" | "fallback" | "ok"
 
-/** The currency of a price that pools every store's credit, as the item page's suggestion does. */
 export const POOLED_CURRENCY = "pooled credits"
 
 export interface NormText {
@@ -77,7 +71,7 @@ export interface NormText {
   full: string
 }
 
-// Ledger payloads still carry bare currency ids until eco-app#217 resolves them.
+// Ledger payloads still carry bare currency ids.
 function isBareCurrencyId(currency: string | null | undefined): boolean {
   return !!currency && /^\d+$/.test(currency.trim())
 }
@@ -125,7 +119,6 @@ export function isTypicalCycle(norm: PriceNorm | null | undefined): boolean {
   return norm?.referenceBasis === "typical-cycle"
 }
 
-/** The span a typical-cycle reference covers, from how far past cycles ran from typical. */
 export function typicalSpan(norm: PriceNorm): [number, number] | null {
   if (norm.referencePrice == null || !norm.indexRange) return null
   return [norm.referencePrice * norm.indexRange[0], norm.referencePrice * norm.indexRange[1]]
@@ -156,7 +149,6 @@ export function multipleFor(norm: PriceNorm, price: number | null | undefined, c
   return norm.multiple ?? null
 }
 
-// `currency` is the currency of the price this norm sits beside, as the page has it.
 export function describeNorm(
   norm: PriceNorm | null | undefined,
   currency?: string | null,
@@ -180,7 +172,7 @@ export function describeNorm(
   const fallback = norm.fallback ? ` ${norm.fallback.charAt(0).toUpperCase()}${norm.fallback.slice(1)}.` : ""
   if (currency === POOLED_CURRENCY) {
     // Credits are not converted either way, so a typical past cycle's credit price
-    // is the one number a pooled price can sit beside (COI-4517).
+    // is the one number a pooled price can sit beside.
     const typical = isTypicalCycle(norm) && norm.referencePrice != null
     return {
       state: "pooled",

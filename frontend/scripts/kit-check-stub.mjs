@@ -1,5 +1,5 @@
-// A deterministic stand-in for the data plane, in front of the fused service
-// (COI-2617). It answers the /preview/*.json routes the price pages read from
+// A deterministic stand-in for the data plane, in front of the fused service.
+// It answers the /preview/*.json routes the price pages read from
 // the committed, trimmed production payloads in src/test/fixtures/norms (the
 // same files and route map priceNormsRender.test.tsx renders) and forwards
 // everything else, the shell included, to the real service.

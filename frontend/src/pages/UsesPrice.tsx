@@ -174,10 +174,7 @@ function MarketSummary({ row }: { row: ItemMarket }) {
   )
 }
 
-// The flagship "How should I price X?" page (eco-app#104). It reads the live
-// market band, the current shelf comparison, and the recipe cost roll-up when
-// available. Each fetch is
-// independent so a missing plane degrades in place instead of blanking the page.
+// The flagship "How should I price X?" page. Reads the live market band, the current shelf comparison, and the recipe cost roll-up when available. Each fetch is independent so a missing plane degrades in place.
 export default function UsesPrice() {
   const [params, setParams] = useSearchParams()
   const item = params.get("item") ?? ""
@@ -201,10 +198,7 @@ export default function UsesPrice() {
         confidence,
       }
       : null
-  // Refresh contract lives in freshness.ts, not here (eco-app#201). This is
-  // the page-level market spine — the only plane here that was locked to
-  // initial load. The item and currency detail fetches below already re-run on
-  // their own parameters.
+  // Refresh contract lives in freshness.ts. This is the page-level market spine; the item and currency detail fetches below already re-run on their own parameters.
   const spinePlane = useFreshData("shopCheck", async (signal) => {
     const [market, logistics] = await panels([fetchMarket(signal), fetchLogistics(signal)])
     return { market, logistics }

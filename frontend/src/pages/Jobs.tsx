@@ -19,8 +19,8 @@ import { useFreshData } from "../lib/useFreshData"
 import { panels } from "../lib/reach"
 
 // Survivalist and Self Improvement are the universal starter skills — every
-// citizen has them, so they carry no signal and only clutter the roster
-// (eco-app#94). We filter them out of every jobs surface (professions,
+// citizen has them, so they carry no signal and only clutter the roster.
+// We filter them out of every jobs surface (professions,
 // specialties, per-player skill lists, and skill trees) in one place here.
 // Matching on the prettified, whitespace-collapsed name catches both the jobs
 // API's display names ("Self Improvement") and raw Eco ids
@@ -132,8 +132,8 @@ function coveredByRole(roles: string[]): boolean {
   return roles.some((role) => COVERAGE_ROLES.has(role))
 }
 
-// A specialty someone has taken that fewer than two Active or Long Term players cover
-// (COI-752). Nobody covering it comes first, then one, and within each the specialty
+// A specialty someone has taken that fewer than two Active or Long Term players cover.
+// Nobody covering it comes first, then one, and within each the specialty
 // more players have taken, since losing it costs more.
 export function coverageGaps(specialties: SpecialtyStat[]): SpecialtyStat[] {
   return specialties
@@ -239,8 +239,6 @@ function ProfessionCard({
   )
 }
 
-// Who to ask for a craft: one row a specialty, so the roster reads at a glance
-// instead of as a long grid of cards (COI-4723).
 function SpecialtyTable({ specialties }: { specialties: SpecialtyStat[] }) {
   return (
     <section data-testid="jobs-specialties" aria-labelledby="jobs-specialties-title">
@@ -343,9 +341,7 @@ export default function Jobs() {
   const jobsMain = useJobsData()
   const { data, error, loading } = jobsMain
 
-  // Refresh contract lives in freshness.ts, not here (eco-app#201). The value
-  // spine is enrichment over the current-state tables, and a failure leaves
-  // those tables exactly as they were before this surface existed.
+  // Refresh contract lives in freshness.ts. The value spine enriches the current-state tables, and a failure leaves them untouched.
   const jobsPlane = useFreshData("jobs", async (signal) => {
     const [recipeIndex, logistics, market, trades] = await panels([
       fetchRecipeIndexWithCost(signal),
@@ -362,13 +358,12 @@ export default function Jobs() {
   const valueLoaded = !jobsPlane.loading
 
 
-  // Drop universal starter skills from the current-state surfaces (eco-app#94).
   const professions = useMemo(
     () => (data?.professions ?? []).filter((s) => !isUniversalSkill(s.profession)),
     [data],
   )
   // The API also lists each profession as a specialty of "Other", which only
-  // repeats the Professions section (COI-4723).
+  // repeats the Professions section.
   const specialties = useMemo(() => {
     const roots = new Set((data?.professions ?? []).map((p) => p.profession))
     return (data?.specialties ?? []).filter(

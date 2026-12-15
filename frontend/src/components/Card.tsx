@@ -1,6 +1,6 @@
 import type { ComponentPropsWithRef, ElementType } from "react"
 
-// The one raised surface (COI-4785): only a big short heading sits on the plain
+// The one raised surface: only a big short heading sits on the plain
 // background, and everything else sits in one of these. docs/frontend/cards.md.
 
 type CardProps<T extends ElementType> = { as?: T } & Omit<ComponentPropsWithRef<T>, "as">

@@ -1,4 +1,4 @@
-// The `/daily` page's data: one server day of the cycle (COI-4536, docs/daily.md).
+// The `/daily` page's data: one server day of the cycle (docs/daily.md).
 import type { PriceNorm } from "./priceNorm"
 import { request } from "./reach"
 

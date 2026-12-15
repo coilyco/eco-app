@@ -45,7 +45,6 @@ export interface SpecialtyUnlock {
 }
 
 export interface ItemPriceHistory {
-  /** Historical price norm (eco-app#8368). Optional while payloads gain it. */
   norm?: PriceNorm | null
   view: "item-price-history"
   fetchedAtISO: string

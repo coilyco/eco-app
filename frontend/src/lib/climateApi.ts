@@ -1,10 +1,5 @@
 import { request } from "./reach"
-// Typed client for the climate snapshot (/preview/get_climate.json).
-//
-// The endpoint returns compute_climate_payload() from eco_mcp_app/climate.py:
-// headline status + narrative, four atmosphere KPIs, the CO2 source/sink
-// breakdown, the CO2-effects mechanic, and a plain-language explainer — the
-// same data the in-game pollution-machine status panel surfaces.
+// Typed client for the climate snapshot (/preview/get_climate.json): compute_climate_payload() from eco_mcp_app/climate.py, the same data the in-game pollution-machine status panel surfaces.
 
 export interface ClimateKpi {
   current: number | null
@@ -85,7 +80,6 @@ export interface Effects {
   source: "live" | "default"
   temperature: EffectAxis
   sea_level: EffectAxis
-  // Extra Eco climate knobs, present only when the server emits them.
   pollution_multiplier?: number
   max_co2_per_day_from_animals?: number
   min_co2_per_day_from_plants?: number
@@ -119,7 +113,6 @@ export interface PollutersBlock {
   // which is different from a world that simply has no polluting devices.
   available: boolean
   devices: Polluter[]
-  // Totals cover every device even when `devices` was cut down for an MCP caller.
   total_devices: number
   operating_devices: number
   total_rate_per_hour: number | null
@@ -145,7 +138,6 @@ export interface ClimateSnapshot {
   effects: Effects
   explainer: string[]
   earth_match: EarthMatch | null
-  // Optional so a payload from before the device list shipped still parses.
   polluters?: PollutersBlock
   fetched_at_iso: string
 }
@@ -158,8 +150,6 @@ async function getClimate(url: string, signal?: AbortSignal): Promise<ClimateSna
   return (await resp.json()) as ClimateSnapshot
 }
 
-// The bounded payload: enough for the headline numbers, and the cut the home
-// page pulse takes.
 export function fetchClimate(signal?: AbortSignal): Promise<ClimateSnapshot> {
   return getClimate("/preview/get_climate.json", signal)
 }

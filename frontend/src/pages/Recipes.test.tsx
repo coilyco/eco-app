@@ -103,8 +103,6 @@ describe("Recipes", () => {
 
   it("filters by product/ingredient name via ?q=", async () => {
     stubFetch(INDEX)
-    // "Iron Bar" is an ingredient of Steel Bar only, so the search on the
-    // ingredient name keeps that one row.
     renderRecipes("/recipes?q=iron")
 
     await waitFor(() => {
@@ -116,7 +114,6 @@ describe("Recipes", () => {
 
   it("reverse-lookup ?ingredient= keeps only recipes that consume it", async () => {
     stubFetch(INDEX)
-    // SteelBarItem is consumed only by the Steel Axe recipe.
     renderRecipes("/recipes?ingredient=SteelBarItem")
 
     await waitFor(() => {

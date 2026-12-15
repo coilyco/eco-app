@@ -2,7 +2,7 @@ import Card from "./Card"
 import type { ReactNode } from "react"
 import { groupChains, type ServerBrief } from "../lib/serverBrief"
 
-// The reviewed half of the homepage (eco-app#8306): settings, skill trees,
+// The reviewed half of the homepage: settings, skill trees,
 // and notes, rendered from data/server_brief.json. Nothing here reads
 // live status, so all of it stays on screen through an outage.
 

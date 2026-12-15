@@ -1,17 +1,9 @@
-// Typed client for the store & trader directory (/preview/stores.json).
-//
-// The endpoint returns StoreDirectory.to_dict() from eco_mcp_app/stores.py: the
-// trades ledger folded into two directories — one row per store (owner,
-// location, volume, sell/buy split, top items) and one per trader (name,
-// volume, stores operated, top sells/buys). Party ids are already joined to
-// names. Resolves to null on a missing / failing endpoint so the /trade page
-// degrades panel-by-panel (eco-app#54).
+// Typed client for the store & trader directory (/preview/stores.json): StoreDirectory.to_dict() from eco_mcp_app/stores.py, the trades ledger folded into one row per store and one per trader. Party ids are already joined to names. Resolves to null on a missing / failing endpoint so /trade degrades panel-by-panel.
 
 import { fetchJsonOrNull } from "./api"
 import type { PriceNorm } from "./priceNorm"
 
 export interface StoreItemRow {
-  /** Historical price norm (eco-app#8368). Optional while payloads gain it. */
   norm?: PriceNorm | null
   item: string
   pretty: string
@@ -69,8 +61,7 @@ export interface StoreDirectory {
 }
 
 export async function fetchStores(signal?: AbortSignal): Promise<StoreDirectory | null> {
-  // limit=0: the SPA renders the full set; the bounded default exists for
-  // MCP callers, who have a response cap the browser does not (eco-app#256).
+  // limit=0: the SPA renders the full set. The bounded default exists for MCP callers, who have a response cap.
   const body = await fetchJsonOrNull<StoreDirectory>(
     "/preview/stores.json?limit=0",
     signal,

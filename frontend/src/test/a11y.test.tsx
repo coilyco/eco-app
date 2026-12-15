@@ -14,7 +14,6 @@ import SHELL from "../../index.html?raw"
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "best-practice"]
 const LAYOUT_RULES = ["color-contrast", "scrollable-region-focusable"]
 
-// A concrete URL for each manifest path that takes a parameter.
 const SAMPLE: Record<string, string> = {
   "/jobs/*": "/jobs",
   "/users/:hex": "/users/636f696c79736972656e",

@@ -63,7 +63,7 @@ describe("render", () => {
   })
 
   it("keeps a card over a photograph under 300 KB, as a palette png", async () => {
-    // The lossless render of the castle card is about 670 KB (eco-app#8586).
+    // The lossless render of the castle card is about 670 KB.
     for (const job of jobs().filter((j) => j.photo)) {
       const png = await render(job)
       expect(png.length, job.image).toBeLessThan(300 * 1024)

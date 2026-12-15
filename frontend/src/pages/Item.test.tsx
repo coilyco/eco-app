@@ -228,12 +228,10 @@ describe("Item", () => {
     await waitFor(() => {
       expect(screen.getByTestId("item-pill")).toHaveTextContent("1 trades · 13 made")
     })
-    // Actionable summary: crafters, supply, demand.
     expect(screen.getByTestId("item-crafters")).toHaveTextContent("Reihtnog")
     expect(screen.getByTestId("item-supply")).toHaveTextContent("coilysiren's Store")
     expect(screen.getByTestId("item-demand")).toHaveTextContent("rei")
 
-    // Merged feed: a trade line and a compressed craft run.
     const rows = screen.getAllByTestId("item-feed-row")
     expect(rows).toHaveLength(3)
     expect(rows[0]).toHaveTextContent("coilysiren sold 2 Mortar to rei @ 10 Credit")
@@ -308,7 +306,6 @@ describe("Item", () => {
     expect(screen.getByTestId("item-reference-basis")).toHaveTextContent("Only 1 sale this cycle so far")
     cleanup()
 
-    // Five sales is enough to stand on its own.
     stubPivotFetch({ ...PIVOT, trades: Array(5).fill(trades[0]), tradeCount: 5, norm })
     renderItem()
     await screen.findByTestId("item-suggestion-ask")
