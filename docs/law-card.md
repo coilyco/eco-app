@@ -22,5 +22,6 @@ the file and is not a capture. A real capture takes precedence wherever one exis
 * **Not drawn** - the game's real icons and font. Icons are flat glyphs drawn here, picked by the icon name Eco
   writes (person, coin, district, species, account, requirements, title, and one for any event). Up to 4
   sections and 40 rows per panel are drawn, and the rest are counted.
+* **Browsing** - [laws-section](laws-section.md) lists every mounted law on the site.
 * **Cache** - each rendered image is kept per key and file mtime, and served with a five minute `Cache-Control`.
 * **Tests** - `tests/mcp/test_law_card.py` runs on a made-up law, never on a real server's.

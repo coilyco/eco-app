@@ -50,6 +50,7 @@ from starlette.staticfiles import StaticFiles
 from . import (
     discord_auth,
     law_card,
+    law_catalog,
     link_preview_pages,
     norms,
     page_auth,
@@ -438,6 +439,21 @@ def create_app(route_registry: DualRouteRegistry | None = None) -> Starlette:
         )
         return (route, found) if found else None
 
+    def _law_head(head: seo.Head, key: str) -> seo.Head:
+        """A shared /law link says that law, in the game's own first clause, over its own card."""
+        found = law_catalog.catalog(os.getenv(law_card.LAW_DIR_ENV)).get(key)
+        if found is None:
+            return head
+        site = seo.public_site()
+        return replace(
+            head,
+            url=f"{site}/law?key={key}",
+            og_title=f"{found.title} | Eco via Sirens",
+            og_description=found.summary or head.og_description,
+            image=f"{site}/og/law.png?key={key}",
+            image_alt=f"{found.title}, rendered from the law file",
+        )
+
     async def _shell(request: Request, path: str) -> Response:
         """The SPA shell for this URL: its crawl posture in headers, its words in `<head>`.
 
@@ -453,9 +469,12 @@ def create_app(route_registry: DualRouteRegistry | None = None) -> Starlette:
         head = seo.head_for(path)
         if head is not None:
             budget = budget_for(request.headers.get("user-agent", ""))
-            told = await _preview(path, request.query_params, budget)
-            if told is not None:
-                head = _aimed(head, *told)
+            if seo.route_path(path) == "/law":
+                head = _law_head(head, request.query_params.get("key", ""))
+            else:
+                told = await _preview(path, request.query_params, budget)
+                if told is not None:
+                    head = _aimed(head, *told)
             document = shell_head.apply(document, head)
         document = web_analytics.apply(document, beacon_token)
         etag = f'"{hashlib.sha256(document.encode()).hexdigest()[:32]}"'
@@ -516,6 +535,20 @@ def create_app(route_registry: DualRouteRegistry | None = None) -> Starlette:
             while len(law_pngs) > CARDS_KEPT:
                 law_pngs.popitem(last=False)
         return Response(png, media_type="image/png", headers={"Cache-Control": CARD_CACHE_CONTROL})
+
+    async def laws_api(_: Request) -> Response:
+        """`/api/laws`: every mounted law's title, terms and first clause. docs/laws-section.md."""
+        directory = os.getenv(law_card.LAW_DIR_ENV)
+        listed = await asyncio.to_thread(law_catalog.listing, directory)
+        return JSONResponse(listed, headers={"Cache-Control": CARD_CACHE_CONTROL})
+
+    async def law_api(request: Request) -> Response:
+        """`/api/laws/{key}`: one law's full plain text, in Eco's own words and order."""
+        directory = os.getenv(law_card.LAW_DIR_ENV)
+        found = await asyncio.to_thread(law_catalog.detail, directory, request.path_params["key"])
+        if found is None:
+            return PlainTextResponse("Not found", status_code=404)
+        return JSONResponse(found, headers={"Cache-Control": CARD_CACHE_CONTROL})
 
     async def robots_txt(_: Request) -> Response:
         """`/robots.txt` — served by the app, not left to the catch-all.
@@ -847,6 +880,8 @@ def create_app(route_registry: DualRouteRegistry | None = None) -> Starlette:
         Route("/healthz", healthz, methods=["GET"]),
         Route("/og/fact.png", preview_card, methods=["GET"]),
         Route("/og/law.png", law_png, methods=["GET"]),
+        Route("/api/laws", laws_api, methods=["GET"]),
+        Route("/api/laws/{key}", law_api, methods=["GET"]),
         Route("/page-auth", page_auth_status, methods=["GET"]),
         Route("/page-auth", page_auth_verify, methods=["POST"]),
         Route("/auth/discord/login", discord_auth.login, methods=["GET"]),

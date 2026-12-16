@@ -203,6 +203,27 @@
       "description": "How many of each species are alive on the Eco via Sirens world right now, and each one's population curve across this cycle."
     },
     {
+      "path": "/laws",
+      "previewTitle": "Laws on the Eco via Sirens server: the game's own text, to copy",
+      "previewDescription": "Example laws with the text exactly as Eco words it, selectable, and a picture drawn from each law file",
+      "component": "Laws",
+      "crawl": "index",
+      "image": "/og/laws.png",
+      "title": "Laws | Eco via Sirens",
+      "description": "Example laws for the Eco via Sirens server, each with the game's own text to copy and a picture drawn from the law file."
+    },
+    {
+      "path": "/law",
+      "previewTitle": "A law on the Eco via Sirens server: the game's own text, to copy",
+      "previewDescription": "One law with the text exactly as Eco words it, selectable, and a picture drawn from the law file",
+      "component": "Law",
+      "image": "/og/law-page.png",
+      "crawl": "noindex",
+      "title": "Law text and card | Eco via Sirens",
+      "description": "One law on the Eco via Sirens server: its text as the game words it, and a picture drawn from the law file.",
+      "note": "One page per law keyed by ?key=, holding the full text and the card. A few dozen URLs over one shell."
+    },
+    {
       "path": "/cycle-14",
       "previewTitle": "Cycle 14 in 3D: the castle, the BioDrive station, and the terrace farms",
       "previewDescription": "3 places on the Eco via Sirens server, captured as 3D scenes you can look around in // La Croisée des Bois castle // Scuba Steve's BioDrive station // Ice Dragon's terrace farms and bridge",
