@@ -16,6 +16,8 @@ import Home from "./pages/Home"
 import Item from "./pages/Item"
 import Items from "./pages/Items"
 import Jobs from "./pages/Jobs"
+import Law from "./pages/Law"
+import Laws from "./pages/Laws"
 import MapPage from "./pages/Map"
 import Mods from "./pages/Mods"
 import Recipe from "./pages/Recipe"
@@ -69,6 +71,8 @@ const PAGES: Record<string, () => ReactElement> = {
   UsesShopCheck,
   Map: MapPage,
   Species,
+  Laws,
+  Law,
   Replay,
   Cycle14Index,
   CastleSplat,

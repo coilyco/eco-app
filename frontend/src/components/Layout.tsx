@@ -24,6 +24,7 @@ const NAV: Array<[string, string]> = [
   ["/recipes", "Recipes"],
   ["/crafting", "Crafting"],
   ["/map", "World"],
+  ["/laws", "Laws"],
 ]
 
 function Brand() {

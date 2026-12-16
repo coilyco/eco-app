@@ -135,6 +135,10 @@ export const REFRESH_CONTRACTS = {
     mode: "static",
     rationale: "Taxonomy and wiki text are external reference data on a 7-day cache.",
   },
+  laws: {
+    mode: "static",
+    rationale: "The published laws change when the mounted law files do, which is a deploy.",
+  },
   map: {
     mode: "static",
     rationale:

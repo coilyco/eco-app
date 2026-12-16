@@ -2626,3 +2626,62 @@ section > .filter-row:not(:last-child) {
     display: none;
   }
 }
+
+.laws-list {
+  display: grid;
+  gap: 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.laws-item {
+  display: grid;
+  grid-template-columns: minmax(0, 18rem) 1fr;
+  gap: 1rem;
+  align-items: start;
+}
+
+.laws-thumb img,
+.law-card img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.laws-summary {
+  margin: 0.25rem 0 0.5rem;
+}
+
+.laws-terms {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  padding: 0;
+  list-style: none;
+}
+
+.law-view {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.law-lines {
+  white-space: pre-wrap;
+  font: inherit;
+  margin: 0.25rem 0 1rem;
+  user-select: text;
+}
+
+.law-card figcaption,
+.law-copied {
+  color: var(--k-dim);
+}
+
+@media (max-width: 800px) {
+  .laws-item,
+  .law-view {
+    grid-template-columns: 1fr;
+  }
+}
