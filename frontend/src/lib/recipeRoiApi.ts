@@ -5,7 +5,8 @@ import { request } from "./reach"
 export type RoiVerdict = "positive" | "neutral" | "negative" | "unknown" | "skill"
 
 export interface RoiLine {
-  role: "product" | "byproduct" | "ingredient"
+  // "labor" is the calories line, priced at the calorie rate (COI-5374).
+  role: "product" | "byproduct" | "ingredient" | "labor"
   item: string
   displayName: string
   isTag: boolean
@@ -16,7 +17,9 @@ export interface RoiLine {
   low: number | null
   high: number | null
   /** "iqr" when the band is the item's own trade spread, "fallback" for the +-25% thin-data band. */
-  spread: "iqr" | "fallback" | null
+  spread: "iqr" | "fallback" | "rate" | null
+  /** On the labor line, how the calorie rate was set. */
+  rateMethod?: string
 }
 
 export interface RecipeRoi {
@@ -62,6 +65,7 @@ export interface RecipeRoiPayload {
   caveat: string
   source: string
   laborPrices: { caloriePrice: number; minutePrice: number }
+  calorieRate: { perCalorie: number; per1000Calories: number; method: string }
   modAttribution: { available: boolean; note: string | null }
   coverage: RoiCoverage
   byMod: RoiModRow[]

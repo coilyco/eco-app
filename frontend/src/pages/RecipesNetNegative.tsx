@@ -91,6 +91,12 @@ export default function RecipesNetNegative() {
               {formatCount(data.coverage.skill)} make skill books or scrolls, which are worth their unlock rather than a
               market price and are left out.
             </p>
+            {data.calorieRate && (
+            <p className="section-sub" data-testid="roi-calorie-rate">
+              Labor calories are priced at {formatMoney(data.calorieRate.per1000Calories)} per 1,000 calories (
+              {data.calorieRate.method}) and counted with the inputs. Set your own rate below.
+            </p>
+            )}
             {!data.modAttribution.available && (
               <p className="section-sub">Mod attribution is off here: {data.modAttribution.note}.</p>
             )}
@@ -124,7 +130,7 @@ export default function RecipesNetNegative() {
                 />
               </label>{" "}
               <button className="button" type="submit">
-                Add labor
+                Reprice
               </button>
             </form>
             <p className="section-sub">

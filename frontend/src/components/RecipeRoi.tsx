@@ -35,7 +35,25 @@ export function RoiNet({ roi }: { roi: RecipeRoi }) {
   )
 }
 
+function LaborRow({ line }: { line: RoiLine }) {
+  const per1000 = (line.unitPrice ?? 0) * 1000
+  return (
+    <tr data-testid="roi-line-labor">
+      <td>labor</td>
+      <td>
+        {formatCount(line.quantity)} calories{" "}
+        <span className="section-sub">
+          (at {formatMoney(per1000)} per 1,000, {line.rateMethod ?? "set rate"})
+        </span>
+      </td>
+      <td className="num">{formatMoney(per1000)} / 1k</td>
+      <td className="num">{line.subtotal == null ? "—" : `−${formatMoney(line.subtotal)}`}</td>
+    </tr>
+  )
+}
+
 function LineRow({ line }: { line: RoiLine }) {
+  if (line.role === "labor") return <LaborRow line={line} />
   const sign = line.role === "ingredient" ? "−" : "+"
   return (
     <tr data-testid="roi-line">
@@ -113,9 +131,9 @@ export default function RecipeRoiBlock({ roi }: { roi: RecipeRoi }) {
         </tbody>
       </table>
       <p className="section-sub" data-testid="roi-labor">
-        Labor is not priced: {formatCount(roi.laborCalories)} calories, craft time{" "}
-        {roi.craftMinutes ? formatDuration(roi.craftMinutes * 60) : "none"}.
-        {roi.netOfLabor != null && <> Net of labor at your prices: {signedMoney(roi.netOfLabor, formatMoney)}.</>}{" "}
+        Inputs include {formatCount(roi.laborCalories)} labor calories at the calorie rate above. Craft time (
+        {roi.craftMinutes ? formatDuration(roi.craftMinutes * 60) : "none"}) is not priced.
+        {roi.netOfLabor != null && <> Net of craft time at your price: {signedMoney(roi.netOfLabor, formatMoney)}.</>}{" "}
         Base quantities, before upgrade modules and talents. Prices move, so this is not a guarantee.{" "}
         <Link className="linklike" to="/recipes/net-negative">
           Every net-negative recipe

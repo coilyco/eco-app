@@ -20,6 +20,7 @@ from __future__ import annotations
 from pydantic import BaseModel, ConfigDict, Field
 
 from .dual_routes import DualRouteRegistry
+from .labor_price import calorie_price as default_calorie_price
 from .public_routes import ToolInvoker, register_json_route
 
 # What an MCP client can absorb. The SPA passes limit=0 for the whole graph.
@@ -65,9 +66,9 @@ class RecipesInput(BaseModel):
     )
     # Aliased rather than renamed: the SPA already sends these spellings.
     calorie_price: float = Field(
-        default=0.0,
+        default_factory=default_calorie_price,
         alias="caloriePrice",
-        description="Currency per calorie, to monetize the labor axis.",
+        description="Currency per calorie. Defaults to 1 per 1,000 calories.",
     )
     minute_price: float = Field(
         default=0.0,
@@ -98,8 +99,8 @@ class PriceRecipeInput(BaseModel):
         description="Eco server whose market prices the leaves. Omit for the default.",
     )
     calorie_price: float = Field(
-        default=0.0,
-        description="Currency per calorie, to monetize the labor axis. 0 leaves it unpriced.",
+        default_factory=default_calorie_price,
+        description="Currency per calorie. Defaults to 1 per 1,000, and 0 leaves it unpriced.",
     )
     minute_price: float = Field(
         default=0.0,
