@@ -316,6 +316,20 @@ def build_logistics(
     # Keep the last-writer-wins offer per (store, item, currency, side): a live
     # offer overwrites a history one for the same shelf line (see `_merge`).
     everything = list(offers)
+    # "What about Ase'eed?" arrives as item=. An item word that matches no item
+    # but is part of a store's name or owner is the store, because the caller
+    # then retried item spellings until its step budget ran out (COI-5347). Any
+    # item hit keeps the item reading, so "Corn" never turns into a store.
+    item_read_as_store: str | None = None
+    if want_item and want_store is None and not exact_item:
+        named = _norm_store(item or "")
+        if (
+            named
+            and not any(_item_matches(o, want_item) for o in everything)
+            and any(_store_matches(o, named) for o in everything)
+        ):
+            item_read_as_store = (item or "").strip()
+            store, want_store, item, want_item = item, named, None, None
     # The price boards take paid lines only: a 0 or negative price would read there as the
     # best deal. A named store own shelf takes every line.
     priced = [o for o in everything if o.price > 0]
@@ -589,6 +603,12 @@ def build_logistics(
         report.warnings.append(
             f"not enough market depth for arbitrage: need ≥{min_depth} distinct stores, "
             f"saw {report.total_stores} (cheapest-source / best-resale still shown)"
+        )
+    if item_read_as_store is not None:
+        report.warnings.insert(
+            0,
+            f"item={item_read_as_store!r} is not an item. It is part of a store's name, so "
+            "this is that store's shelf. Ask by store= for a shop or a player.",
         )
     return report
 

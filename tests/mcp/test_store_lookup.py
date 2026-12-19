@@ -217,6 +217,42 @@ def test_a_name_that_matches_is_never_replaced_by_a_nearer_one() -> None:
     assert report.store_resolved_from is None and report.stores_matched == 1
 
 
+# Mode 2b: a follow-up like "What about <store>?" arrives as an item (COI-5347).
+
+
+def _item_only(query: str):
+    unlisted: dict[str, dict[str, int]] = {}
+    offers = parse_live_stores(_fixture_stores(twin=False), unlisted)
+    return build_logistics(offers, item=query, unlisted=unlisted)
+
+
+def test_a_store_name_given_as_an_item_answers_with_that_stores_shelf() -> None:
+    report = _item_only("Lumberaholics")
+    assert report.stores_matched == 1 and report.stores[0]["owner"] == "redwood"
+    assert report.warnings[0].startswith("item='Lumberaholics' is not an item")
+    assert report.reply is not None and "Lumberaholics" in report.reply
+
+
+def test_an_owner_handle_given_as_an_item_is_read_as_the_store_too() -> None:
+    report = _item_only("redwood")
+    assert report.stores_matched == 1 and report.stores[0]["store"] == "redwood's Lumberaholics"
+
+
+def test_a_word_that_matches_an_item_stays_an_item_even_inside_a_store_name() -> None:
+    # "Lumber" is an item on one shelf and a prefix of a store name: the item wins.
+    report = _item_only("Lumber")
+    assert report.stores_matched is None or report.stores_matched == 0
+    assert report.stores == [] and report.total_offers >= 1
+    assert not any("is not an item" in w for w in report.warnings)
+
+
+def test_an_item_nobody_sells_and_no_store_bears_stays_a_lookup_miss() -> None:
+    report = _item_only("Flibbertigibbet")
+    assert report.stores == [] and report.total_offers == 0
+    assert any("not recognized" in w for w in report.warnings)
+    assert not any("is not an item" in w for w in report.warnings)
+
+
 # Mode 3: a long shelf reports its true count, or says the list was cut.
 
 
