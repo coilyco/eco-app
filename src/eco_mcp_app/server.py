@@ -965,7 +965,10 @@ def _format_recipes_markdown(payload: dict[str, Any], tool: str) -> str:
         lines.append("_No recipe matched that filter._")
     for recipe in recipes[:10]:
         product = (recipe.get("product") or {}).get("displayName") or recipe.get("name", "?")
-        skill = (recipe.get("skill") or {}).get("name") or "no skill"
+        skill_ref = recipe.get("skill") or {}
+        skill = skill_ref.get("name") or "no skill"
+        if skill_ref.get("name") and skill_ref.get("level"):
+            skill = f"{skill} {skill_ref['level']}"
         station = recipe.get("craftStation") or recipe.get("station") or "no station"
         line = f"- **{product}** — {skill} at {station}"
         cost = recipe.get("cost") or {}
@@ -977,6 +980,16 @@ def _format_recipes_markdown(payload: dict[str, Any], tool: str) -> str:
             if margin is not None:
                 line += f" · margin {margin:+.0f}%"
         lines.append(line)
+    shown = recipes[:10]
+    for product in dict.fromkeys(
+        (r.get("product") or {}).get("displayName") for r in shown if r.get("product")
+    ):
+        rivals = [r for r in shown if (r.get("product") or {}).get("displayName") == product]
+        if product and len(rivals) > 1:
+            lines.append(
+                f"- **{product}** has {len(rivals)} recipes above. Each one makes it on its own, "
+                "so their skill requirements are alternatives, not a combined requirement."
+            )
     for warning in payload.get("warnings") or []:
         lines.append(f"- ⚠ {warning}")
     return "\n".join(lines)
