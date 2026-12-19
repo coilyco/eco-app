@@ -15,6 +15,8 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from .labor_price import calorie_price as default_calorie_price
+from .labor_price import calorie_rate
 from .mods import MODS_DIR_ENV
 from .norms import LiveContext, Norms
 from .recipes import Recipe, RecipeComponent, RecipeIndex
@@ -136,7 +138,7 @@ def recipe_roi(
     recipe: Recipe,
     tags: dict[str, list[str]],
     price: PriceFn,
-    calorie_price: float = 0.0,
+    calorie_price: float | None = None,
     minute_price: float = 0.0,
     skill: frozenset[str] = frozenset(),
 ) -> dict[str, Any]:
@@ -145,13 +147,33 @@ def recipe_roi(
     The range is worst case to best case: outputs at the low end of their usual
     band against inputs at the high end, and the reverse. A range that includes
     zero is neutral, so only a recipe that loses money across it is negative.
+    Labor calories are a cost line at `calorie_price` (the labor_price rate when
+    None), the same at both ends of the range.
     """
+    per_cal = default_calorie_price() if calorie_price is None else calorie_price
     lines = [
         _line("product", recipe.product, tags, price),
         *(_line("byproduct", c, tags, price) for c in recipe.byproducts),
         *(_line("ingredient", c, tags, price) for c in recipe.ingredients),
     ]
     unpriced = sorted({ln["item"] for ln in lines if ln["unitPrice"] is None})
+    calories = round(recipe.labor_cost * per_cal, 4)
+    lines.append(
+        {
+            "role": "labor",
+            "item": "Calories",
+            "displayName": "Calories",
+            "isTag": False,
+            "pricedAs": None,
+            "quantity": recipe.labor_cost,
+            "unitPrice": per_cal,
+            "subtotal": calories,
+            "low": calories,
+            "high": calories,
+            "spread": "rate",
+            "rateMethod": calorie_rate(calorie_price)["method"],
+        }
+    )
     out: dict[str, Any] = {
         "recipe": recipe.name,
         "displayName": recipe.display_name,
@@ -176,8 +198,8 @@ def recipe_roi(
         return out
     if unpriced:
         return out
-    outs = [ln for ln in lines if ln["role"] != "ingredient"]
-    ins = [ln for ln in lines if ln["role"] == "ingredient"]
+    outs = [ln for ln in lines if ln["role"] in ("product", "byproduct")]
+    ins = [ln for ln in lines if ln["role"] in ("ingredient", "labor")]
     output = sum(ln["subtotal"] for ln in outs)
     inputs = sum(ln["subtotal"] for ln in ins)
     net = output - inputs
@@ -192,9 +214,8 @@ def recipe_roi(
         roiPct=round(100 * net / inputs, 1) if inputs > 0 else None,
         verdict="positive" if low > 0 else "negative" if high < 0 else "neutral",
     )
-    if calorie_price or minute_price:
-        labor = recipe.labor_cost * calorie_price + recipe.craft_minutes * minute_price
-        out["netOfLabor"] = round(net - labor, 2)
+    if minute_price:
+        out["netOfLabor"] = round(net - recipe.craft_minutes * minute_price, 2)
     return out
 
 
@@ -271,7 +292,7 @@ def roi_payload(
     recipe: str | None = None,
     verdict: str | None = None,
     mods_root: str | None = None,
-    calorie_price: float = 0.0,
+    calorie_price: float | None = None,
     minute_price: float = 0.0,
 ) -> dict[str, Any]:
     """ROI rows for the whole graph, one product, or one recipe, with coverage."""
@@ -329,10 +350,14 @@ def roi_payload(
         "caveat": (
             "Reference prices are medians of past cycles' trades, so a real shop's prices "
             "move. Quantities are the recipe's base amounts, before upgrade modules and "
-            "talents."
+            "talents. Labor calories are priced at the calorie rate below."
         ),
         "source": index.source,
-        "laborPrices": {"caloriePrice": calorie_price, "minutePrice": minute_price},
+        "laborPrices": {
+            "caloriePrice": default_calorie_price() if calorie_price is None else calorie_price,
+            "minutePrice": minute_price,
+        },
+        "calorieRate": calorie_rate(calorie_price),
         "modAttribution": {"available": mods["available"], "note": mods["note"]},
         "coverage": coverage,
         "byMod": sorted(by_mod.values(), key=lambda m: (m["mod"] != VANILLA, m["mod"].lower())),

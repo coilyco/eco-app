@@ -289,7 +289,8 @@ def test_preview_recipes_cost_on_with_mocked_market(monkeypatch: pytest.MonkeyPa
     r = client.get("/preview/recipes.json", params={"cost": "1"})
     assert r.status_code == 200
     payload = r.json()
-    assert payload["costParams"] == {"caloriePrice": 0.0, "minutePrice": 0.0}
+    # COI-5374: calories default to 1 per 1,000.
+    assert payload["costParams"] == {"caloriePrice": 0.001, "minutePrice": 0.0}
     # Every recipe row gains a cost field; with an empty price map any recipe
     # that consumes a material reads unpriced (most of the ~1,450 graph).
     assert all("cost" in row for row in payload["recipes"])

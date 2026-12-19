@@ -64,6 +64,7 @@ from .daily_keep import keep_forever
 from .dual_routes import DualRouteRegistry
 from .food import fetch_food_report
 from .items import fetch_item_index, fetch_item_pivot
+from .labor_price import calorie_price
 from .laws import LAW_STATES, fetch_law_text
 from .link_preview import BOT_BUDGET_S, Preview, PreviewCache, budget_for
 from .link_preview_card import render as render_card
@@ -271,17 +272,22 @@ def _is_truthy(value: str | None) -> bool:
 def _cost_params(params: Any) -> CostParams:
     """Read `?caloriePrice=` / `?minutePrice=` into a `CostParams`.
 
-    Non-numeric or absent values fall back to 0.0 (labor/time reported but not
-    monetized), so a garbage query string never 500s the recipes page.
+    An absent or non-numeric calorie price falls back to the labor_price rate,
+    and minutes to 0.0, so a garbage query string never 500s the recipes page.
     """
 
-    def _num(key: str) -> float:
+    def _num(key: str, default: float = 0.0) -> float:
+        raw = params.get(key)
+        if raw is None or str(raw).strip() == "":
+            return default
         try:
-            return float(params.get(key) or 0.0)
+            return float(raw)
         except (TypeError, ValueError):
-            return 0.0
+            return default
 
-    return CostParams(calorie_cost=_num("caloriePrice"), minute_cost=_num("minutePrice"))
+    return CostParams(
+        calorie_cost=_num("caloriePrice", calorie_price()), minute_cost=_num("minutePrice")
+    )
 
 
 # Server-side script extensions. A request for one is never a client route on a Python service, it
@@ -683,7 +689,7 @@ def create_app(route_registry: DualRouteRegistry | None = None) -> Starlette:
             product=q.get("product", "").strip() or None,
             recipe=q.get("recipe", "").strip() or None,
             verdict=verdict,
-            calorie_price=labor.calorie_cost,
+            calorie_price=labor.calorie_cost if q.get("caloriePrice") else None,
             minute_price=labor.minute_cost,
         )
         payload["normContext"] = table.context(ctx) if table else None

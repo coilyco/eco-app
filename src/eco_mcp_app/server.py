@@ -2033,6 +2033,7 @@ def build_server(
 
         if name in ("get_recipes", "price_recipe"):
             from .cost import CostParams, annotate_payload
+            from .labor_price import calorie_price
             from .recipes import filter_index, load_recipe_index, narrow_index_maps
 
             args = arguments or {}
@@ -2064,7 +2065,14 @@ def build_server(
                     prices,
                     CostParams(
                         calorie_cost=float(
-                            args.get("calorie_price") or args.get("caloriePrice") or 0.0
+                            next(
+                                (
+                                    args[k]
+                                    for k in ("calorie_price", "caloriePrice")
+                                    if args.get(k) is not None
+                                ),
+                                calorie_price(),
+                            )
                         ),
                         minute_cost=float(
                             args.get("minute_price") or args.get("minutePrice") or 0.0

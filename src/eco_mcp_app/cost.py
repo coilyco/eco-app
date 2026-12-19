@@ -54,6 +54,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from .crafting import prettify_eco_name
+from .labor_price import calorie_price, calorie_rate
 from .recipes import Recipe, RecipeIndex
 
 
@@ -406,4 +407,6 @@ def annotate_payload(
             continue
         row["cost"] = _rollup(resolver, recipe, params).to_dict()
     payload["costParams"] = params.to_dict()
+    at_default = params.calorie_cost == calorie_price()
+    payload["calorieRate"] = calorie_rate(None if at_default else params.calorie_cost)
     return payload

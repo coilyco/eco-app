@@ -44,7 +44,7 @@ def _index() -> RecipeIndex:
 
 
 def test_a_tag_takes_its_cheapest_priced_member_and_the_net_is_flat() -> None:
-    roi = recipe_roi.recipe_roi(LUMBER, TAGS, _price)
+    roi = recipe_roi.recipe_roi(LUMBER, TAGS, _price, calorie_price=0.0)
     wood = next(ln for ln in roi["lines"] if ln["role"] == "ingredient")
     assert wood["pricedAs"] == "SoftwoodLogItem"
     assert (roi["outputValue"], roi["inputCost"], roi["net"]) == (3.0, 1.0, 2.0)
@@ -56,28 +56,44 @@ def test_a_tag_takes_its_cheapest_priced_member_and_the_net_is_flat() -> None:
 
 def test_a_loss_is_negative_and_labor_prices_add_a_second_figure() -> None:
     roi = recipe_roi.recipe_roi(WAX_LUMBER, TAGS, _price, calorie_price=0.01, minute_price=0.1)
-    assert roi["net"] == -5.0
-    assert (roi["netLow"], roi["netHigh"]) == (-7.75, -2.25)
+    # 60 calories at 0.01 is a 0.6 labor line inside the net, the same at both ends.
+    assert roi["net"] == -5.6
+    assert (roi["netLow"], roi["netHigh"]) == (-8.35, -2.85)
     assert roi["verdict"] == "negative"
     assert roi["netOfLabor"] == -5.8
 
 
 def test_a_range_that_spans_zero_is_neutral() -> None:
     # Thin data: each line takes the +-25% fallback band.
-    roi = recipe_roi.recipe_roi(EVEN, TAGS, _price)
+    roi = recipe_roi.recipe_roi(EVEN, TAGS, _price, calorie_price=0.0)
     assert (roi["net"], roi["netLow"], roi["netHigh"]) == (0.0, -1.5, 1.5)
     assert roi["verdict"] == "neutral"
-    assert {ln["spread"] for ln in roi["lines"]} == {"fallback"}
+    assert {ln["spread"] for ln in roi["lines"] if ln["role"] != "labor"} == {"fallback"}
 
 
 def test_a_quote_carries_its_own_trade_spread() -> None:
     def quoted(item: str) -> recipe_roi.Quote | None:
         return {"LumberItem": (3.0, 2.9, 3.1, "iqr"), "LogItem": (1.0, 0.9, 1.1, "iqr")}.get(item)
 
-    roi = recipe_roi.recipe_roi(EVEN, TAGS, quoted)
+    roi = recipe_roi.recipe_roi(EVEN, TAGS, quoted, calorie_price=0.0)
     assert (roi["netLow"], roi["netHigh"]) == (-0.4, 0.4)
     tight = recipe_roi.recipe_roi(LUMBER, {"Wood": ["LogItem"]}, quoted)
     assert tight["verdict"] == "positive"
+
+
+def test_calories_are_a_cost_line_at_the_default_rate() -> None:
+    # COI-5374: 60 labor calories at 1 per 1,000 is 0.06, added to the inputs.
+    roi = recipe_roi.recipe_roi(LUMBER, TAGS, _price)
+    labor = next(ln for ln in roi["lines"] if ln["role"] == "labor")
+    assert (labor["quantity"], labor["unitPrice"], labor["subtotal"]) == (60, 0.001, 0.06)
+    assert (roi["outputValue"], roi["inputCost"], roi["net"]) == (3.0, 1.06, 1.94)
+    assert (roi["netLow"], roi["netHigh"]) == (0.94, 2.94)
+    payload = recipe_roi.roi_payload(_index(), _price, mods_root="/none")
+    assert payload["calorieRate"] == {
+        "perCalorie": 0.001,
+        "per1000Calories": 1.0,
+        "method": "community convention",
+    }
 
 
 def test_an_unpriced_line_makes_it_unknown_and_never_a_number() -> None:
@@ -118,7 +134,9 @@ def test_no_mounted_tree_leaves_everything_unattributed() -> None:
 
 
 def test_the_payload_counts_coverage_and_sorts_the_flagged_list(tmp_path: Path) -> None:
-    payload = recipe_roi.roi_payload(_index(), _price, mods_root=str(_mods(tmp_path)))
+    payload = recipe_roi.roi_payload(
+        _index(), _price, mods_root=str(_mods(tmp_path)), calorie_price=0.0
+    )
     assert payload["basis"] == "at typical market prices (past cycles)"
     assert payload["coverage"] == {
         "total": 3,

@@ -60,7 +60,8 @@ const PAYLOAD: RecipeRoiPayload = {
   basis: "at typical market prices (past cycles)",
   caveat: "",
   source: "test",
-  laborPrices: { caloriePrice: 0, minutePrice: 0 },
+  laborPrices: { caloriePrice: 0.001, minutePrice: 0 },
+  calorieRate: { perCalorie: 0.001, per1000Calories: 1, method: "community convention" },
   modAttribution: { available: true, note: null },
   coverage: { total: 6, positive: 2, neutral: 0, negative: 2, unknown: 1, skill: 1 },
   byMod: [
@@ -102,6 +103,8 @@ describe("RecipesNetNegative", () => {
     expect(screen.getByTestId("roi-coverage").textContent).toContain("2 clearly lose money")
     expect(screen.getByTestId("roi-coverage").textContent).toContain("1 are unknown")
     expect(screen.getByTestId("roi-coverage").textContent).toContain("1 make skill books or scrolls")
+    expect(screen.getByTestId("roi-calorie-rate").textContent).toContain("per 1,000 calories")
+    expect(screen.getByTestId("roi-calorie-rate").textContent).toContain("community convention")
   })
 })
 
@@ -117,6 +120,33 @@ describe("RecipeRoiBlock", () => {
     expect(screen.getByTestId("roi-range").textContent).toContain("+1.5 to +2.5")
     expect(screen.getAllByTestId("roi-line")).toHaveLength(2)
     expect(screen.getByTestId("recipe-roi").textContent).toContain("Softwood Log")
+  })
+
+  it("shows labor calories as a cost line with the rate and its method (COI-5374)", () => {
+    const base = row("LumberRecipe", "vanilla", 2)
+    const labor = {
+      role: "labor" as const,
+      item: "Calories",
+      displayName: "Calories",
+      isTag: false,
+      pricedAs: null,
+      quantity: 60,
+      unitPrice: 0.001,
+      subtotal: 0.06,
+      low: 0.06,
+      high: 0.06,
+      spread: "rate" as const,
+      rateMethod: "community convention",
+    }
+    render(
+      <MemoryRouter>
+        <RecipeRoiBlock roi={{ ...base, lines: [...base.lines, labor] }} />
+      </MemoryRouter>,
+    )
+    const line = screen.getByTestId("roi-line-labor").textContent ?? ""
+    expect(line).toContain("60 calories")
+    expect(line).toContain("per 1,000, community convention")
+    expect(screen.getByTestId("roi-labor").textContent).not.toContain("not priced: 60")
   })
 
   it("labels a skill book as a skill unlock instead of a verdict", () => {
