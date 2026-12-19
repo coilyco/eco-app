@@ -163,3 +163,26 @@ def test_the_spa_recipe_route_keeps_its_contract() -> None:
     )
     assert filtered.status_code == 200
     assert filtered.json()["recipes"] == []
+
+
+def test_the_markdown_lead_names_the_profession_a_skill_sits_under() -> None:
+    # A caller keeps the head of this result, and the JSON that also holds the
+    # profession comes after it (COI-5347, a 42 KB result cut to 16 KB).
+    from eco_mcp_app.server import _format_recipes_markdown
+
+    payload = {
+        "recipes": [],
+        "skills": [
+            {
+                "name": "MillingSkill",
+                "displayName": "Milling",
+                "profession": "FarmerSkill",
+                "maxLevel": 7,
+            },
+            {"name": "FarmerSkill", "displayName": "Farmer", "profession": None, "maxLevel": 7},
+        ],
+    }
+    text = _format_recipes_markdown(payload, "get_recipes")
+    assert "Skill **Milling** (MillingSkill): profession FarmerSkill, max level 7" in text
+    assert "FarmerSkill, max level 7" in text and "Skill **Farmer**" not in text
+    assert text.index("Skill **Milling**") < text.index("No recipe matched")

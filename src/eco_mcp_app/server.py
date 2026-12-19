@@ -951,6 +951,16 @@ def _format_recipes_markdown(payload: dict[str, Any], tool: str) -> str:
         f"**Eco recipes** — {len(recipes)} of {matched:,} shown ({provenance}: {source})",
         "",
     ]
+    # Ahead of the recipes because a caller bounds this result from the tail, and the
+    # profession a skill sits under was cut with the JSON that carried it (COI-5347).
+    for skill_def in (payload.get("skills") or [])[:10]:
+        profession = skill_def.get("profession")
+        if skill_def.get("name") and profession:
+            lines.append(
+                f"- Skill **{skill_def.get('displayName') or skill_def['name']}** "
+                f"({skill_def['name']}): profession {profession}, "
+                f"max level {skill_def.get('maxLevel', 0)}"
+            )
     if not recipes:
         lines.append("_No recipe matched that filter._")
     for recipe in recipes[:10]:
