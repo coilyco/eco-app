@@ -5,7 +5,7 @@ import ItemPrice from "./ItemPrice"
 import { skillLabel } from "./RecipeCard"
 import type { ItemPivot, ItemShelfOffer } from "../lib/itemsApi"
 import { formatCount, formatMoney, prettifyEcoName } from "../lib/format"
-import { isTypicalCycle, POOLED_CURRENCY, type PriceNorm } from "../lib/priceNorm"
+import { hasNoPastSales, isTypicalCycle, POOLED_CURRENCY, type PriceNorm } from "../lib/priceNorm"
 import type { PriceSuggestion } from "../lib/priceSuggestion"
 import type { Recipe, RecipeIndex } from "../lib/recipesApi"
 
@@ -73,7 +73,8 @@ export default function ItemAnswers({
   const buy = pivot ? bestOffer(pivot.summary.demand.offers) : undefined
   const none = (text: string) => <span className="section-sub">{settled ? text : "Loading…"}</span>
 
-  let price: ReactNode = none("No price yet.")
+  const noHistory = pivot ? hasNoPastSales(pivot.norm) : false
+  let price: ReactNode = none(noHistory ? "No price yet, and no past cycle sold it." : "No price yet.")
   if (suggestion && pivot) {
     price = (
       <>

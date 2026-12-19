@@ -297,6 +297,15 @@ def test_preview_routes_serve_index_and_pivot() -> None:
     assert r.status_code == 400
 
 
+@respx.mock
+def test_the_directory_carries_each_items_usual_price() -> None:
+    _mock_all()
+    r = TestClient(create_app()).get("/preview/items.json", params={"server": BASE})
+    payload = r.json()
+    assert payload["normContext"] is not None
+    assert all("norm" in row for row in payload["items"])
+
+
 @pytest.mark.parametrize("item", ["Beans", "Beet", "CamasBulb", "Corn", "Tomato"])
 @pytest.mark.asyncio
 @respx.mock

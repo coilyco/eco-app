@@ -37,6 +37,10 @@ export interface PriceNorm extends Omit<NormContext, "cycle"> {
   liveCycle?: number | null
 }
 
+/** True only when the norms table was read and no past cycle sold the item. A missing norm says nothing. */
+export const hasNoPastSales = (norm: PriceNorm | null | undefined): boolean =>
+  !!norm && norm.referencePrice == null && norm.n === 0
+
 export function hydrateNorms<T>(payload: T): T {
   const raw = (payload as { normContext?: NormContext } | null)?.normContext
   if (!raw || typeof raw !== "object") return payload

@@ -4,6 +4,7 @@ import { Link, useSearchParams } from "react-router-dom"
 import ItemLink from "../components/ItemLink"
 import FreshnessNote from "../components/FreshnessNote"
 import Layout from "../components/Layout"
+import UsualPrice from "../components/UsualPrice"
 import { fetchItemIndex, type ItemStat } from "../lib/itemsApi"
 import { formatCount, prettifyEcoName } from "../lib/format"
 import { useFreshData } from "../lib/useFreshData"
@@ -12,13 +13,14 @@ const LIST_ROWS = 200
 
 // Sort modes for the directory. "activity" is the index's own ranking (total
 // trades + crafted); the others let a shopper re-rank by a single column.
-type SortKey = "activity" | "trades" | "volume" | "crafted"
+type SortKey = "activity" | "trades" | "volume" | "crafted" | "usual"
 
 const SORTS: Array<{ key: SortKey; label: string }> = [
   { key: "activity", label: "Most activity" },
   { key: "trades", label: "Most trades" },
   { key: "volume", label: "Most money spent" },
   { key: "crafted", label: "Most crafted" },
+  { key: "usual", label: "Highest usual price" },
 ]
 
 function sortItems(items: ItemStat[], key: SortKey): ItemStat[] {
@@ -27,6 +29,8 @@ function sortItems(items: ItemStat[], key: SortKey): ItemStat[] {
     trades: (r) => r.tradeCount,
     volume: (r) => r.tradeVolume,
     crafted: (r) => r.craftCount,
+    // An item no past cycle sold has no usual price, so it sinks to the bottom.
+    usual: (r) => r.norm?.referencePrice ?? -1,
   }
   const f = pick[key]
   return [...items].sort((a, b) => f(b) - f(a))
@@ -71,7 +75,7 @@ export default function Items() {
           Every <span className="accent">item</span> the world has touched
         </h1>
         <Card>
-          <p className="hero-kicker">Item directory</p>
+          <p className="hero-kicker">Item directory, with what each item usually sells for</p>
           {!index && error && (
             <p className="hero-pill hero-pill-muted" data-testid="items-error">
               item directory unavailable right now
@@ -132,6 +136,9 @@ export default function Items() {
             </h2>
             <Card>
               <p className="section-sub">
+                Usual price is what the item went for in a typical past cycle, in credits. An item no past cycle sold has none yet.
+              </p>
+              <p className="section-sub">
                 Showing {visible.length}
                 {listable > visible.length ? ` of ${formatCount(listable)}` : ""}
               </p>
@@ -144,6 +151,7 @@ export default function Items() {
                   <thead>
                     <tr>
                       <th>Item</th>
+                      <th className="num">Usual price</th>
                       <th className="num">Trades</th>
                       <th className="num">Money spent</th>
                       <th className="num">Crafted</th>
@@ -156,6 +164,9 @@ export default function Items() {
                           <ItemLink className="linklike" item={r.item}>
                             {prettifyEcoName(r.item)}
                           </ItemLink>
+                        </td>
+                        <td className="num" data-testid="item-usual-price">
+                          <UsualPrice norm={r.norm} compact />
                         </td>
                         <td className="num">{formatCount(r.tradeCount)}</td>
                         <td className="num">

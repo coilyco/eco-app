@@ -7,27 +7,17 @@ import FreshnessNote from "../components/FreshnessNote"
 import ItemLink from "../components/ItemLink"
 import ItemPrice from "../components/ItemPrice"
 import Layout from "../components/Layout"
+import UsualPrice from "../components/UsualPrice"
 import { loadCatalog } from "../lib/itemLookup"
 import { spacedName, tagById, type CatalogItem } from "../lib/itemSearch"
 import { formatCount, formatMoney } from "../lib/format"
-import { isTypicalCycle, type PriceNorm } from "../lib/priceNorm"
+import { isTypicalCycle } from "../lib/priceNorm"
 import { fetchTagPrices, type TagMember, type TagPrices } from "../lib/tagPricesApi"
 import { useFreshData, type FreshData } from "../lib/useFreshData"
 
 // The broadest tags hold over a thousand items, too many rows to draw at once.
 // One read prices them all, so the totals cover every member either way.
 const SHOWN = 100
-
-function Usual({ norm }: { norm: PriceNorm | null | undefined }) {
-  if (norm?.referencePrice == null) return <span className="section-sub">no past sales yet</span>
-  const typical = isTypicalCycle(norm)
-  return (
-    <>
-      {formatMoney(norm.referencePrice)} {typical ? "credits" : (norm.referenceCurrency ?? "credits")}
-      {typical && <span className="section-sub"> · typical past cycle</span>}
-    </>
-  )
-}
 
 // The lowest number on a shelf now. Stores price in their own credit with no
 // exchange rate between them, so the currency prints beside it.
@@ -138,7 +128,7 @@ function Members({
         <dl>
           <div>
             <dt>Usual price</dt>
-            <dd>{member ? <Usual norm={member.norm} /> : waiting}</dd>
+            <dd>{member ? <UsualPrice norm={member.norm} /> : waiting}</dd>
           </div>
           <div>
             <dt>Cheapest on sale now</dt>

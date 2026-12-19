@@ -8,9 +8,15 @@ const INDEX = {
   sourceBaseUrl: "http://x:3001",
   totalItems: 3,
   items: [
-    { item: "IronIngotItem", tradeCount: 42, tradeVolume: 3900, craftCount: 810 },
+    {
+      item: "IronIngotItem", tradeCount: 42, tradeVolume: 3900, craftCount: 810,
+      norm: { basis: "all", n: 900, cycles: 12, referencePrice: 2.4, referenceBasis: "typical-cycle" },
+    },
     { item: "DirtItem", tradeCount: 0, tradeVolume: 0, craftCount: 98695 },
-    { item: "BeetItem", tradeCount: 5, tradeVolume: 50, craftCount: 0 },
+    {
+      item: "BeetItem", tradeCount: 5, tradeVolume: 50, craftCount: 0,
+      norm: { basis: null, n: 0, fallback: "no trade history for this item" },
+    },
   ],
   warnings: [],
 }
@@ -66,6 +72,22 @@ describe("Items", () => {
     fireEvent.click(screen.getByTestId("sort-volume"))
     const rows = screen.getAllByTestId("item-row")
     // Iron (3900) outranks Beet (50) by trade volume.
+    expect(rows[0]).toHaveTextContent("Iron Ingot")
+    expect(rows[1]).toHaveTextContent("Beet")
+  })
+
+  it("lists what each item usually sells for, and sorts by it (COI-5344)", async () => {
+    stubIndexFetch()
+    renderItems()
+
+    await waitFor(() => {
+      expect(screen.getAllByTestId("item-row")).toHaveLength(2)
+    })
+    const usual = screen.getAllByTestId("item-usual-price")
+    expect(usual[0]).toHaveTextContent("2.4")
+    expect(usual[1]).toHaveTextContent("none yet")
+    fireEvent.click(screen.getByTestId("sort-usual"))
+    const rows = screen.getAllByTestId("item-row")
     expect(rows[0]).toHaveTextContent("Iron Ingot")
     expect(rows[1]).toHaveTextContent("Beet")
   })

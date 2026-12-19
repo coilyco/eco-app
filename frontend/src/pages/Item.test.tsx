@@ -312,6 +312,33 @@ describe("Item", () => {
     expect(screen.queryByTestId("item-reference-price")).toBeNull()
   })
 
+  it("shows the price with no show= flag, and says when no past cycle sold the item (COI-5344)", async () => {
+    const trades = [{ unitPrice: 0.5, currency: "yourock17 Credit", quantity: 1, eventCount: 1, direction: "buy" }]
+    stubPivotFetch({ ...PIVOT, trades, tradeCount: 1, norm: { basis: null, n: 0, fallback: "no trade history for this item" } })
+    renderItem("/item?id=Mortar")
+    await screen.findByTestId("item-suggestion-ask")
+    expect(screen.getByTestId("item-answer-price")).toHaveTextContent("ask 0.5 per unit")
+    expect(screen.getByTestId("item-answer-price")).toHaveTextContent("no past sales yet")
+    expect(screen.getByTestId("item-suggestion-ask")).toHaveTextContent("0.5 per unit")
+    expect(screen.getByTestId("item-no-history")).toHaveTextContent("No past cycle sold Mortar")
+    cleanup()
+
+    // A past price exists, so nothing claims the history is missing.
+    const norm = { basis: "all", n: 1130, cycles: 13, referencePrice: 0.22, referenceBasis: "typical-cycle" }
+    stubPivotFetch({ ...PIVOT, trades, tradeCount: 1, norm })
+    renderItem("/item?id=Mortar")
+    await screen.findByTestId("item-suggestion-ask")
+    expect(screen.queryByTestId("item-no-history")).toBeNull()
+  })
+
+  it("says no past cycle sold it when nothing has sold at all (COI-5344)", async () => {
+    stubPivotFetch({ ...PIVOT, trades: [], tradeCount: 0, craftCount: 4, norm: { basis: null, n: 0 } })
+    renderItem("/item?id=Mortar")
+    await waitFor(() =>
+      expect(screen.getByTestId("item-answer-price")).toHaveTextContent("No price yet, and no past cycle sold it."),
+    )
+  })
+
   it("filters the feed by event type", async () => {
     stubPivotFetch()
     renderItem()
