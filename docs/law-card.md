@@ -23,4 +23,9 @@ the file and is not a capture. A real capture takes precedence wherever one exis
   writes (person, coin, district, species, account, requirements, title, and one for any event). Up to 4
   sections and 40 rows per panel are drawn, and the rest are counted.
 * **Cache** - each rendered image is kept per key and file mtime, and served with a five minute `Cache-Control`.
+* **Where the text comes from** - the deploy repo's `eco_law_sync.py` copies each `Description` from a
+  `/api/v1/laws` dump of the catalog laws imported on a test world. A gap in the game's text (a missing space, an
+  account the world never resolved) is fixed in that dump, never patched here.
 * **Tests** - `tests/mcp/test_law_card.py` runs on a made-up law, never on a real server's.
+  `tests/mcp/test_law_summary_text.py` is the acceptance bar: the text the card lays out equals the Description
+  with its markup stripped.
