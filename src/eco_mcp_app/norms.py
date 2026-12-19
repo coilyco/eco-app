@@ -9,11 +9,13 @@ from __future__ import annotations
 
 import gzip
 import json
+import math
 import os
 import re
 import statistics
 import time
-from collections.abc import Awaitable, Callable, Sequence
+from collections import Counter
+from collections.abc import Awaitable, Callable, Iterable, Sequence
 from dataclasses import dataclass, field
 from functools import cache
 from typing import Any
@@ -30,6 +32,21 @@ STAGES = ("none", *(f"{tier} {n}" for tier in TIERS for n in range(1, 5)))
 # Fewer trades than this behind a stage bucket and the all-stage figure stands in.
 MIN_N = 5
 LIVE_TTL_S = 600.0
+# Recency weighting (COI-5330). A live trade's weight halves every 7 days. Cycles run
+# about 25 to 55 days and most stages unlock in the first three weeks, so a week-old
+# price still counts while a stage-ago price fades. Past cycles halve every 3 cycles,
+# so the newest past cycle outweighs ones from a different mod set or rule set.
+# History enters the blend as MIN_N trades of weight, so live trades lead once they
+# outweigh the count already called too thin to stand alone.
+LIVE_HALF_LIFE_DAYS = 7.0
+HISTORY_HALF_LIFE_CYCLES = 3.0
+PRIOR_WEIGHT = float(MIN_N)
+# The live price level needs this many basket items, each with BASKET_MIN_OBS live
+# trades, before live prices can be read in basket units. Same per-item floor as
+# scripts/trades_norms.py.
+BASKET_MIN_OBS = 5
+LIVE_INDEX_MIN_ITEMS = 10
+NOT_A_CURRENCY = frozenset({"", "Barter", "unknown"})
 CAVEAT = "stage trails the tech level by the time from an upgrade's first craft to its first trade"
 _NUMERIC = re.compile(r"^\d+$")
 _CYCLE = re.compile(r"\bCycle\s+(\d+)", re.I)
@@ -56,6 +73,49 @@ def _r(x: float) -> float:
     return round(x, 4)
 
 
+def _wmedian(points: Iterable[tuple[float, float]]) -> float:
+    """The weighted median of (value, weight) pairs, the midpoint on an exact tie."""
+    pts = sorted((v, w) for v, w in points if w > 0)
+    half = sum(w for _, w in pts) / 2
+    cum = 0.0
+    for i, (v, w) in enumerate(pts):
+        cum += w
+        if math.isclose(cum, half) and i + 1 < len(pts):
+            return (v + pts[i + 1][0]) / 2
+        if cum > half:
+            return v
+    return pts[-1][0]
+
+
+def _geomean(xs: Sequence[float]) -> float:
+    return math.exp(statistics.fmean(math.log(x) for x in xs))
+
+
+@dataclass(frozen=True)
+class LiveTrade:
+    """One live-ledger row. `unit_price` is None for a row with no single price (a rollup)."""
+
+    item: str
+    unit_price: float | None = None
+    currency: str = ""
+    day: float = 0.0
+
+
+@dataclass(frozen=True)
+class LiveMarket:
+    """The live cycle's trades in its primary currency, per norms item (COI-5330).
+
+    `prices` holds (price in the live currency, recency weight) per trade. `index`
+    is the live cycle's basketIndex, None until enough basket items have traded."""
+
+    currency_id: str
+    currency: str | None
+    trades: int
+    index: float | None
+    index_items: int
+    prices: dict[str, tuple[tuple[float, float], ...]] = field(default_factory=dict)
+
+
 @dataclass(frozen=True)
 class LiveContext:
     """What the live world says about the norm: its cycle, stage, and currency names."""
@@ -67,6 +127,11 @@ class LiveContext:
     notes: tuple[str, ...] = ()
     # False when the ledger could not be read, so "no stage" is not "no upgrade yet".
     stage_known: bool = True
+    market: LiveMarket | None = None
+
+    @property
+    def live_index(self) -> float | None:
+        return self.market.index if self.market else None
 
 
 class Norms:
@@ -81,6 +146,7 @@ class Norms:
         self._by_id = {i: n for i, n in item_ids.items() if n in self.items}
         self._aliases = {a: n for a, n in _ALIASES.items() if n in self.items}
         self.all_stages = {name: self._all_stages(name) for name in self.items}
+        self._recent_memo: dict[tuple[str, str | None], dict[str, Any] | None] = {}
 
     def _all_stages(self, name: str) -> dict[str, Any] | None:
         points = []
@@ -96,6 +162,76 @@ class Norms:
             "cycles": len(points),
             "n": sum(n for _, n in points),
         }
+
+    def recent(self, name: str, stage: str | None) -> dict[str, Any] | None:
+        """Past cycles' medians in basket units, weighted to the newest (COI-5330).
+        The inputs `crossCycle` and `all_stages` take, with each cycle's point
+        halving every HISTORY_HALF_LIFE_CYCLES back from the newest cycle in the file."""
+        memo_key = (name, stage)
+        if memo_key in self._recent_memo:
+            return self._recent_memo[memo_key]
+        points, n = [], 0
+        for cycle, slot in self.items[name]["cycles"].items():
+            meta = self.cycles.get(int(cycle), {})
+            cur, index = meta.get("primaryCurrency") or "", meta.get("basketIndex")
+            source = slot.get("stages", {}).get(stage, {}) if stage else slot["byCurrency"]
+            entry = source.get(cur)
+            if not entry or not index:
+                continue
+            age = (self.latest or int(cycle)) - int(cycle)
+            points.append((entry["median"] / index, 0.5 ** (age / HISTORY_HALF_LIFE_CYCLES)))
+            n += entry["n"]
+        out = {"median": _r(_wmedian(points)), "cycles": len(points), "n": n} if points else None
+        self._recent_memo[memo_key] = out
+        return out
+
+    def basket_level(self, name: str) -> float | None:
+        """An item's price level across past cycles, as scripts/trades_norms.py
+        computes it for the basket: the geomean of its well-traded cycle medians."""
+        medians = []
+        for cycle, slot in self.items.get(name, {}).get("cycles", {}).items():
+            cur = self.cycles.get(int(cycle), {}).get("primaryCurrency") or ""
+            entry = slot["byCurrency"].get(cur)
+            if entry and entry["n"] >= BASKET_MIN_OBS and entry["median"] > 0:
+                medians.append(entry["median"])
+        return _geomean(medians) if medians else None
+
+    def live_market(
+        self, trades: Iterable[LiveTrade], currency_names: dict[str, str]
+    ) -> LiveMarket | None:
+        """The live cycle's prices, recency-weighted, and its basketIndex chained to
+        past cycles over the norms basket. None when no trade has a currency price."""
+        priced = [
+            t
+            for t in trades
+            if t.unit_price and t.unit_price > 0 and t.currency not in NOT_A_CURRENCY
+        ]
+        if not priced:
+            return None
+        cur = Counter(t.currency for t in priced).most_common(1)[0][0]
+        mine = [t for t in priced if t.currency == cur]
+        now = max(t.day for t in mine)
+        prices: dict[str, list[tuple[float, float]]] = {}
+        for t in mine:
+            if name := self.key(t.item):
+                weight = 0.5 ** (max(now - t.day, 0.0) / LIVE_HALF_LIFE_DAYS)
+                prices.setdefault(name, []).append((float(t.unit_price or 0), weight))
+        ratios = []
+        for name in self.built.get("basket", []):
+            got = prices.get(name, [])
+            level = self.basket_level(name) if len(got) >= BASKET_MIN_OBS else None
+            if level:
+                ratios.append(_wmedian(got) / level)
+        index = _r(_geomean(ratios)) if len(ratios) >= LIVE_INDEX_MIN_ITEMS else None
+        name = currency_names.get(cur) or (None if _NUMERIC.match(cur) else cur)
+        return LiveMarket(
+            currency_id=cur,
+            currency=name,
+            trades=len(mine),
+            index=index,
+            index_items=len(ratios),
+            prices={k: tuple(v) for k, v in prices.items()},
+        )
 
     def key(self, item: str | None) -> str | None:
         """The norms name for an Eco id (`LumberItem`) or a display name (`Lumber`)."""
@@ -114,12 +250,17 @@ class Norms:
         return upgrade_stage(name or prettify_eco_name(item))
 
     def reference_currency(self, ctx: LiveContext) -> str | None:
+        if ctx.market and ctx.market.index:
+            return ctx.market.currency
         return self.cycles.get(ctx.cycle or -1, {}).get("primaryCurrency")
 
     def basket_index(self, ctx: LiveContext) -> tuple[float | None, bool]:
         """The live cycle's basketIndex, and whether it is the typical-cycle 1.0
         standing in for a cycle with no indexed trades yet. Day 0 of every cycle
-        lands here, so a player still gets a number (COI-4517)."""
+        lands here, so a player still gets a number (COI-4517). A live index from
+        the ledger wins over the file's, since it is the cycle's own (COI-5330)."""
+        if ctx.live_index:
+            return ctx.live_index, False
         index = self.cycles.get(ctx.cycle or -1, {}).get("basketIndex")
         if index:
             return index, False
@@ -163,13 +304,15 @@ class Norms:
                 )
             else:
                 out["fallback"] = f"no trades at {ctx.stage} in past cycles, using all stages"
+        if figure is not None:
+            figure = self.recent(name, ctx.stage if out["basis"] == "stage" else None) or figure
         if figure is None:
             out.update(basis=None, n=0)
         else:
             out.update(n=figure["n"], cycles=figure["cycles"])
             index, _ = self.basket_index(ctx)
             if index:
-                out["referencePrice"] = _r(figure["median"] * index)
+                out["referencePrice"] = _r(self._blend(name, figure["median"], ctx, out) * index)
         cur_name = _currency_name(currency, ctx)
         if (
             price is not None
@@ -180,12 +323,45 @@ class Norms:
         ):
             out["multiple"] = round(float(price) / out["referencePrice"], 2)
         if cur_name is not None:
-            out.update(self._in_currency(name, cur_name, ctx.stage))
+            out.update(self._in_currency(name, cur_name, ctx))
         return out
 
-    def _in_currency(self, name: str, cur: str, stage: str | None) -> dict[str, Any]:
-        """The most recent cycle this item traded in this currency, at the stage
-        when that bucket is big enough, else the whole cycle."""
+    def _blend(self, name: str, history: float, ctx: LiveContext, out: dict[str, Any]) -> float:
+        """History in basket units, pulled toward this cycle's recency-weighted live
+        median by the live trades' total weight against PRIOR_WEIGHT (COI-5330)."""
+        market = ctx.market
+        got = market.prices.get(name) if market and market.index else None
+        if not got or market is None or market.index is None:
+            return history
+        weight = sum(w for _, w in got)
+        live = _wmedian(got) / market.index
+        share = weight / (weight + PRIOR_WEIGHT)
+        out["live"] = {
+            "n": len(got),
+            "weight": round(weight, 2),
+            "share": round(share, 2),
+            "median": _r(live * market.index),
+        }
+        return share * live + (1 - share) * history
+
+    def _in_currency(self, name: str, cur: str, ctx: LiveContext) -> dict[str, Any]:
+        """This cycle's live trades when `cur` is the live currency, else the most
+        recent cycle this item traded in this currency, at the stage when that
+        bucket is big enough, else the whole cycle."""
+        market = ctx.market
+        live = market.prices.get(name) if market and market.currency == cur else None
+        if live:
+            xs = sorted(p for p, _ in live)
+            q = statistics.quantiles(xs, n=4, method="inclusive") if len(xs) > 1 else [xs[0]] * 3
+            return {
+                "median": _r(statistics.median(xs)),
+                "p25": _r(q[0]),
+                "p75": _r(q[2]),
+                "currency": cur,
+                "currencyN": len(xs),
+                "cycle": ctx.cycle,
+            }
+        stage = ctx.stage
         cycles = self.items[name]["cycles"]
         for cycle in sorted(cycles, key=int, reverse=True):
             slot = cycles[cycle]
@@ -470,8 +646,28 @@ class Norms:
             extra["indexRange"] = list(spread) if spread else None
             notes.append(
                 f"cycle {ctx.cycle} has no indexed trades yet, so reference prices are a typical "
-                "past cycle's, in credits, until data/eco_trades_norms.json.gz is rebuilt"
+                "past cycle's, in credits, until enough basket items trade live"
             )
+        market = ctx.market
+        if market is not None:
+            extra["live"] = {
+                "currency": market.currency,
+                "trades": market.trades,
+                "index": market.index,
+                "indexItems": market.index_items,
+                "halfLifeDays": LIVE_HALF_LIFE_DAYS,
+                "priorWeight": PRIOR_WEIGHT,
+            }
+            if market.index:
+                notes.append(
+                    f"reference prices blend {market.trades:,} live cycle {ctx.cycle} trades, "
+                    f"weighted to the last {LIVE_HALF_LIFE_DAYS:g} days, with past cycles"
+                )
+            else:
+                notes.append(
+                    f"{market.index_items} of {LIVE_INDEX_MIN_ITEMS} basket items have traded "
+                    "enough this cycle to read its price level, so live trades wait"
+                )
         return {
             "stage": ctx.stage,
             "cycle": ctx.cycle,
@@ -548,11 +744,16 @@ def _admin_key() -> str | None:
     return os.environ.get(ADMIN_API_KEY_ENV) or _get_admin_token()
 
 
-async def _ledger_items(server: str | None) -> list[str]:
+async def _ledger_trades(server: str | None) -> list[LiveTrade]:
     from .trades import fetch_parsed_trades
 
     fetched = await fetch_parsed_trades(base_url=server, api_key=_admin_key())
-    return [t.item for t in fetched.parsed if t.item]
+    # A rollup's labels describe one representative event, so it prices nothing.
+    return [
+        LiveTrade(t.item, None if t.is_rollup else t.unit_price, t.currency, t.day)
+        for t in fetched.parsed
+        if t.item
+    ]
 
 
 async def _currency_names(server: str | None) -> dict[str, str]:
@@ -574,11 +775,12 @@ async def live_context(
     server: str | None,
     *,
     fetch_info: Callable[[str | None], Awaitable[dict[str, Any]]] = _info,
-    fetch_items: Callable[[str | None], Awaitable[list[str]]] = _ledger_items,
+    fetch_items: Callable[[str | None], Awaitable[Sequence[str | LiveTrade]]] = _ledger_trades,
     fetch_currency_names: Callable[[str | None], Awaitable[dict[str, str]]] = _currency_names,
 ) -> LiveContext:
-    """The live cycle and stage, cached for ten minutes per server. The stage is the
-    highest upgrade in the current cycle's trade ledger."""
+    """The live cycle, stage, and market, cached for ten minutes per server. The stage
+    is the highest upgrade in the current cycle's trade ledger, and the market is that
+    ledger's priced rows. A fetcher may return bare item names, which price nothing."""
     home = server in (None, "") or _normalize_admin_base(server) == _normalize_admin_base(None)
     key = "" if home else _normalize_admin_base(server)
     hit = _live_cache.get(key)
@@ -598,8 +800,10 @@ async def live_context(
         notes.append("server /info unreachable, assuming the latest cycle in the file")
     stage: str | None = None
     stage_known = False
+    rows: list[LiveTrade] = []
     try:
-        items = await fetch_items(server)
+        rows = [r if isinstance(r, LiveTrade) else LiveTrade(r) for r in await fetch_items(server)]
+        items = [r.item for r in rows]
         if items:
             top = max((norms.stage_of(i) for i in items), default=0) if norms else 0
             stage, stage_known = (STAGES[top] if top else None), True
@@ -613,6 +817,7 @@ async def live_context(
         names = {}
     if not names:
         notes.append("currency ids could not be named, so id-keyed prices get no multiple")
+    market = norms.live_market(rows, names) if norms and home else None
     ctx = LiveContext(
         stage=stage,
         cycle=cycle,
@@ -620,6 +825,7 @@ async def live_context(
         home=home,
         notes=tuple(notes),
         stage_known=stage_known,
+        market=market,
     )
     _live_cache[key] = (time.monotonic(), ctx)
     return ctx

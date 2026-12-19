@@ -70,9 +70,10 @@ def _tiny() -> norms.Norms:
 
 
 def test_a_stage_with_enough_trades_is_the_basis_and_prices_the_multiple() -> None:
-    n = _tiny().lookup("LumberItem", 1.5, "Spectres", LIVE)
+    n = _tiny().lookup("LumberItem", 1.4, "Spectres", LIVE)
     assert n["basis"] == "stage" and n["n"] == 11 and n["cycles"] == 2
-    assert n["referencePrice"] == 0.75  # 0.75 x cycle 14's basket of 1.0
+    # Cycle 14 (0.7) outweighs cycle 13 (0.8) one cycle back, so recency picks 0.7 (COI-5330).
+    assert n["referencePrice"] == 0.7  # x cycle 14's basket of 1.0
     assert n["multiple"] == 2.0
     # Cycle 14's Modern 4 bucket has 3 trades, so the in-currency figure is the whole cycle.
     assert (n["median"], n["currency"], n["cycle"], n["currencyN"]) == (1.0, "Spectres", 14, 30)
@@ -91,7 +92,7 @@ def test_an_unnamed_currency_id_gets_no_multiple_and_no_in_currency_figure() -> 
     ctx = norms.LiveContext(stage="Modern 4", cycle=14)
     n = _tiny().lookup("Lumber", 1.5, "2533707", ctx)
     assert "multiple" not in n and "median" not in n
-    assert n["referencePrice"] == 0.75
+    assert n["referencePrice"] == 0.7
 
 
 def test_a_past_currency_gets_its_own_cycle_figure_but_no_multiple() -> None:
@@ -115,7 +116,7 @@ def test_a_cycle_the_file_has_not_seen_gets_a_typical_cycle_reference() -> None:
     ctx = norms.LiveContext(stage="Modern 4", cycle=15)
     tiny = _tiny()
     norm = tiny.lookup("Lumber", 1.0, "yourock17 Credit", ctx)
-    assert norm["referencePrice"] == 0.75 and "multiple" not in norm
+    assert norm["referencePrice"] == 0.7 and "multiple" not in norm
     context = tiny.context(ctx)
     assert context["referenceBasis"] == "typical-cycle" and context["indexRange"] == [1.0, 2.0]
     assert any("cycle 15 has no indexed trades yet" in note for note in context["notes"])
