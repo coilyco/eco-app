@@ -702,7 +702,7 @@ def create_app(route_registry: DualRouteRegistry | None = None) -> Starlette:
             index = await fetch_item_index(base_url=server_arg, api_key=_resolve_admin_key())
         except httpx.HTTPError as e:
             return JSONResponse({"error": str(e)}, status_code=502)
-        return JSONResponse(index.to_dict())
+        return JSONResponse(await _with_norms("/preview/items.json", index.to_dict(), server_arg))
 
     async def preview_law_json(request: Request) -> JSONResponse:
         """`/preview/law.json?name=<law>&state=Removed` - a law's plain text (COI-5150)."""

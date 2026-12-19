@@ -4,6 +4,8 @@ import { request } from "./reach"
 // Typed clients for the item directory (/preview/items.json, ItemIndex.to_dict() from eco_mcp_app/items.py: every item ever bought / sold / crafted) and the per-item pivot (/preview/item.json?item=<id>, ItemPivot.to_dict(): every trade and crafting event on one item id, newest first). Party / crafter ids are already joined to names (falling back to "Citizen #<id>").
 
 export interface ItemStat {
+  /** What it usually goes for, from past cycles. Absent when the server sent no norms. */
+  norm?: PriceNorm | null
   item: string
   tradeCount: number
   tradeVolume: number
@@ -123,7 +125,7 @@ export async function fetchItemIndex(signal?: AbortSignal): Promise<ItemIndex> {
   if (!resp.ok) {
     throw new Error(`item index fetch failed: HTTP ${resp.status}`)
   }
-  return (await resp.json()) as ItemIndex
+  return hydrateNorms((await resp.json()) as ItemIndex)
 }
 
 export async function fetchItemPivot(item: string, signal?: AbortSignal): Promise<ItemPivot> {

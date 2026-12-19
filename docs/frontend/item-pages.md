@@ -8,6 +8,12 @@ Under `Market` it suggests an ask and a bid from its own sales.
 
 Under the name, four rows answer what most readers came for (COI-4723, `components/ItemAnswers.tsx`): the price to ask, the cheapest shelf selling it, the best-paying buyer, and where it is made. Each row jumps to its section. A stocked shelf wins over a price remembered from a past sale. They claim nothing while the market is loading or has failed, and on a phone the title is the item's name alone so all four fit the first screen.
 
+The price row and the Suggested price block show with no `show=` flag. That flag only picks which fact a pasted link's preview leads with. When no past cycle sold the item, the price row and the Suggested price block say so (COI-5344).
+
+## The base-price list
+
+`/items` lists each item's usual price, what it went for in a typical past cycle, and sorts by it (COI-5344). `/preview/items.json` carries a `norm` on every row, the same one the item and tag pages read. An item no past cycle sold shows "none yet".
+
 ## The id
 
 The key is the item id with its `Item` suffix dropped (`AcornPowderItem` becomes `AcornPowder`). `lib/itemPage.ts` owns the rule (`itemPageId`, `itemPageHref`) and `components/ItemLink.tsx` builds every item link through it.

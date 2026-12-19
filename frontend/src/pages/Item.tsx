@@ -17,7 +17,7 @@ import { canonicalItemPageId, tagHref, tagsOfItem, type CatalogTag } from "../li
 import { fetchRecipeIndex, fetchRecipesForProduct, type Recipe } from "../lib/recipesApi"
 import { fetchRecipeRoi, type RecipeRoi } from "../lib/recipeRoiApi"
 import { formatCount, formatDuration, formatMoney, formatRelative, prettifyEcoName } from "../lib/format"
-import { isTypicalCycle, POOLED_CURRENCY, typicalSpan, type PriceNorm } from "../lib/priceNorm"
+import { hasNoPastSales, isTypicalCycle, POOLED_CURRENCY, typicalSpan, type PriceNorm } from "../lib/priceNorm"
 import { suggestPrice } from "../lib/priceSuggestion"
 import { useFreshData } from "../lib/useFreshData"
 
@@ -437,6 +437,11 @@ export default function Item() {
                   {suggestion.sales < 5 && " That is few sales, so treat it as a guess."}
                 </Card>
                 {reference && <ReferencePrice norm={reference} item={pretty} sales={suggestion.sales} />}
+                {hasNoPastSales(pivot.norm) && (
+                  <Card as="p" className="empty-note" data-testid="item-no-history">
+                    No past cycle sold {pretty}, so there is no price history to set this against. Only this cycle's sales stand behind it.
+                  </Card>
+                )}
               </>
             )}
           </Card>
