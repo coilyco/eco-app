@@ -186,3 +186,23 @@ def test_the_markdown_lead_names_the_profession_a_skill_sits_under() -> None:
     assert "Skill **Milling** (MillingSkill): profession FarmerSkill, max level 7" in text
     assert "FarmerSkill, max level 7" in text and "Skill **Farmer**" not in text
     assert text.index("Skill **Milling**") < text.index("No recipe matched")
+
+
+def test_two_recipes_for_one_product_read_as_alternatives_with_their_skill_levels() -> None:
+    # The live Milling Skill Book has a Librarian 2 recipe and a Farming 1 recipe, and
+    # Echo answered "Farming 1 and Librarian 2" from a lead that gave neither level
+    # (COI-5347).
+    from eco_mcp_app.server import _format_recipes_markdown
+
+    book = {"displayName": "Milling Skill Book"}
+    payload = {
+        "recipes": [
+            {"product": book, "skill": {"name": "LibrarianSkill", "level": 2}},
+            {"product": book, "skill": {"name": "FarmingSkill", "level": 1}},
+            {"product": {"displayName": "Flour"}, "skill": {"name": "MillingSkill", "level": 1}},
+        ],
+    }
+    text = _format_recipes_markdown(payload, "get_recipes")
+    assert "LibrarianSkill 2 at" in text and "FarmingSkill 1 at" in text
+    assert "**Milling Skill Book** has 2 recipes above" in text and "alternatives" in text
+    assert "**Flour** has" not in text
