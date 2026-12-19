@@ -12,6 +12,16 @@ Norms, `price_by_stage`, upgrade shorthand. Code: `norms.py`, `upgrade_words.py`
 - **Day 0** (COI-4517). A live cycle not in the file has no `basketIndex`, so 1.0 stands in. `normContext.referenceBasis` is then `typical-cycle` with `indexRange` (the past cycles' low and high index), `price_by_stage` sets `basis` and `basisNote`, and the item page shows a typical past price with that range. No `multiple`, since no live currency matches.
 - **Rebuild** by hand: `fetch`, then `norms --latest-cycle N`. A cycle indexes once its trades show a primary currency and basket items.
 
+## Recency and the live cycle
+
+`referencePrice` weights recent trades above old ones (COI-5330). Tests: `tests/mcp/test_norms_recency.py`.
+
+- **Past cycles** weigh in by a weighted median, halving every 3 cycles back from the newest in the file.
+- **The live cycle's ledger** prices too. Its basketIndex comes from 10+ basket items with 5+ live trades each, against the same item levels the builder uses. Until then the day-0 rule holds.
+- **Each live trade** halves in weight every 7 days, because most stages unlock in a cycle's first three weeks.
+- **Blend.** History counts as `MIN_N` trades of weight, so live trades lead once theirs passes it. The norm's `live` field gives `n`, `weight`, `share`, `median`. `normContext.live` gives the index.
+- **Prices quote in the live currency** once it indexes, so `multiple` works on live prices. Rollup rows and items with no past trades price nothing.
+
 ## The norm on every listed price
 
 Kai's decision, teable:coilyco/eco-app#8368. `norms.py` owns the lookup and the dispatcher attaches it to every route in `PRICE_FIELDS`. A new tool joins that map or `NO_PRICE_TOOLS`, or `tests/mcp/test_norms.py` fails.

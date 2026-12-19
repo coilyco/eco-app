@@ -27,7 +27,7 @@
     "n": 104,
     "p25": 1.61,
     "p75": 2.0,
-    "referencePrice": 0.9405
+    "referencePrice": 0.9818
    },
    "opportunity": 86.4,
    "sellTo": {
@@ -75,7 +75,7 @@
     "n": 108,
     "p25": 10.5,
     "p75": 14.0,
-    "referencePrice": 13.0915
+    "referencePrice": 9.4044
    },
    "opportunity": 77.0,
    "sellTo": {
@@ -110,11 +110,11 @@
     "cycle": 14,
     "cycles": 9,
     "median": 0.05,
-    "multiple": 0.45,
+    "multiple": 0.46,
     "n": 197,
     "p25": 0.05,
     "p75": 0.05,
-    "referencePrice": 0.0224
+    "referencePrice": 0.0216
    },
    "offers": [
     {
@@ -158,11 +158,11 @@
     "cycle": 14,
     "cycles": 8,
     "median": 0.1,
-    "multiple": 0.09,
+    "multiple": 0.1,
     "n": 55,
     "p25": 0.1,
     "p75": 0.1,
-    "referencePrice": 0.1079
+    "referencePrice": 0.0999
    },
    "offers": [
     {
@@ -199,11 +199,11 @@
     "cycle": 14,
     "cycles": 6,
     "median": 0.04,
-    "multiple": 0.22,
+    "multiple": 0.25,
     "n": 43,
     "p25": 0.01,
     "p75": 0.04,
-    "referencePrice": 0.0457
+    "referencePrice": 0.0399
    },
    "sellerCount": 2,
    "sources": [
@@ -259,9 +259,9 @@
    "norm": {
     "basis": "stage",
     "cycles": 4,
-    "multiple": 1.36,
+    "multiple": 1.67,
     "n": 13,
-    "referencePrice": 259.4413
+    "referencePrice": 211.5683
    },
    "offers": [
     {
@@ -381,11 +381,11 @@
     "cycle": 14,
     "cycles": 6,
     "median": 0.1,
-    "multiple": 0.44,
+    "multiple": 1.2,
     "n": 21,
     "p25": 0.1,
     "p75": 0.1,
-    "referencePrice": 0.2715
+    "referencePrice": 0.0999
    },
    "overMedianPct": null,
    "reason": "no_supply",

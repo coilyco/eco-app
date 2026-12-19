@@ -78,11 +78,11 @@
     "cycle": 14,
     "cycles": 10,
     "median": 1.0,
-    "multiple": 1.74,
+    "multiple": 1.38,
     "n": 151,
     "p25": 0.5,
     "p75": 1.2,
-    "referencePrice": 0.4597
+    "referencePrice": 0.5786
    },
    "shortMedian": 0.5,
    "totalTrades": 7,

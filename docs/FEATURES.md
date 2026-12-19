@@ -5,7 +5,7 @@ Inventory of what ships from this monorepo. Component detail lives in the docs l
 - **Fused service** - one image, one uvicorn process, `eco_mcp_app.http_app:app`, port 4000.
 - **MCP server** - `src/eco_mcp_app/`, stdio and Streamable-HTTP at `/mcp/`. Twenty read-only operations register once through `DualRouteRegistry`.
 - **Reply templates** - one-line answers on a tool's `_meta` under `coilyco/templates`, plus vocabulary resources, so a router answers without an LLM.
-- **Historical price norms** - every listed item price carries its past-cycle norm at the live upgrade stage, from `data/eco_trades_norms.json.gz` ([price-history.md](price-history.md), [frontend/price-norms.md](frontend/price-norms.md)).
+- **Historical price norms** - every listed item price carries its past-cycle norm at the live upgrade stage, from `data/eco_trades_norms.json.gz` blended with the live cycle's recency-weighted trades ([price-history.md](price-history.md), [frontend/price-norms.md](frontend/price-norms.md)).
 - **Mod inventory and world-generator metadata** - `get_mods` and `worldGenerator` on `get_world`, null with a warning when unmounted. They replace the retired `/admin` MCP (COI-763).
 - **React frontend** - `frontend/`, a Vite SPA served at `/`, coilyco kit under an Eco green theme ([item-pages](frontend/item-pages.md)). Each item page answers price, buy, sell and make under the item's name.
 - **Installable app** - Android Chrome installs the SPA with an offline shell, and price data is never cached ([pwa](frontend/pwa.md)).

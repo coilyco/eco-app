@@ -53,7 +53,7 @@
       "basis": "stage",
       "cycles": 10,
       "n": 114,
-      "referencePrice": 1.3941
+      "referencePrice": 1.25
      },
      "pretty": "Reinforced Concrete",
      "quantity": 715.0,
@@ -106,7 +106,7 @@
       "basis": "stage",
       "cycles": 11,
       "n": 196,
-      "referencePrice": 0.5614
+      "referencePrice": 0.5999
      },
      "pretty": "Paper",
      "quantity": 974.0,
@@ -158,7 +158,7 @@
       "basis": "stage",
       "cycles": 11,
       "n": 335,
-      "referencePrice": 0.6737
+      "referencePrice": 0.7406
      },
      "pretty": "Plastic",
      "quantity": 1234.0,
@@ -172,7 +172,7 @@
       "basis": "stage",
       "cycles": 8,
       "n": 92,
-      "referencePrice": 2.2044
+      "referencePrice": 2.4301
      },
      "pretty": "Rebar",
      "quantity": 548.0,
@@ -188,7 +188,7 @@
       "basis": "stage",
       "cycles": 10,
       "n": 114,
-      "referencePrice": 1.3941
+      "referencePrice": 1.25
      },
      "pretty": "Reinforced Concrete",
      "quantity": 715.0,
@@ -240,7 +240,7 @@
       "basis": "stage",
       "cycles": 5,
       "n": 21,
-      "referencePrice": 53.0767
+      "referencePrice": 47.0221
      },
      "pretty": "Geology Research Paper Modern",
      "quantity": 8.0,
@@ -254,7 +254,7 @@
       "basis": "stage",
       "cycles": 10,
       "n": 114,
-      "referencePrice": 1.3941
+      "referencePrice": 1.25
      },
      "pretty": "Reinforced Concrete",
      "quantity": 315.0,
@@ -270,7 +270,7 @@
       "basis": "stage",
       "cycles": 10,
       "n": 194,
-      "referencePrice": 1.261
+      "referencePrice": 1.5073
      },
      "pretty": "Copper Wiring",
      "quantity": 1000.0,
