@@ -490,7 +490,7 @@ a.k-card:visited {
 }
 
 .card-tight {
-  padding: 0;
+  padding: var(--k-s-3);
   overflow: hidden;
 }
 
@@ -662,6 +662,10 @@ a.k-card:visited {
 
 .skill-tree-specialty summary::marker {
   color: var(--leaf);
+}
+
+.skill-tree-empty {
+  margin: var(--k-s-2) 0 0;
 }
 
 .skill-tree-talents {

@@ -101,7 +101,7 @@ function SkillTreeCard({ tree }: { tree: SkillTree }) {
                   </span>
                 </summary>
                 {talents.length === 0 ? (
-                  <Card as="p" className="empty-note">No talents listed for this specialty.</Card>
+                  <p className="section-sub skill-tree-empty">No talents listed for this specialty.</p>
                 ) : (
                   <ul className="skill-tree-talents">
                     {talents.map((talent) => (
