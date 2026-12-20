@@ -12,7 +12,6 @@
     ["Item", "/item?item=LumberItem"],
     ["Trade", "/trade"],
     ["UsesPrice", "/uses/price?item=CementItem"],
-    ["UsesBuySell", "/uses/buy-sell?item=SandstoneItem"],
     ["UsesArbitrage", "/uses/arbitrage"],
     ["UsesDemand", "/uses/demand"],
     ["UsesShopCheck", "/uses/shop-check?store=redacted"]

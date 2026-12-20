@@ -4,36 +4,28 @@ import manifest from "../../data/spa_routes.json"
 import PageMeta from "./components/PageMeta"
 import PagePassword from "./components/PagePassword"
 import ReplayFrontDoor from "./components/ReplayFrontDoor"
-import BioDriveSplat from "./pages/BioDriveSplat"
-import BuildForSplats from "./pages/BuildForSplats"
-import CastleSplat from "./pages/CastleSplat"
 import Civics from "./pages/Civics"
 import Crafting from "./pages/Crafting"
 import Daily from "./pages/Daily"
-import Cycle14Index from "./pages/Cycle14Index"
 import Find from "./pages/Find"
 import Home from "./pages/Home"
 import Item from "./pages/Item"
 import Items from "./pages/Items"
 import Jobs from "./pages/Jobs"
 import MapPage from "./pages/Map"
-import Mods from "./pages/Mods"
 import Recipe from "./pages/Recipe"
 import Recipes from "./pages/Recipes"
 import RecipesNetNegative from "./pages/RecipesNetNegative"
 import Replay from "./pages/Replay"
 import Species from "./pages/Species"
 import Tag from "./pages/Tag"
-import TerraceFarmsSplat from "./pages/TerraceFarmsSplat"
 import Trade from "./pages/Trade"
 import Uses from "./pages/Uses"
 import UsesArbitrage from "./pages/UsesArbitrage"
-import UsesBuySell from "./pages/UsesBuySell"
 import UsesDemand from "./pages/UsesDemand"
 import UsesFood from "./pages/UsesFood"
 import UsesPrice from "./pages/UsesPrice"
 import UsesShopCheck from "./pages/UsesShopCheck"
-import Wiki from "./pages/Wiki"
 
 // The route table is data, in ../../data/spa_routes.json, because the Python
 // service reads the same file to build robots.txt, the sitemap, the 404 rule
@@ -46,8 +38,6 @@ import Wiki from "./pages/Wiki"
 
 const PAGES: Record<string, () => ReactElement> = {
   Home,
-  Mods,
-  Wiki,
   Jobs,
   Trade,
   Crafting,
@@ -63,18 +53,12 @@ const PAGES: Record<string, () => ReactElement> = {
   Uses,
   UsesDemand,
   UsesFood,
-  UsesBuySell,
   UsesArbitrage,
   UsesPrice,
   UsesShopCheck,
   Map: MapPage,
   Species,
   Replay,
-  Cycle14Index,
-  CastleSplat,
-  BioDriveSplat,
-  TerraceFarmsSplat,
-  BuildForSplats,
 }
 
 export interface RouteSpec {

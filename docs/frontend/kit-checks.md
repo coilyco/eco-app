@@ -23,8 +23,6 @@ Each test asserts it found enough to check, so an empty read cannot pass.
 * **Data states** - `scripts/kit-check-stub.mjs` fronts that service and answers `/preview/*.json` from the trimmed payloads in `src/test/fixtures/norms`, mapped by `serve.json` as in `priceNormsRender.test.tsx`. `--pages` checks those pages against `FIXTURE_BUDGETS` and fails one drawing no price, so a stub miss cannot pass.
 * **Negative controls** - a payload padded by 1.5 MiB must fail `/trade` on its budget, and `main table{min-width:900px}` must scroll it sideways at 320px. An uncaught control fails.
 
-The castle, biodrive and terrace-farms splats are not loaded in CI and are checked by hand (COI-2770).
-
 ## Layering
 
 A container painting `--k-surface` hands `--k-ground` to its contents through `--k-content`. A leaf paints `background: var(--k-content)`, and a literal `var(--k-ground)` on a bordered leaf is the defect. Legacy `.card` sets `--k-content` to `--k-ground`.

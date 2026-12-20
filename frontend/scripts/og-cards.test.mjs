@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { existsSync, readFileSync } from "node:fs"
+import { readFileSync } from "node:fs"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
 import { describe, expect, it } from "vitest"
@@ -36,12 +36,6 @@ describe("jobs", () => {
   it("keeps each image under /og/ as a png, which is what the shell and the server name", () => {
     for (const { image } of jobs()) expect(image).toMatch(/^\/og\/[a-z0-9-]+\.png$/)
   })
-
-  it("finds the art every route names", () => {
-    for (const route of manifest.routes.filter((r) => r.art)) {
-      expect(existsSync(path.join(HERE, "..", "src", "assets", "og-art", route.art)), route.path).toBe(true)
-    }
-  })
 })
 
 describe("render", () => {
@@ -54,22 +48,5 @@ describe("render", () => {
   it("survives a title far longer than any page has, rather than overflowing the card", async () => {
     const png = await render({ title: "A ".repeat(120), description: "word ".repeat(200), url: "eco.coilyco.ai/x", seed: "/x" })
     expect(dimensions(png)).toEqual({ width: WIDTH, height: HEIGHT })
-  })
-
-  it("draws a route that names art", async () => {
-    const withArt = jobs().find((job) => job.photo)
-    expect(withArt, "no route names art").toBeTruthy()
-    expect(dimensions(await render(withArt))).toEqual({ width: WIDTH, height: HEIGHT })
-  })
-
-  it("keeps a card over a photograph under 300 KB, as a palette png", async () => {
-    // The lossless render of the castle card is about 670 KB.
-    for (const job of jobs().filter((j) => j.photo)) {
-      const png = await render(job)
-      expect(png.length, job.image).toBeLessThan(300 * 1024)
-      expect(png.subarray(1, 4).toString()).toBe("PNG")
-      // IHDR colour type 3 is a palette image.
-      expect(png[25], job.image).toBe(3)
-    }
   })
 })

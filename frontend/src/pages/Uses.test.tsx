@@ -18,10 +18,6 @@ describe("Uses hub", () => {
     renderUses()
     expect(screen.getByTestId("use-food").closest("a")).toHaveAttribute("href", "/uses/food")
     expect(screen.getByTestId("use-demand").closest("a")).toHaveAttribute("href", "/uses/demand")
-    expect(screen.getByTestId("use-buy-sell").closest("a")).toHaveAttribute(
-      "href",
-      "/uses/buy-sell",
-    )
     expect(screen.getByTestId("use-arbitrage").closest("a")).toHaveAttribute(
       "href",
       "/uses/arbitrage",

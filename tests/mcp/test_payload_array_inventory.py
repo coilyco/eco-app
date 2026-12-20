@@ -23,7 +23,6 @@ _SURFACES: dict[str, tuple[str, dict[str, Any]]] = {
     # byMiner is null until the DigOrMine fetch is recorded, so the probe records one.
     "CraftingAtlas": ("crafting", {"per_action_counts": {"DigOrMine": 0}}),
     "TradesLedger": ("trades", {}),
-    "SocialSurface": ("social", {}),
     "CivicsReport": ("civics", {}),
     "StoreDirectory": ("stores", {}),
     "CurrencySnapshot": ("currency", {"info": {}, "days_elapsed": 1, "admin_ok": True}),
@@ -49,16 +48,6 @@ _INVENTORY: dict[str, list[str]] = {
         "topSellers",
         "topSellersByUnits",
         "trades",
-    ],
-    "SocialSurface": [
-        "cycles",
-        "firstLoginsByDay",
-        "newArrivals",
-        "playByDay",
-        "reputationColumnsSeen",
-        "reputationEdges",
-        "topReputationGivers",
-        "topReputationReceivers",
     ],
     "CivicsReport": [
         "recentDemographics",

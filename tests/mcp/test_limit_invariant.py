@@ -42,7 +42,6 @@ LIMIT_BEARING = {
     "get_mods",
     "get_recipes",
     "get_server_status",
-    "get_social",
     "get_species",
     "get_stores",
     "get_trades",
@@ -51,12 +50,7 @@ LIMIT_BEARING = {
 
 
 async def _advertised_tools() -> list[mt.Tool]:
-    """Every tool the server lists, not only the typed dual routes.
-
-    get_social is a hand-written Tool in server.py rather than a registry
-    entry, so enumerating the registry alone misses it. It did miss it, and
-    get_social is one this record is about.
-    """
+    """Every tool the server lists, read from tools/list rather than the registry."""
     mcp_server = build_server(disabled_tools=frozenset())
     handler = mcp_server.request_handlers[mt.ListToolsRequest]
     result = await handler(mt.ListToolsRequest(method="tools/list"))
@@ -64,13 +58,14 @@ async def _advertised_tools() -> list[mt.Tool]:
 
 
 @pytest.mark.asyncio
-async def test_the_surface_is_still_twenty_tools() -> None:
+async def test_the_surface_is_still_nineteen_tools() -> None:
     """#6076 audited "all 25 MCP tools". trade_watchers left in #8404, price_by_stage
     joined in #8423 (its stages array is bounded by the 13 upgrade stages), get_map
     left in COI-2092, list_public_servers in COI-2091, get_skills in COI-2089,
     fair_price in COI-2087, get_economy in COI-2088, get_milestones in COI-2090, and
-    get_mods joined in COI-763 (its list is bounded by `limit`)."""
-    assert len(await _advertised_tools()) == 20
+    get_mods joined in COI-763 (its list is bounded by `limit`), and get_social left in
+    COI-5417."""
+    assert len(await _advertised_tools()) == 19
 
 
 @pytest.mark.asyncio

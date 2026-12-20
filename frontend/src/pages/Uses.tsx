@@ -25,12 +25,6 @@ const LIVE: UseCard[] = [
     blurb: "Items wanted but not for sale, low in stock, or overpriced, ranked, with who wants each.",
   },
   {
-    to: "/uses/buy-sell",
-    testid: "use-buy-sell",
-    title: "Where to buy X cheapest / sell X highest",
-    blurb: "Pick an item, see the cheapest shops to buy from and the shops that pay the most.",
-  },
-  {
     to: "/uses/arbitrage",
     testid: "use-arbitrage",
     title: "Buy low here, sell high there",

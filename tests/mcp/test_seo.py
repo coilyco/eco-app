@@ -93,6 +93,11 @@ def test_a_retired_path_301s_instead_of_rerendering() -> None:
         ("/social", "/"),
         ("/world", "/map"),
         ("/trades", "/trade"),
+        ("/mods", "/"),
+        ("/wiki", "/"),
+        ("/cycle-14/castle", "/"),
+        ("/build-for-splats", "/"),
+        ("/uses/buy-sell?item=IronBarItem", "/item?item=IronBarItem"),
     ):
         r = client.get(old)
         assert r.status_code == 301, old
@@ -121,7 +126,7 @@ def test_the_deploy_env_names_the_origin_over_the_manifest(monkeypatch: pytest.M
 @pytest.mark.usefixtures("dist")
 def test_a_canonical_page_carries_a_canonical_link_and_no_noindex() -> None:
     client = TestClient(create_app())
-    for path in ("/", "/trade", "/uses/price", "/cycle-14/castle"):
+    for path in ("/", "/trade", "/uses/price", "/species"):
         r = client.get(path)
         assert r.status_code == 200
         assert "spa-shell" in r.text

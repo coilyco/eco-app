@@ -3,7 +3,7 @@
 Inventory of what ships from this monorepo. Component detail lives in the docs linked below.
 
 - **Fused service** - one image, one uvicorn process, `eco_mcp_app.http_app:app`, port 4000.
-- **MCP server** - `src/eco_mcp_app/`, stdio and Streamable-HTTP at `/mcp/`. Twenty read-only operations register once through `DualRouteRegistry`.
+- **MCP server** - `src/eco_mcp_app/`, stdio and Streamable-HTTP at `/mcp/`. Nineteen read-only operations register once through `DualRouteRegistry`. Pages and tools that usage showed nobody opening are cut, with each retired URL a 301 in `data/spa_routes.json` (COI-5417).
 - **Reply templates** - one-line answers on a tool's `_meta` under `coilyco/templates`, plus vocabulary resources, so a router answers without an LLM.
 - **Historical price norms** - every listed item price carries its past-cycle norm at the live upgrade stage, from `data/eco_trades_norms.json.gz` blended with the live cycle's recency-weighted trades ([price-history.md](price-history.md), [frontend/price-norms.md](frontend/price-norms.md)).
 - **Mod inventory and world-generator metadata** - `get_mods` and `worldGenerator` on `get_world`, null with a warning when unmounted. They replace the retired `/admin` MCP (COI-763).

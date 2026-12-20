@@ -1,21 +1,21 @@
-import { cleanup, render, screen } from "@testing-library/react"
+import { cleanup, render } from "@testing-library/react"
 import { afterEach, describe, expect, it } from "vitest"
 import App from "./App"
 
 afterEach(cleanup)
 
 describe("SPA routes", () => {
-  it("serves the complete mod catalog on a direct /mods route", () => {
+  it("sends a retired /mods link home", () => {
     window.history.pushState({}, "", "/mods")
     render(<App />)
 
-    expect(screen.getByRole("heading", { name: "Every mod on the server" })).toBeInTheDocument()
+    expect(window.location.pathname).toBe("/")
   })
 
-  it("serves the official Wiki shortcuts on a direct /wiki route", () => {
-    window.history.pushState({}, "", "/wiki")
+  it("sends a retired /uses/buy-sell link to the item page", () => {
+    window.history.pushState({}, "", "/uses/buy-sell")
     render(<App />)
 
-    expect(screen.getByRole("heading", { name: "Official Eco Wiki shortcuts" })).toBeInTheDocument()
+    expect(window.location.pathname).toBe("/item")
   })
 })

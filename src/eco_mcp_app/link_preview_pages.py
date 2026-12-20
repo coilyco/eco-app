@@ -6,11 +6,9 @@ One thing's facts are in link_preview_things.py. docs/frontend/link-previews.md.
 from __future__ import annotations
 
 import asyncio
-import json
 import re
 from collections.abc import Awaitable, Callable
 from dataclasses import replace
-from pathlib import Path
 from typing import Any
 from urllib.parse import quote
 
@@ -34,7 +32,6 @@ from .link_preview_things import (
     tag_preview,
 )
 
-_BRIEF = Path("data/server_brief.json")
 # A read the server could not make: "CurrencyTrade: ConnectError: ...". The payload
 # still answers 200 with empty lists, which a preview would turn into "none".
 _UNREAD = re.compile(r"\b\w*(?:Error|Timeout|Exception)\b")
@@ -110,22 +107,6 @@ async def home_preview(fetch: Fetch) -> Preview | None:
             )
             if v
         ),
-    )
-
-
-async def mods_preview(fetch: Fetch) -> Preview | None:
-    brief = json.loads(_BRIEF.read_text(encoding="utf-8"))
-    groups = [(g["group"], [m["name"] for m in g["items"]]) for g in brief["mods"]]
-    names = [n for _, members in groups for n in members]
-    benched = [m["name"] for m in brief.get("benched") or []]
-    total = f"{plural(len(names), 'mod')} on the server"
-    return _words(
-        [f"{SITE_NAME}: {total}", f"{len(benched)} benched" if benched else None],
-        [_listed(names, 260), f"Sitting out: {_listed(benched, 80)}" if benched else None],
-        subject="Mods on the server",
-        headline=count(len(names)),
-        label="mods running",
-        rows=tuple((group, _listed(members, 50) or "") for group, members in groups),
     )
 
 
@@ -480,7 +461,7 @@ async def food_preview(fetch: Fetch) -> Preview | None:
 
 
 async def _shelves(fetch: Fetch, subject: str, lead: str) -> Preview | None:
-    """/uses/buy-sell with no item picked: the busiest shelves."""
+    """/uses/price with no item picked: the busiest shelves."""
     board = await fetch("/preview/logistics.json")
     if not board:
         return None
@@ -604,7 +585,6 @@ ENTITIES: dict[str, tuple[str, Entity]] = {
     "/tag": ("id", tag_preview),
     "/recipe": ("id", recipe_preview),
     "/species": ("name", species_preview),
-    "/uses/buy-sell": ("item", lambda f, i, s: item_preview(f, i, s or "sale")),
     "/uses/price": ("item", item_preview),
     "/uses/shop-check": ("store", store_preview),
 }
@@ -629,7 +609,6 @@ async def _find(fetch: Fetch, params: Params) -> Preview | None:
 
 OVERVIEWS: dict[str, Overview] = {
     "/": home_preview,
-    "/mods": mods_preview,
     "/daily": lambda f: daily_preview(f, {}),
     "/jobs": jobs_preview,
     "/trade": trade_preview,
@@ -640,7 +619,6 @@ OVERVIEWS: dict[str, Overview] = {
     "/uses": uses_preview,
     "/uses/demand": demand_preview,
     "/uses/food": food_preview,
-    "/uses/buy-sell": lambda f: _shelves(f, "Where to buy and sell", "Buy and sell"),
     "/uses/arbitrage": arbitrage_preview,
     "/uses/price": price_guide_preview,
     "/uses/shop-check": stores_preview,
@@ -652,12 +630,6 @@ OVERVIEWS: dict[str, Overview] = {
 # whose facts must never reach a preview.
 STATIC = frozenset(
     {
-        "/wiki",
-        "/cycle-14",
-        "/cycle-14/castle",
-        "/cycle-14/biodrive",
-        "/cycle-14/terrace-farms",
-        "/build-for-splats",
         "/replay",
     }
 )
@@ -678,7 +650,7 @@ def _shows(path: str) -> tuple[str, ...]:
     """The `show=` values a route answers to."""
     if path == "/tag":
         return ("price", "sale")
-    return ITEM_FACTS if path in ("/item", "/uses/buy-sell", "/uses/price") else ()
+    return ITEM_FACTS if path in ("/item", "/uses/price") else ()
 
 
 async def build(fetch: Fetch, path: str, params: Params) -> Preview | None:

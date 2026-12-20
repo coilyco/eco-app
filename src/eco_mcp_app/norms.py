@@ -885,7 +885,6 @@ NO_PRICE_TOOLS = frozenset(
         # Its stages are the norm on one basis. Attaching `norm` would add this
         # cycle own median and quartiles beside them.
         "price_by_stage",
-        "get_social",
     }
 )
 

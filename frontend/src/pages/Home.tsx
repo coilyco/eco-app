@@ -224,11 +224,6 @@ export default function Home() {
             )}
           </Card>
 
-          <Card as={Link} className="k-card dir-card" to="/wiki" data-testid="dir-wiki">
-            <h3 className="k-card__name">Eco Wiki</h3>
-            <p>Official Eco wiki guides for getting started, skills, the economy, government, and modding.</p>
-          </Card>
-
           {/* Trade + the trades ledger are one surface now (eco-app#90). The
               badge strip fixes the old empty bubbles: markets falls back to a
               graceful 0 (the market plane is empty on servers that trade but have

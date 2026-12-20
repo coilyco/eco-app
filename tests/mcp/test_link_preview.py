@@ -312,11 +312,6 @@ def test_constants_shared_with_the_pages_still_agree() -> None:
     assert skills and set(re.findall(r'"([^"]+)"', skills[1])) == set(
         link_preview_things.UNIVERSAL_SKILLS
     )
-    wiki = (pages / "Wiki.tsx").read_text(encoding="utf-8")
-    head = seo.head_for("/wiki")
-    assert head is not None and head.og_description is not None
-    for topic in re.findall(r'\{ title: "([^"]+)", page:', wiki):
-        assert topic in head.og_description
 
 
 def test_the_in_process_read_serves_a_preview_without_a_stubbed_fetch(
@@ -325,8 +320,6 @@ def test_the_in_process_read_serves_a_preview_without_a_stubbed_fetch(
     seo._load.cache_clear()
     (tmp_path / "index.html").write_text(Path("frontend/index.html").read_text(encoding="utf-8"))
     monkeypatch.setenv("FRONTEND_DIST", str(tmp_path))
-    page = TestClient(create_app()).get("/mods", headers=BOT).text
-    assert re.search(r"\d+ mods on the server", _meta(page, "og:title"))
     recipes = TestClient(create_app()).get("/recipes", headers=BOT).text
     assert "recipes" in _meta(recipes, "og:title")
     assert "fact.png" in _meta(recipes, "og:image")

@@ -23,16 +23,16 @@ afterEach(() => {
 
 describe("applyPageMeta", () => {
   it("sets the title, description and the OpenGraph pair from a route's words", () => {
-    applyPageMeta({ title: "Castle", description: "A splat.", canonical: "https://eco.coilyco.ai/cycle-14/castle" })
-    expect(document.title).toBe("Castle")
-    expect(content('meta[name="description"]')).toBe("A splat.")
-    expect(content('meta[property="og:title"]')).toBe("Castle")
-    expect(content('meta[property="og:description"]')).toBe("A splat.")
-    expect(content('meta[property="og:url"]')).toBe("https://eco.coilyco.ai/cycle-14/castle")
+    applyPageMeta({ title: "Species", description: "Plants and animals.", canonical: "https://eco.coilyco.ai/species" })
+    expect(document.title).toBe("Species")
+    expect(content('meta[name="description"]')).toBe("Plants and animals.")
+    expect(content('meta[property="og:title"]')).toBe("Species")
+    expect(content('meta[property="og:description"]')).toBe("Plants and animals.")
+    expect(content('meta[property="og:url"]')).toBe("https://eco.coilyco.ai/species")
   })
 
   it("puts the shell's words back for a route with none, so a title never outlives its page", () => {
-    applyPageMeta({ title: "Castle", description: "A splat.", canonical: "https://eco.coilyco.ai/cycle-14/castle" })
+    applyPageMeta({ title: "Species", description: "Plants and animals.", canonical: "https://eco.coilyco.ai/species" })
     applyPageMeta({ canonical: "https://eco.coilyco.ai/items" })
     expect(document.title).toBe("shell title")
     expect(content('meta[name="description"]')).toBe("shell description")
@@ -42,9 +42,9 @@ describe("applyPageMeta", () => {
   })
 
   it("points og:image at the route's card, and back at the shell's default for a route with none", () => {
-    applyPageMeta({ title: "Castle", image: "/og/cycle-14-castle.png", canonical: null })
-    expect(content('meta[property="og:image"]')).toBe(`${location.origin}/og/cycle-14-castle.png`)
-    expect(content('meta[property="og:image:alt"]')).toBe("Castle")
+    applyPageMeta({ title: "Species", image: "/og/species.png", canonical: null })
+    expect(content('meta[property="og:image"]')).toBe(`${location.origin}/og/species.png`)
+    expect(content('meta[property="og:image:alt"]')).toBe("Species")
     applyPageMeta({ canonical: null })
     expect(content('meta[property="og:image"]')).toBe("https://eco.coilyco.ai/og/default.png")
     expect(content('meta[property="og:image:alt"]')).toBe("shell og title")
