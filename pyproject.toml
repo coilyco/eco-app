@@ -102,6 +102,11 @@ band = "small"
 # Trimmed originals are in git history at b012073 (COI-2629).
 excludes = ["investigation/", "docs/", "mods/"]
 
+[tool.agentic-os.kit-tokens]
+manifest = "https://www.coilysiren.me/kit.json"
+pin = "013a45e7f230512d"
+files = ["frontend/src/vendor/coilyco-kit/coilyco-kit.css"]
+
 [tool.agentic-os.code-comments]
 # Generated build output (.NET obj/bin) is not hand-written source.
 excludes = ["**/obj/**", "**/bin/**"]
