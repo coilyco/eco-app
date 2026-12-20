@@ -106,6 +106,9 @@ async def fake_fetch(url: str) -> Any:
             "byStation": {"CarpentryTableItem": ["HewnLog", "Board"]},
             "counts": {"recipes": 2, "skills": 1, "stations": 1, "tags": 1},
         }
+    if split.path == "/preview/laws.json":
+        titles = ["Pay citizens for building road", "Sales tax on store trades"]
+        return {"laws": [{"title": t} for t in titles]}
     if split.path == "/preview/tag-prices.json":
         return _tag_prices(query["tag"])
     if split.path == "/preview/item.json":
@@ -133,6 +136,13 @@ def test_every_manifest_route_has_a_preview_answer() -> None:
         assert head is not None and head.og_title, path
         assert len(head.og_title) <= TITLE_LIMIT
         assert len(head.og_description or head.description or "") <= DESCRIPTION_LIMIT
+
+
+def test_the_law_catalog_says_how_many_laws_and_names_them() -> None:
+    preview = build("/laws")
+    assert preview is not None
+    assert "2 laws" in preview.title
+    assert "Sales tax on store trades" in preview.description
 
 
 def test_item_says_the_typical_price_with_its_label_and_range() -> None:

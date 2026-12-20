@@ -131,6 +131,10 @@ export const REFRESH_CONTRACTS = {
     mode: "static",
     rationale: "The item catalogue is fixed for a server build.",
   },
+  laws: {
+    mode: "static",
+    rationale: "The law catalog and its cards are mounted at deploy and change only with a new deploy.",
+  },
   species: {
     mode: "static",
     rationale: "Taxonomy and wiki text are external reference data on a 7-day cache.",

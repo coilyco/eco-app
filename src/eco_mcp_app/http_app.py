@@ -50,6 +50,7 @@ from starlette.staticfiles import StaticFiles
 from . import (
     discord_auth,
     law_card,
+    law_catalog,
     link_preview_pages,
     norms,
     page_auth,
@@ -109,7 +110,9 @@ class FrameAncestorsCSP:
         async def send_with_csp(message: Message) -> None:
             if message["type"] == "http.response.start":
                 headers = MutableHeaders(scope=message)
-                headers["Content-Security-Policy"] = self.CSP
+                # A route's own policy (a served SVG) keeps its rules and gains this one.
+                own = headers.get("Content-Security-Policy")
+                headers["Content-Security-Policy"] = f"{own}; {self.CSP}" if own else self.CSP
             await send(message)
 
         await self.app(scope, receive, send_with_csp)
@@ -729,6 +732,25 @@ def create_app(route_registry: DualRouteRegistry | None = None) -> Starlette:
             return JSONResponse({"error": str(e)}, status_code=502)
         return JSONResponse(payload)
 
+    async def preview_laws_json(_: Request) -> JSONResponse:
+        """`/preview/laws.json` - every catalog law as text, for the /laws page (COI-5676)."""
+        laws = law_catalog.load_laws()
+        if laws is None:
+            return JSONResponse({"error": "no law catalog is mounted"}, status_code=404)
+        return JSONResponse({"laws": laws})
+
+    async def law_svg(request: Request) -> Response:
+        """`/laws/<key>.svg` - the card eco-ops render_law.py drew for a catalog law."""
+        path = law_catalog.card_path(request.path_params["key"])
+        if path is None:
+            return PlainTextResponse("Not found", status_code=404)
+        # Served as a document when opened directly, so nothing in it may run.
+        headers = {
+            "Cache-Control": CARD_CACHE_CONTROL,
+            "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'",
+        }
+        return Response(path.read_bytes(), media_type="image/svg+xml", headers=headers)
+
     async def preview_food_json(request: Request) -> JSONResponse:
         """`/preview/food.json` - confirmed-food restock and overstock signals."""
         server_arg = request.query_params.get("server")
@@ -865,6 +887,7 @@ def create_app(route_registry: DualRouteRegistry | None = None) -> Starlette:
         Route("/healthz", healthz, methods=["GET"]),
         Route("/og/fact.png", preview_card, methods=["GET"]),
         Route("/og/law.png", law_png, methods=["GET"]),
+        Route("/laws/{key}.svg", law_svg, methods=["GET"]),
         Route("/page-auth", page_auth_status, methods=["GET"]),
         Route("/page-auth", page_auth_verify, methods=["POST"]),
         Route("/auth/discord/login", discord_auth.login, methods=["GET"]),
@@ -875,6 +898,7 @@ def create_app(route_registry: DualRouteRegistry | None = None) -> Starlette:
         Route("/preview/items.json", preview_items_json, methods=["GET"]),
         Route("/preview/food.json", preview_food_json, methods=["GET"]),
         Route("/preview/law.json", preview_law_json, methods=["GET"]),
+        Route("/preview/laws.json", preview_laws_json, methods=["GET"]),
         Route("/preview/daily.json", daily_json, methods=["GET"]),
         Route("/preview/eco-info.json", preview_eco_info_json, methods=["GET"]),
         Route("/preview/item.json", preview_item_json, methods=["GET"]),
