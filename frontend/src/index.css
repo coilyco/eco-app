@@ -889,6 +889,23 @@ a.k-card:visited {
   .tag-price dl {
     grid-template-columns: 1fr;
   }
+
+  /* Each label shares a line with its value, and the value drops under it only when it will not fit. */
+  .tag-price dl > div {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: var(--k-s-3);
+  }
+
+  .tag-price dt {
+    flex: none;
+  }
+
+  .tag-price dd {
+    flex: 1 1 11rem;
+    min-width: 0;
+  }
 }
 
 .rank-rows {
