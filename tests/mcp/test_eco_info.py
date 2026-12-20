@@ -57,7 +57,11 @@ def test_the_clock_reads_like_the_game_and_discordlink() -> None:
 def test_the_meteor_is_an_absolute_moment_discord_can_count_down_to() -> None:
     m = eco_info.meteor(INFO, NOW)
     assert m is not None
-    assert m["impactUnix"] == int(NOW.timestamp() + 3195528.99)
+    assert m["impactUnix"] % 60 == 0
+    assert abs(m["impactUnix"] - (NOW.timestamp() + 3195528.99)) <= 30
+    # Two reads a few seconds apart, with TimeLeft shrinking to match, name the same minute.
+    later = datetime.fromtimestamp(NOW.timestamp() + 7, UTC)
+    assert eco_info.meteor({**INFO, "TimeLeft": 3195521.99}, later)["impactUnix"] == m["impactUnix"]  # type: ignore[index]
     assert m["discord"] == f"<t:{m['impactUnix']}:R>"
     assert eco_info.meteor({**INFO, "HasMeteor": False}, NOW) is None
     assert eco_info.meteor({**INFO, "TimeLeft": -5}, NOW) is None
@@ -120,7 +124,7 @@ def test_the_mod_adds_sessions_admin_tags_citizens_and_influence() -> None:
 def test_an_open_election_carries_its_end() -> None:
     gov = {**GOVERNMENT, "elections": [{"Name": "Riverton Mayor", "TimeLeft": 3600}]}
     (row,) = eco_info.elections(gov, NOW)  # type: ignore[misc]
-    assert row["endsUnix"] == int(NOW.timestamp()) + 3600
+    assert row["endsUnix"] == round((NOW.timestamp() + 3600) / 60) * 60
     assert row["line"] == f"Riverton Mayor - ends <t:{row['endsUnix']}:R>"
     assert eco_info.elections(None, NOW) == []
 

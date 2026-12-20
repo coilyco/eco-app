@@ -32,6 +32,15 @@ def _hhmm(seconds: float) -> str:
     return f"{minutes // 60:02d}:{minutes % 60:02d}"
 
 
+def _to_minute(now: datetime, seconds_left: float) -> int:
+    """now + seconds_left on a minute boundary.
+
+    /info reports TimeLeft at fetch time, so the raw sum drifts by the fetch delay on every read
+    and Echo would re-edit its post for no change.
+    """
+    return round((now.timestamp() + seconds_left) / 60) * 60
+
+
 def _discord_relative(unix: int) -> str:
     return f"<t:{unix}:R>"
 
@@ -49,7 +58,7 @@ def meteor(info: dict[str, Any], now: datetime) -> dict[str, Any] | None:
     left = info.get("TimeLeft")
     if not info.get("HasMeteor") or not isinstance(left, int | float) or left <= 0:
         return None
-    unix = int(now.timestamp() + left)
+    unix = _to_minute(now, left)
     return {
         "impactUnix": unix,
         "impactISO": datetime.fromtimestamp(unix, UTC).isoformat(),
@@ -155,7 +164,7 @@ def elections(government: dict[str, Any] | None, now: datetime) -> list[dict[str
     rows = []
     for e in (government or {}).get("elections") or []:
         left = e.get("TimeLeft")
-        ends = int(now.timestamp() + left) if isinstance(left, int | float) and left > 0 else None
+        ends = _to_minute(now, left) if isinstance(left, int | float) and left > 0 else None
         name = e.get("Name") or e.get("TitleName") or "Election"
         discord = _discord_relative(ends) if ends else None
         rows.append(
