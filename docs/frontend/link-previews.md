@@ -6,7 +6,7 @@ Paste a link into Discord and the preview says what the page would say: a price,
 
 Add `show=` to the URL. Pages carry a "Copy link to this" control that does it and says so. Fragments never reach the server, so `#price` cannot work.
 
-* `/item?id=<id>` - `show=price` (the default), `sale`, `buy`, `make`, `used`, `made`. Also on `/uses/buy-sell?item=` and `/uses/price?item=`.
+* `/item?id=<id>` - `show=price` (the default), `sale`, `buy`, `make`, `used`, `made`. Also on `/uses/price?item=`.
 * `/tag?id=<tag>` - `show=price` (the default) or `sale`.
 
 The fact named leads `og:title` and is the large figure on the image. The others follow. An unknown value changes nothing and is dropped from `og:url`.
@@ -15,7 +15,7 @@ The fact named leads `og:title` and is the large figure on the image. The others
 
 * **One thing** - `/item`, `/tag`, `/recipe`, `/species`, the `/uses` tools with `item=` or `store=`, and `/find?q=` when the words name a tag or item: that thing's facts.
 * **Overviews** - home, mods, jobs, trade, crafting, items, recipes, civics, the `/uses` pages, map and species: a live summary.
-* **Static** - wiki, the cycle 14 pages, build-for-splats: `previewTitle` and `previewDescription` in `data/spa_routes.json`, for words longer than a search result takes.
+* **Static** - the replay page: `previewTitle` and `previewDescription` in `data/spa_routes.json`, for words longer than a search result takes.
 * **Gated** - `/replay` says only that it needs a password. Nothing behind it is ever read for a preview.
 * **No player page exists.** `/users` redirects home.
 

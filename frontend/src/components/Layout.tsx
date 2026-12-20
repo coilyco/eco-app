@@ -15,8 +15,6 @@ interface LayoutProps {
 // Recipes earns its own nav entry as a primary browse surface. Progression lives inside Jobs, the trades ledger inside Trade, climate inside World, so they get no entry. Server is titled Info and Map is titled World.
 const NAV: Array<[string, string]> = [
   ["/", "Home"],
-  ["/mods", "Mods"],
-  ["/wiki", "Wiki"],
   ["/jobs", "Jobs"],
   ["/trade", "Trade"],
   ["/daily", "Daily"],

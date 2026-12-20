@@ -12,7 +12,6 @@ import path from "node:path"
 import { fileURLToPath } from "node:url"
 import { Resvg } from "@resvg/resvg-js"
 import satori from "satori"
-import UPNG from "upng-js"
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const FRONTEND = path.join(HERE, "..")
@@ -122,17 +121,12 @@ const h = (type, style, ...children) => ({
 const cardTitle = (title) => title.split(" | ")[0]
 const titleSize = (text) => (text.length > 46 ? 54 : text.length > 34 ? 64 : 76)
 
-export function card({ title, description, url, seed, photo }) {
+export function card({ title, description, url, seed }) {
   const text = cardTitle(title)
   return h(
     "div",
     { width: WIDTH, height: HEIGHT, display: "flex", position: "relative", background: `linear-gradient(135deg, ${INK.deep} 0%, ${INK.mid} 58%, ${INK.lift} 100%)`, fontFamily: "Roboto" },
-    ...(photo
-      ? [
-          { type: "img", props: { src: photo, width: WIDTH, height: HEIGHT, style: { position: "absolute", top: 0, left: 0 } } },
-          h("div", { position: "absolute", top: 0, left: 0, width: WIDTH, height: HEIGHT, background: `linear-gradient(90deg, ${INK.deep}eb 0%, ${INK.deep}8c 52%, ${INK.deep}14 100%)` }),
-        ]
-      : [h("div", { position: "absolute", top: 0, left: 0 }, art(seed))]),
+    h("div", { position: "absolute", top: 0, left: 0 }, art(seed)),
     h(
       "div",
       { display: "flex", flexDirection: "column", justifyContent: "space-between", width: WIDTH, height: HEIGHT, padding: "64px 76px" },
@@ -158,31 +152,14 @@ export function card({ title, description, url, seed, photo }) {
   )
 }
 
-// resvg writes only lossless RGBA PNG, and a photographic backdrop makes that
-// about 670K. A 256-colour palette is about a quarter of it and reads the same at
-// 1200x630 under the scrim. Cards without a photo are already small and keep the
-// lossless PNG. The path stays .png, which the shell and the server name.
-const PALETTE_COLOURS = 256
-function palette(png) {
-  const frames = UPNG.toRGBA8(UPNG.decode(png))
-  return Buffer.from(UPNG.encode(frames, WIDTH, HEIGHT, PALETTE_COLOURS))
-}
-
 export async function render(spec) {
   const svg = await satori(card(spec), { width: WIDTH, height: HEIGHT, fonts: FONTS })
-  const png = new Resvg(svg, { fitTo: { mode: "width", value: WIDTH } }).render().asPng()
-  return spec.photo ? palette(png) : png
+  return new Resvg(svg, { fitTo: { mode: "width", value: WIDTH } }).render().asPng()
 }
 
 function shellWords() {
   const html = readFileSync(path.join(FRONTEND, "index.html"), "utf8")
   return html.match(/name="description"\s+content="([^"]*)"/)?.[1] ?? ""
-}
-
-const photo = (file) => {
-  const full = path.join(FRONTEND, "src", "assets", "og-art", file)
-  const type = file.endsWith(".png") ? "image/png" : "image/jpeg"
-  return `data:${type};base64,${readFileSync(full).toString("base64")}` // throws if the file is missing
 }
 
 export function jobs() {
@@ -192,7 +169,7 @@ export function jobs() {
   for (const route of manifest.routes) {
     if (!route.image || !route.title) continue
     const bare = route.path.replace(/\/\*$/, "") || "/"
-    out.push({ image: route.image, title: route.title, description: route.description, url: manifest.site.replace(/^https?:\/\//, "") + (bare === "/" ? "" : bare), seed: route.path, photo: route.art ? photo(route.art) : undefined })
+    out.push({ image: route.image, title: route.title, description: route.description, url: manifest.site.replace(/^https?:\/\//, "") + (bare === "/" ? "" : bare), seed: route.path })
   }
   return out
 }

@@ -25,7 +25,7 @@ SITE = json.loads(MANIFEST.read_text(encoding="utf-8"))["site"]
 WORDS = {
     "/items": ("Items", "Every item on the server."),
     "/map": ("Map", "The live world map."),
-    "/cycle-14/castle": ("Castle", "The cycle 14 castle draft."),
+    "/species": ("Species", "Plants and animals on the server."),
     "/item": ("Item", "One item's market, recipes and uses."),
     "/jobs/*": ("Jobs", "Open jobs on the server."),
 }
@@ -33,7 +33,7 @@ WORDS = {
 IMAGES = {
     "/items": "/og/items.png",
     "/map": "/og/map.png",
-    "/cycle-14/castle": "/og/cycle-14-castle.png",
+    "/species": "/og/species.png",
     "/jobs/*": "/og/jobs.png",
 }
 DEFAULT_CARD = f"{SITE}/og-default.png"
@@ -98,7 +98,7 @@ def _body(doc: str) -> str:
 
 def test_routes_get_their_own_title_description_and_canonical_url(served: TestClient) -> None:
     seen = set()
-    for path in ("/items", "/map", "/cycle-14/castle"):
+    for path in ("/items", "/map", "/species"):
         doc = served.get(path).text
         title, description = WORDS[path]
         assert _title(doc) == title
@@ -113,7 +113,7 @@ def test_routes_get_their_own_title_description_and_canonical_url(served: TestCl
 
 
 def test_routes_with_a_card_name_it_and_the_rest_keep_the_default(served: TestClient) -> None:
-    for path in ("/", "/items", "/map", "/cycle-14/castle"):
+    for path in ("/", "/items", "/map", "/species"):
         doc = served.get(path).text
         image = _tag(doc, "property", "og:image")
         if path in IMAGES:

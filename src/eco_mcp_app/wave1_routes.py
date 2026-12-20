@@ -72,8 +72,7 @@ def register_wave1_routes(registry: DualRouteRegistry, invoke: ToolInvoker) -> N
             "state only. It holds no wipe, reset, restart, or patch schedule, and "
             "knows nothing about a player's own game install or computer, so "
             "crashes, kicks, disconnects, and launch problems are outside it and "
-            "outside every other tool here. For how active the community has been "
-            "over recent days use get_social. Omit server to use the configured "
+            "outside every other tool here. Omit server to use the configured "
             "default."
         ),
         rest_path="/preview.json",
@@ -89,8 +88,8 @@ def register_wave1_routes(registry: DualRouteRegistry, invoke: ToolInvoker) -> N
             "are invented by players and can be any word, often a plural noun like "
             "Credits, Crowns, or Shells, so 'who holds the most "
             "X' or 'who is richest in X', where X is not an item, animal, or "
-            "reputation, is a currency question and belongs here. Reputation is "
-            "get_social's. Covers which "
+            "reputation, is a currency question and belongs here. No tool here "
+            "reports reputation. Covers which "
             "currencies exist and who founded them, which are minted or backed and "
             "by how much, trade activity per currency, total money supply, and each "
             "currency's top holders. Pass currency to get one currency's holders. Questions about "

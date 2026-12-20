@@ -41,16 +41,11 @@ const FLOOR_PX = 16
 
 // Transfer budgets in KiB, set just above what each route moved when measured, so a regression fails while today's pages pass. eco-app is a data app: a route's weight is mostly its API payloads.
 const DEFAULT_BUDGET = 900
-// /cycle-14/castle moves 11974K: 8386K splat, 2388K of its engine, 437K shell, 435K posters, 177K still.
-// The splat host sends no Timing-Allow-Origin, so weight is summed on the wire, not by Resource Timing.
 const BUDGETS = {
   "/jobs": 3200,
   "/recipes": 2000,
   "/recipe": 2000,
   "/map": 2400,
-  "/cycle-14/castle": 12300,
-  "/cycle-14/biodrive": 15700,
-  "/cycle-14/terrace-farms": 12400,
 }
 
 // The data states, in KiB, set just above what each route moved against the trimmed fixtures. The shell is most of it, so a payload growing past the fixture's few KiB is what a route has to notice.
@@ -60,7 +55,6 @@ const FIXTURE_BUDGETS = {
   "/item": 700,
   "/trade": 11,
   "/uses/price": 10,
-  "/uses/buy-sell": 7,
   "/uses/arbitrage": 7,
   "/uses/demand": 7,
   "/uses/shop-check": 8,

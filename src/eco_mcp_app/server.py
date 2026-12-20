@@ -47,7 +47,6 @@ from .mods import read_mods
 from .progression import fetch_history, history_markdown
 from .public_routes import STORES_MAX_JSON_BYTES, STORES_NESTED_LIMIT, STORES_ROW_LIMIT
 from .reply_templates import with_reply_templates
-from .social import fetch_social, social_markdown
 from .store_match import missing_reply
 from .store_owner import live_roster, narrow_to_roster, owner_reply
 from .stores import directory_markdown, fetch_directory
@@ -808,7 +807,6 @@ TOOL_SITE_PATHS: dict[str, str] = {
     "get_climate": "/map",
     "get_species": "/species",
     "explain_item": "/items",
-    "get_social": "/civics",
 }
 
 
@@ -1592,70 +1590,7 @@ def build_server(
 
     @server.list_tools()
     async def list_tools() -> list[Tool]:
-        tools = [
-            Tool(
-                name="get_social",
-                title="Eco - community activity",
-                description=(
-                    "Show how active the community has been over recent days: "
-                    "play activity, new players arriving, and a reputation graph "
-                    "of who gives reputation to whom. Answers 'are people still "
-                    "playing' and 'who is most respected'. For who is online right "
-                    "now use get_server_status. Built from the action-log "
-                    "exporter's Play, FirstLogin, and ReputationTransfer rows. "
-                    "ChatSent is deliberately not fetched. Player names are "
-                    "hashed to stable handles by default. A names-in-the-clear "
-                    "mode is operator-gated and needs "
-                    "ECO_SOCIAL_ALLOW_NAMES set server-side plus reveal_names, "
-                    "never public. Requires an admin API key configured "
-                    "server-side (same exporter as get_trades). Returns a "
-                    "markdown summary plus structured JSON data (no MCP-app "
-                    "widget)."
-                ),
-                inputSchema={
-                    "type": "object",
-                    "properties": {
-                        "server": {
-                            "type": "string",
-                            "description": (
-                                "Eco admin base URL (`host`, `host:port`, or "
-                                "full URL). Omit to use the configured "
-                                "default (`eco.coilysiren.me:3001`)."
-                            ),
-                        },
-                        "reveal_names": {
-                            "type": "boolean",
-                            "description": (
-                                "Show player names instead of redacted handles. "
-                                "Operator-gated: only takes "
-                                "effect when the deploy sets ECO_SOCIAL_ALLOW_NAMES "
-                                "(default-deny), so a public call is always "
-                                "redacted regardless. Default false."
-                            ),
-                        },
-                        "limit": {
-                            "type": "integer",
-                            "minimum": 0,
-                            "description": (
-                                "Maximum detail rows to return per unbounded "
-                                "list (newArrivals, reputationEdges). Defaults "
-                                "to a slice that keeps a no-argument call "
-                                "inside an MCP client's response cap; the "
-                                "summary and aggregate fields always cover "
-                                "every row regardless. 0 means no limit."
-                            ),
-                        },
-                    },
-                    "additionalProperties": False,
-                },
-            ),
-        ]
-        registered_tools = dual_routes.mcp_tools()
-        existing_names = {tool.name for tool in tools}
-        duplicates = sorted(tool.name for tool in registered_tools if tool.name in existing_names)
-        if duplicates:
-            raise ValueError(f"dual routes duplicate existing MCP tools: {', '.join(duplicates)}")
-        listed = [tool for tool in [*tools, *registered_tools] if tool.name not in disabled_tools]
+        listed = [tool for tool in dual_routes.mcp_tools() if tool.name not in disabled_tools]
         return with_reply_templates(listed)
 
     # Argument vocabularies for model-free callers (sirens-echo#8249). No
@@ -2133,37 +2068,6 @@ def build_server(
                 content=[
                     TextContent(type="text", text=_format_recipes_markdown(recipe_payload, name)),
                     TextContent(type="text", text=json.dumps(recipe_payload, default=str)),
-                ],
-            )
-
-        if name == "get_social":
-            server_arg = arguments.get("server") if arguments else None
-            reveal_names = bool(arguments.get("reveal_names")) if arguments else False
-            api_key = os.environ.get(ADMIN_API_KEY_ENV) or _get_admin_token()
-            try:
-                surface = await fetch_social(
-                    base_url=server_arg, api_key=api_key, reveal_names=reveal_names
-                )
-            except httpx.HTTPError as e:
-                return _unreachable_result("Eco exporter", e)
-            try:
-                surface.apply_world_clock(await fetch_eco_info(server_arg))
-            except Exception:  # the clock only labels the day series, it must not break the tool
-                surface.warnings.append(
-                    "world clock: /info unreachable, so `today` and the cycle numbers are omitted"
-                )
-            markdown = social_markdown(surface)
-            social_payload = surface.to_dict()
-            _bound_rows(
-                social_payload,
-                _resolve_limit(arguments or {}),
-                "newArrivals",
-                "reputationEdges",
-            )
-            return CallToolResult(
-                content=[
-                    TextContent(type="text", text=markdown),
-                    TextContent(type="text", text=json.dumps(social_payload)),
                 ],
             )
 

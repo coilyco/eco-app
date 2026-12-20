@@ -31,7 +31,6 @@ async def test_list_tools_advertises_all_tools() -> None:
         "get_market",
         "get_stores",
         "get_progression",
-        "get_social",
         "find_trade",
         "get_government",
         "get_civics",

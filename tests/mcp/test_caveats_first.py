@@ -23,7 +23,6 @@ from eco_mcp_app.crafting import CraftingAtlas
 from eco_mcp_app.logistics import LogisticsReport
 from eco_mcp_app.market import MarketIntelligence
 from eco_mcp_app.progression import ProgressionHistory
-from eco_mcp_app.social import SocialSurface
 from eco_mcp_app.species import PopulationSample, SpeciesPayload
 from eco_mcp_app.stores import StoreDirectory, StoreProfile, TraderProfile
 from eco_mcp_app.trades import TradesLedger
@@ -90,18 +89,6 @@ def _world() -> WorldActivity:
     )
 
 
-def _social() -> SocialSurface:
-    return SocialSurface(
-        **HEAD,
-        play_by_day=[(0, i, 1) for i in range(BULK)],
-        new_arrivals=list(DICT_ROWS),
-        reputation_edges=list(DICT_ROWS),
-        top_reputation_givers=[(f"G{i}", 1.0) for i in range(BULK)],
-        top_reputation_receivers=[(f"R{i}", 1.0) for i in range(BULK)],
-        warnings=["reputation giver column not recognised"],
-    )
-
-
 def _civics() -> CivicsReport:
     return CivicsReport(
         **HEAD,
@@ -145,7 +132,6 @@ SURFACES: dict[str, tuple[Any, str, Any]] = {
     "get_stores": (eco_server, "fetch_directory", _stores),
     "get_crafting_atlas": (eco_server, "fetch_atlas", _crafting),
     "get_world": (eco_server, "fetch_world", _world),
-    "get_social": (eco_server, "fetch_social", _social),
     "get_civics": (eco_server, "fetch_civics", _civics),
     "get_progression": (eco_server, "fetch_history", _progression),
     "find_trade": (eco_server, "fetch_logistics", _logistics),
