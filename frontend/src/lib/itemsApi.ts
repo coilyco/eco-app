@@ -10,6 +10,8 @@ export interface ItemStat {
   tradeCount: number
   tradeVolume: number
   craftCount: number
+  /** Listed only for its usual price: past cycles sold it, this cycle has not touched it. */
+  pastOnly?: boolean
 }
 
 export interface ItemIndex {

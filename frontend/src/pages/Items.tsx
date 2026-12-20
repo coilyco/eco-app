@@ -59,11 +59,13 @@ export default function Items() {
   const needle = q.trim().toLowerCase()
   const listable = index?.items.filter((r) => !r.item.endsWith("Species")).length ?? 0
   const unsold = !!index && !index.items.some((r) => r.tradeCount > 0)
+  const touched = index?.items.filter((r) => !r.pastOnly).length ?? 0
   const visible = useMemo(() => {
     if (!index) return []
     // Plants and trees sit in the harvest log as "species". None has an item page.
     const things = index.items.filter((r) => !r.item.endsWith("Species"))
-    let rows = things.some((r) => r.tradeCount > 0) ? things.filter((r) => r.tradeCount > 0) : things
+    // Past-cycle rows stay: their usual price is the list a new cycle prices from (COI-5360).
+    let rows = things.some((r) => r.tradeCount > 0) ? things.filter((r) => r.tradeCount > 0 || r.pastOnly) : things
     if (needle) rows = rows.filter((r) => prettifyEcoName(r.item).toLowerCase().includes(needle))
     return sortItems(rows, sort).slice(0, LIST_ROWS)
   }, [index, needle, sort])
@@ -85,7 +87,7 @@ export default function Items() {
         </Card>
       </section>
 
-      {index && index.totalItems === 0 && (
+      {index && touched === 0 && (
         <section>
           <Card as="p" className="empty-note" data-testid="items-empty">
             No items recorded on this server yet. Early in a cycle this is normal, so check back
@@ -136,7 +138,7 @@ export default function Items() {
             </h2>
             <Card>
               <p className="section-sub">
-                Usual price is what the item went for in a typical past cycle, in credits. An item no past cycle sold has none yet.
+                Usual price is what the item went for in a typical past cycle, in credits. An item no past cycle sold has none yet. Items nobody has traded this cycle are listed with 0 trades, so sort by usual price to see every item's.
               </p>
               <p className="section-sub">
                 Showing {visible.length}

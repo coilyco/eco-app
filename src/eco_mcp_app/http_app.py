@@ -77,6 +77,7 @@ from .recipes import load_recipe_index
 from .server import (
     ADMIN_API_KEY_ENV,
     _get_admin_token,
+    _recipe_items,
     build_server,
 )
 from .tag_prices import fetch_tag_prices
@@ -709,7 +710,9 @@ def create_app(route_registry: DualRouteRegistry | None = None) -> Starlette:
             index = await fetch_item_index(base_url=server_arg, api_key=_resolve_admin_key())
         except httpx.HTTPError as e:
             return JSONResponse({"error": str(e)}, status_code=502)
-        return JSONResponse(await _with_norms("/preview/items.json", index.to_dict(), server_arg))
+        payload = index.to_dict()
+        norms.add_past_items(payload, _recipe_items())
+        return JSONResponse(await _with_norms("/preview/items.json", payload, server_arg))
 
     async def preview_law_json(request: Request) -> JSONResponse:
         """`/preview/law.json?name=<law>&state=Removed` - a law's plain text (COI-5150)."""

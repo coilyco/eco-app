@@ -14,6 +14,8 @@ The price row and the Suggested price block show with no `show=` flag. That flag
 
 `/items` lists each item's usual price, what it went for in a typical past cycle, and sorts by it (COI-5344). `/preview/items.json` carries a `norm` on every row, the same one the item and tag pages read. An item no past cycle sold shows "none yet".
 
+The list also holds every item a past cycle priced that this cycle has not touched yet, as a row with `pastOnly` and no trades (COI-5360), so a new cycle prices from it before anything sells. `norms.add_past_items` adds them, linking each by the baseline's id, then the recipe graph's, then the id spelled from its name. About 120 names no spelling reaches, mostly paint buckets, are left out.
+
 ## The id
 
 The key is the item id with its `Item` suffix dropped (`AcornPowderItem` becomes `AcornPowder`). `lib/itemPage.ts` owns the rule (`itemPageId`, `itemPageHref`) and `components/ItemLink.tsx` builds every item link through it.
