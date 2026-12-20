@@ -302,7 +302,10 @@ describe("Item", () => {
     stubPivotFetch({ ...PIVOT, trades, tradeCount: 1, norm })
     renderItem()
     expect(await screen.findByTestId("item-suggestion-ask")).toHaveTextContent("0.5 per unit")
-    expect(screen.getByTestId("item-reference-price")).toHaveTextContent("0.22 credits per unit")
+    // The ask and bid rows already print the typical past price, so it is not a third row.
+    expect(screen.queryByTestId("item-reference-price")).toBeNull()
+    expect(screen.getByTestId("item-suggestion-list")).toHaveTextContent("typical cycle 0.22 credits")
+    expect(screen.getByTestId("item-reference-range")).toHaveTextContent("0.16 to 0.35 credits")
     expect(screen.getByTestId("item-reference-basis")).toHaveTextContent("Only 1 sale this cycle so far")
     cleanup()
 
