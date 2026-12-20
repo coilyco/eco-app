@@ -17,6 +17,8 @@
          Newtonsoft attributes. The package is a compile-time dep only; the
          runtime copy comes from Eco's own bundled Newtonsoft.Json. -->
     <PackageReference Include="Newtonsoft.Json" Version="13.0.3" PrivateAssets="all" />
+    <!-- Settlement.Citizens is a Hyperlinq value enumerable. Compile-time only, Eco ships the runtime copy. -->
+    <PackageReference Include="NetFabric.Hyperlinq.Abstractions" Version="1.3.0" PrivateAssets="all" ExcludeAssets="runtime" />
   </ItemGroup>
 
   <ItemGroup>

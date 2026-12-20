@@ -62,6 +62,7 @@ from .cost import CostParams
 from .daily import daily_json, volume_dir
 from .daily_keep import keep_forever
 from .dual_routes import DualRouteRegistry
+from .eco_info import fetch_eco_info_payload
 from .food import fetch_food_report
 from .items import fetch_item_index, fetch_item_pivot
 from .labor_price import calorie_price
@@ -734,6 +735,14 @@ def create_app(route_registry: DualRouteRegistry | None = None) -> Starlette:
             return JSONResponse({"error": str(e)}, status_code=502)
         return JSONResponse(report.to_dict())
 
+    async def preview_eco_info_json(request: Request) -> JSONResponse:
+        """`/preview/eco-info.json` - DiscordLink's Server Status facts, for Echo's widget."""
+        try:
+            payload = await fetch_eco_info_payload(request.query_params.get("server"))
+        except httpx.HTTPError as e:
+            return JSONResponse({"error": str(e)}, status_code=502)
+        return JSONResponse(payload)
+
     async def preview_item_json(request: Request) -> JSONResponse:
         """`/preview/item.json?item=<id>` — the SPA's per-item pivot data plane.
 
@@ -864,6 +873,7 @@ def create_app(route_registry: DualRouteRegistry | None = None) -> Starlette:
         Route("/preview/food.json", preview_food_json, methods=["GET"]),
         Route("/preview/law.json", preview_law_json, methods=["GET"]),
         Route("/preview/daily.json", daily_json, methods=["GET"]),
+        Route("/preview/eco-info.json", preview_eco_info_json, methods=["GET"]),
         Route("/preview/item.json", preview_item_json, methods=["GET"]),
         Route("/preview/price-history.json", preview_price_history_json, methods=["GET"]),
         Route("/preview/tag-prices.json", preview_tag_prices_json, methods=["GET"]),

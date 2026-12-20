@@ -22,3 +22,22 @@ public record PlayerSkillsDto(
 public record CitizenDto(
     [property: JsonPropertyName("id"), JsonProperty("id")] int Id,
     [property: JsonPropertyName("name"), JsonProperty("name")] string Name);
+
+// /api/v1/status, the facts DiscordLink's Server Status embed computes in-process (COI-5436).
+// sessionSeconds is world seconds since login. culture is the settlement's recursive culture
+// total, the number DiscordLink labels "Influence".
+public record OnlinePlayerDto(
+    [property: JsonPropertyName("name"), JsonProperty("name")] string Name,
+    [property: JsonPropertyName("isAdmin"), JsonProperty("isAdmin")] bool IsAdmin,
+    [property: JsonPropertyName("sessionSeconds"), JsonProperty("sessionSeconds")] double SessionSeconds);
+
+public record SettlementStatusDto(
+    [property: JsonPropertyName("name"), JsonProperty("name")] string Name,
+    [property: JsonPropertyName("activeCitizens"), JsonProperty("activeCitizens")] int ActiveCitizens,
+    [property: JsonPropertyName("culture"), JsonProperty("culture")] float Culture,
+    [property: JsonPropertyName("leader"), JsonProperty("leader")] string? Leader,
+    [property: JsonPropertyName("leaderIsAdmin"), JsonProperty("leaderIsAdmin")] bool LeaderIsAdmin);
+
+public record ServerStatusDto(
+    [property: JsonPropertyName("players"), JsonProperty("players")] OnlinePlayerDto[] Players,
+    [property: JsonPropertyName("settlements"), JsonProperty("settlements")] SettlementStatusDto[] Settlements);
