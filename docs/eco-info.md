@@ -6,7 +6,7 @@
 
 - `playerCount` - `online`, `total`, and `text` as `5 Online / 56 Total`.
 - `clock` - `day`, `time` (`HH:MM`), and `text` as `Day 9 00:21`. Day 1 starts when the world does, the same count the game and DiscordLink use.
-- `meteor` - `impactUnix`, `impactISO`, and `discord` as `<t:UNIX:R>`, a Discord countdown. Null when the world has no meteor.
+- `meteor` - `impactUnix`, `impactISO`, and `discord` as `<t:UNIX:R>`, a Discord countdown, on a minute boundary so repeated reads agree. Null when the world has no meteor.
 - `onlinePlayers[]` - `name`, `isAdmin`, `sessionSeconds`, `session` (`HH:MM`), `label` (`[Admin]name` for admins), and `line` (`label - session`). Sorted by name, case-insensitive.
 - `settlements[]` - `name`, `activeCitizens`, `influence`, `leader`, `leaderLabel`, and `line`, as `Underground Utopia - 6 citizens, 113 influence - leader [Admin]reihtnog` with unknown parts dropped. Ordered by influence when the jobs mod answers.
 - `elections[]` - `name`, `endsUnix`, `discord` countdown, and `line` as `<name> - ends <t:UNIX:R>`. An empty list means no open elections.
