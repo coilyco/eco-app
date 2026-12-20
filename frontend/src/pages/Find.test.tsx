@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor } from "@testing-library/react"
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react"
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import Find from "./Find"
@@ -55,5 +55,16 @@ describe("Find", () => {
   it("asks for words when there are none", () => {
     renderFind("")
     expect(screen.getByTestId("find-blank")).toBeInTheDocument()
+  })
+
+  it("offers three example searches that run the search, and no empty label card", () => {
+    renderFind("")
+    const links = within(screen.getByTestId("find-examples")).getAllByRole("link")
+    expect(links.map((a) => [a.textContent, a.getAttribute("href")])).toEqual([
+      ["birch log", "/find?q=birch%20log"],
+      ["wood log", "/find?q=wood%20log"],
+      ["au3", "/find?q=au3"],
+    ])
+    expect(screen.queryByText("Price search")).not.toBeInTheDocument()
   })
 })

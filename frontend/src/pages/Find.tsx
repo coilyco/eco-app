@@ -13,6 +13,8 @@ async function answer(q: string, signal: AbortSignal): Promise<Lookup & { q: str
   return { ...found, q, tagsDown: !catalog }
 }
 
+const EXAMPLES = ["birch log", "wood log", "au3"]
+
 function Choice({ hit }: { hit: SearchHit }) {
   return (
     <li>
@@ -45,15 +47,23 @@ export default function Find() {
         <h1 className="hero-title">
           {!q ? "What are you pricing?" : !found ? <>Looking up “{q}”…</> : <>Matches for “{found.words}”</>}
         </h1>
-        <Card>
-          <p className="hero-kicker">Price search</p>
-        </Card>
       </section>
 
       {!q && (
         <section>
-          <Card as="p" className="empty-note" data-testid="find-blank">
-            Type an item or a tag in the box above, such as birch log, wood log, or au3.
+          <Card as="div" className="empty-note" data-testid="find-blank">
+            Type an item or a tag in the box above, or try one of these.
+            <nav className="tag-links" aria-label="Example searches" data-testid="find-examples">
+              <ul>
+                {EXAMPLES.map((word) => (
+                  <li key={word}>
+                    <Link className="chip" to={`/find?q=${encodeURIComponent(word)}`}>
+                      {word}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
           </Card>
         </section>
       )}
