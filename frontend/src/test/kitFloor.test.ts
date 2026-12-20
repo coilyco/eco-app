@@ -19,8 +19,8 @@ const ROOT_PX = 16
 
 // The /map donut draws 100 viewBox units at a fixed 200px, so its SVG text
 // renders at twice its CSS number: 8 units is 16px. Every other in-drawing
-// label sizes itself with calc() through useSvgTextScale, and the browser
-// check measures all of them where they render (docs/frontend/kit-checks.md).
+// label sizes itself with calc() through useSvgTextScale, which needs layout,
+// so this test does not measure it.
 const SVG_TEXT = /\.eco-donut-(num|sub)\b/
 
 const literalPx = (raw: string): number | null => {
