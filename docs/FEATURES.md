@@ -18,6 +18,7 @@ Inventory of what ships from this monorepo. Component detail lives in the docs l
 - **Telemetry** - OTLP init in `eco_mcp_app/telemetry.py`, plus Sentry for crashes only when `SENTRY_DSN` is set. Server spans carry allowlisted query values as `eco.query.<key>` (list in `DEFAULT_SPAN_QUERY_KEYS`, replaced by `ECO_SPAN_QUERY_KEYS`), a `url.query` with every other value redacted, and `user_agent.synthetic.type` for probes, monitors, seat browsers and crawlers.
 - **Web analytics** - the Cloudflare beacon on every page when `CF_WEB_ANALYTICS_TOKEN` is set, a Privacy footer link always ([web-analytics](frontend/web-analytics.md)).
 - **Crawl surface** - `robots.txt`, `sitemap.xml`, `301`s, `404`s and index posture from `data/spa_routes.json`.
+- **Server status JSON** - `/preview/eco-info.json` carries what DiscordLink's Server Status embed showed, for Echo's #eco-info widget. Session times, admin tags, active citizens and influence need the jobs mod's `/api/v1/status` and read null without it ([eco-info](eco-info.md)).
 - **Law card** - `/og/law.png?key=` draws a law like the in-game law window from a mounted Law export and the game's own `Description` text, labelled "rendered from the law file" ([law-card](law-card.md)).
 - **Link previews** - every route's preview carries its facts and a matching image, `show=` aims a link at one of them, and pages carry "Copy link to this" ([link-previews](frontend/link-previews.md)). Static cards are drawn at build time ([og-cards](frontend/og-cards.md)).
 
