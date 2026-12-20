@@ -1,0 +1,26 @@
+# Outside-the-house reachability probe for the Sirens Eco server (COI-5441). Manual only,
+# and scripts/edge_probe.py prints no addresses because run logs on this repo are public.
+name: edge-probe
+
+on:
+  workflow_dispatch:
+    inputs:
+      bursts:
+        description: UDP bursts to port 3000, 3000 packets each at 300 per second
+        default: "3"
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Probe DNS, TCP 3001 and UDP 3000
+        env:
+          BURSTS: ${{ inputs.bursts }}
+        run: python3 scripts/edge_probe.py "$BURSTS"
