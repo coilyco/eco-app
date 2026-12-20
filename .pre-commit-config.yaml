@@ -37,6 +37,7 @@ repos:
       - id: trufflehog
       - id: pr-guard
       - id: brand-case
+      - id: kit-tokens
       - id: leak-guard
       - id: unresolved-placeholder-guard
       - id: git-workflow
