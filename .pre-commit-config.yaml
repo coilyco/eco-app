@@ -21,7 +21,7 @@ repos:
 
   # BEGIN managed by agentic-os/scripts/apply-agentic-os-hooks.py
   - repo: https://github.com/coilyco/agentic-os
-    rev: aos-precommit-v0.149.0
+    rev: aos-precommit-v0.158.0
     hooks:
       - id: catalog-trifecta
       - id: context-load-points
