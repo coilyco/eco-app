@@ -29,7 +29,9 @@ COPY data/server_brief.json /data/server_brief.json
 ARG VITE_SENTRY_DSN=""
 RUN VITE_SENTRY_DSN="$VITE_SENTRY_DSN" pnpm build
 
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS mods
+# The compiler stamps its version into every DLL, so a floating tag moves release bytes.
+# Bump the version and digest on purpose, with the Eco reference pin (COI-5389).
+FROM mcr.microsoft.com/dotnet/sdk:10.0.405@sha256:75e4e163eab3277548a21815b44d3ac4aef3ecfd86150ab7543ba9074555dc2e AS mods
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends python3 \
