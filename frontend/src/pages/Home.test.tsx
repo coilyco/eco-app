@@ -60,6 +60,18 @@ describe("Home", () => {
     )
   })
 
+  it("puts the tool cards before the long reference sections, which follow in their order", () => {
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")))
+    renderHome()
+    const heading = (name: string) => screen.getByRole("heading", { name })
+    const before = (a: HTMLElement, b: HTMLElement) =>
+      Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
+    const explore = heading("Explore the live world")
+    expect(before(explore, heading("Server settings"))).toBe(true)
+    expect(before(heading("Server settings"), heading("Skill trees"))).toBe(true)
+    expect(before(heading("Skill trees"), heading("Good to know"))).toBe(true)
+  })
+
   it("keeps each fact once: the totals repeat nothing the facts row holds, and make no claim about a week", async () => {
     vi.stubGlobal(
       "fetch",

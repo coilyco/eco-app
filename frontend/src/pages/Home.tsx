@@ -197,10 +197,6 @@ export default function Home() {
         </section>
       )}
 
-      <ConfigsSection brief={brief} />
-      <SkillTreesSection brief={brief} />
-      <NotesSection brief={brief} />
-
       <section className="k-stack k-stack--4" aria-labelledby="home-explore">
         <div className="k-section-heading">
           <h2 id="home-explore" className="k-h2 home-h2">
@@ -340,6 +336,10 @@ export default function Home() {
           </Card>
         </section>
       </section>
+
+      <ConfigsSection brief={brief} />
+      <SkillTreesSection brief={brief} />
+      <NotesSection brief={brief} />
     </Layout>
   )
 }
