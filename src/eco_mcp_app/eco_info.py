@@ -95,12 +95,30 @@ def _leaders_from_titles(titles: list[dict[str, Any]]) -> dict[str, str]:
     return leaders
 
 
+def _settlement_line(row: dict[str, Any]) -> str:
+    """Never null, so a template that refuses nulls still renders. Unknown parts are dropped."""
+    facts = []
+    if row["activeCitizens"] is not None:
+        facts.append(f"{row['activeCitizens']} citizens")
+    if row["influence"] is not None:
+        facts.append(f"{row['influence']} influence")
+    parts = [row["name"]]
+    if facts:
+        parts.append(", ".join(facts))
+    if row["leaderLabel"]:
+        parts.append(f"leader {row['leaderLabel']}")
+    return " - ".join(parts)
+
+
 def settlements(
     government: dict[str, Any] | None, status: dict[str, Any] | None
-) -> list[dict[str, Any]] | None:
-    """Active settlements, from the mod when it answers, else named by the civic titles."""
+) -> list[dict[str, Any]]:
+    """Active settlements, from the mod when it answers, else named by the civic titles.
+
+    An empty list when neither source answered, because Echo's widget freezes on a null list.
+    """
+    rows: list[dict[str, Any]] = []
     if status and isinstance(status.get("settlements"), list):
-        rows = []
         for s in status["settlements"]:
             if not s.get("name"):
                 continue
@@ -116,34 +134,36 @@ def settlements(
                     "leaderLabel": _label(leader, s.get("leaderIsAdmin")) if leader else None,
                 }
             )
-        return rows
-    if government is None:
-        return None
-    leaders = _leaders_from_titles(government.get("titles") or [])
-    return [
-        {
-            "name": name,
-            "activeCitizens": None,
-            "influence": None,
-            "leader": leader,
-            "leaderLabel": leader,
-        }
-        for name, leader in leaders.items()
-    ]
+    elif government is not None:
+        for name, leader in _leaders_from_titles(government.get("titles") or []).items():
+            rows.append(
+                {
+                    "name": name,
+                    "activeCitizens": None,
+                    "influence": None,
+                    "leader": leader,
+                    "leaderLabel": leader,
+                }
+            )
+    for row in rows:
+        row["line"] = _settlement_line(row)
+    return rows
 
 
-def elections(government: dict[str, Any] | None, now: datetime) -> list[dict[str, Any]] | None:
-    if government is None:
-        return None
+def elections(government: dict[str, Any] | None, now: datetime) -> list[dict[str, Any]]:
+    """Open elections, an empty list when the civic endpoints did not answer."""
     rows = []
-    for e in government.get("elections") or []:
+    for e in (government or {}).get("elections") or []:
         left = e.get("TimeLeft")
         ends = int(now.timestamp() + left) if isinstance(left, int | float) and left > 0 else None
+        name = e.get("Name") or e.get("TitleName") or "Election"
+        discord = _discord_relative(ends) if ends else None
         rows.append(
             {
-                "name": e.get("Name") or e.get("TitleName") or "Election",
+                "name": name,
                 "endsUnix": ends,
-                "discord": _discord_relative(ends) if ends else None,
+                "discord": discord,
+                "line": f"{name} - ends {discord}" if discord else name,
             }
         )
     return rows
