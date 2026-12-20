@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import tempfile
 from collections.abc import Iterator
+from typing import Any
 
 import httpx
 import pytest
@@ -21,6 +22,7 @@ import respx
 from fastapi.testclient import TestClient
 
 from eco_mcp_app import items as items_mod
+from eco_mcp_app import norms
 from eco_mcp_app import trades as trades_mod
 from eco_mcp_app.http_app import create_app
 from eco_mcp_app.items import build_item_index, fetch_item_index, fetch_item_pivot
@@ -283,8 +285,9 @@ def test_preview_routes_serve_index_and_pivot() -> None:
     r = client.get("/preview/items.json", params={"server": BASE})
     assert r.status_code == 200
     payload = r.json()
-    assert payload["totalItems"] == 2
-    assert {row["item"] for row in payload["items"]} == {"BeetItem", "IronIngotItem"}
+    touched = [row for row in payload["items"] if not row.get("pastOnly")]
+    assert {row["item"] for row in touched} == {"BeetItem", "IronIngotItem"}
+    assert payload["totalItems"] == len(payload["items"])
 
     r = client.get("/preview/item.json", params={"server": BASE, "item": "BeetItem"})
     assert r.status_code == 200
@@ -304,6 +307,31 @@ def test_the_directory_carries_each_items_usual_price() -> None:
     payload = r.json()
     assert payload["normContext"] is not None
     assert all("norm" in row for row in payload["items"])
+
+
+@respx.mock
+def test_the_directory_lists_items_only_past_cycles_sold() -> None:
+    """COI-5360: an item nobody touched this cycle still shows its usual price."""
+    _mock_all()
+    payload = TestClient(create_app()).get("/preview/items.json", params={"server": BASE}).json()
+    rows = {row["item"]: row for row in payload["items"]}
+    logs = rows["IronOreItem"]
+    assert logs["pastOnly"] is True and logs["tradeCount"] == 0
+    assert "norm" in logs  # this test server is not Sirens, so the figure itself is withheld
+    assert "pastOnly" not in rows["BeetItem"]
+    ids = [row["item"] for row in payload["items"]]
+    assert len(ids) == len(set(ids))
+
+
+def test_past_items_have_a_usual_price_and_a_linkable_id() -> None:
+    table = norms.load()
+    assert table is not None
+    payload: dict[str, Any] = {"items": [{"item": "IronIngotItem", "tradeCount": 1}]}
+    norms.add_past_items(payload, norms=table)
+    rows = {row["item"]: row for row in payload["items"]}
+    assert "pastOnly" not in rows["IronIngotItem"]
+    assert rows["BasicUpgradeLvl1Item"]["pastOnly"] is True
+    assert all(table.all_stages[table.key(item)] for item in rows if item != "IronIngotItem")
 
 
 @pytest.mark.parametrize("item", ["Beans", "Beet", "CamasBulb", "Corn", "Tomato"])

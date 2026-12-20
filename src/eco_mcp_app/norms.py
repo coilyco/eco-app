@@ -52,6 +52,7 @@ _NUMERIC = re.compile(r"^\d+$")
 _CYCLE = re.compile(r"\bCycle\s+(\d+)", re.I)
 _TAGS = re.compile(r"<[^>]*>")
 _LVL = re.compile(r"\s*Lvl\s*(\d)")
+_UPGRADE_N = re.compile(r"Upgrade (\d)")
 # Recipe-graph items as `eco://vocab/items` entries: an item there with no trades is
 # still an item, so it resolves with no price rather than as a miss.
 Catalog = Sequence[dict[str, Any]]
@@ -546,6 +547,20 @@ class Norms:
             entries.append({"id": ids.get(name, name), "name": name, "aliases": aliases})
         return entries + uw.pseudo_entries()
 
+    def item_ids(self, catalog: Catalog = ()) -> dict[str, str]:
+        """An Eco id for each norms item: the baseline's, then the recipe graph's, then
+        the id spelled from the name when `key` reads it back to the same item. Names
+        no spelling reaches (paint buckets, `Fish N Chips`) are left out."""
+        ids = {n: i for i, n in self._by_id.items()}
+        for e in catalog:
+            if e["name"] in self.items:
+                ids.setdefault(e["name"], e["id"])
+        for name in self.items:
+            guess = _UPGRADE_N.sub(r"UpgradeLvl\1", name).replace(" ", "") + "Item"
+            if name not in ids and self.key(guess) == name:
+                ids[name] = guess
+        return ids
+
     def candidates(self, word: str | None, catalog: Catalog = ()) -> list[str]:
         """Item names holding the word whole, only when there are 2 to 5 of them."""
         query = " ".join((word or "").split())
@@ -914,6 +929,23 @@ def _visit(node: Any, parts: list[str], inherited: tuple[str | None, str | None]
             _visit(child, rest, (item, cur), fn)
     else:
         _visit(node.get(head), rest, (item, cur), fn)
+
+
+def add_past_items(
+    payload: dict[str, Any], catalog: Catalog = (), norms: Norms | None = None
+) -> None:
+    """Rows on the `/items` payload for every item a past cycle priced and this cycle
+    has not touched, so the directory lists a usual price for each (COI-5360)."""
+    norms = norms or load()
+    if norms is None:
+        return
+    rows = payload["items"]
+    have = {norms.key(r["item"]) for r in rows}
+    for name, item_id in sorted(norms.item_ids(catalog).items()):
+        if name not in have and norms.all_stages.get(name):
+            row = {"item": item_id, "tradeCount": 0, "tradeVolume": 0.0, "craftCount": 0.0}
+            rows.append({**row, "pastOnly": True})
+    payload["totalItems"] = len(rows)
 
 
 def annotate(route: str, payload: Any, ctx: LiveContext, norms: Norms | None = None) -> bool:

@@ -92,6 +92,35 @@ describe("Items", () => {
     expect(rows[1]).toHaveTextContent("Beet")
   })
 
+  it("lists an item only past cycles sold, with its usual price (COI-5360)", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        new Response(
+          JSON.stringify({
+            ...INDEX,
+            items: [
+              ...INDEX.items,
+              {
+                item: "IronOreItem", tradeCount: 0, tradeVolume: 0, craftCount: 0, pastOnly: true,
+                norm: { basis: "all", n: 300, cycles: 9, referencePrice: 0.3, referenceBasis: "typical-cycle" },
+              },
+            ],
+          }),
+          { status: 200 },
+        ),
+      ),
+    )
+    renderItems()
+
+    await waitFor(() => {
+      expect(screen.getAllByTestId("item-row")).toHaveLength(3)
+    })
+    const ore = screen.getByText("Iron Ore").closest("tr")
+    expect(ore).toHaveTextContent("0.3")
+    expect(screen.queryByText("Dirt")).not.toBeInTheDocument()
+  })
+
   it("honors a ?q= deep link by filtering the list", async () => {
     stubIndexFetch()
     renderItems("/items?q=beet")
