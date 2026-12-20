@@ -15,13 +15,20 @@ DiscordLink read "Day 9 00:21" when `TimeSinceStart` was 8 days and 1,269 second
 from __future__ import annotations
 
 import asyncio
+import os
 from collections.abc import Awaitable
 from datetime import UTC, datetime
 from typing import Any
 
 import httpx
 
-from .server import _build_eco_url, fetch_eco_government, fetch_eco_info
+from .server import (
+    ADMIN_API_KEY_ENV,
+    _build_eco_url,
+    _get_admin_token,
+    fetch_eco_government,
+    fetch_eco_info,
+)
 
 SECONDS_PER_DAY = 86400
 
@@ -208,9 +215,14 @@ def _why(error: BaseException) -> str:
     return f"{type(error).__name__}: {error}" if str(error) else type(error).__name__
 
 
-async def _fetch_status(server: str | None) -> dict[str, Any]:
-    async with httpx.AsyncClient(timeout=5.0) as client:
-        r = await client.get(_build_eco_url(server, "/api/v1/status"))
+async def _fetch_status(
+    server: str | None, transport: httpx.AsyncBaseTransport | None = None
+) -> dict[str, Any]:
+    # The mod's routes sit behind Eco's web API key, so an anonymous read is a 401.
+    key = os.environ.get(ADMIN_API_KEY_ENV) or _get_admin_token()
+    headers = {"X-API-Key": key} if key else {}
+    async with httpx.AsyncClient(timeout=5.0, transport=transport) as client:
+        r = await client.get(_build_eco_url(server, "/api/v1/status"), headers=headers)
         r.raise_for_status()
         payload: dict[str, Any] = r.json()
         return payload

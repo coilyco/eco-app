@@ -165,3 +165,31 @@ def test_the_route_is_a_502_only_when_info_fails(monkeypatch: pytest.MonkeyPatch
     monkeypatch.setattr(eco_info, "fetch_eco_government", ok)
     monkeypatch.setattr(eco_info, "_fetch_status", ok)
     assert TestClient(create_app()).get("/preview/eco-info.json").status_code == 502
+
+
+async def test_the_status_read_sends_the_admin_key(monkeypatch: pytest.MonkeyPatch) -> None:
+    # COI-5436: without the key the mod answers 401 and every status field stays null.
+    seen: list[str | None] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request.headers.get("X-API-Key"))
+        if request.headers.get("X-API-Key") != "test-key":
+            return httpx.Response(401)
+        return httpx.Response(200, json=STATUS)
+
+    monkeypatch.setenv("ECO_ADMIN_API_KEY", "test-key")
+    status = await eco_info._fetch_status(None, transport=httpx.MockTransport(handler))
+    assert status == STATUS
+    assert seen == ["test-key"]
+
+
+async def test_without_a_key_the_status_read_fails_into_a_warning(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("ECO_ADMIN_API_KEY", raising=False)
+    monkeypatch.setattr(eco_info, "_get_admin_token", lambda: None)
+    transport = httpx.MockTransport(lambda request: httpx.Response(401))
+    warnings: list[str] = []
+    fetch = eco_info._fetch_status(None, transport=transport)
+    assert await eco_info._optional("jobs mod /api/v1/status", fetch, warnings) is None
+    assert "401" in warnings[0]
