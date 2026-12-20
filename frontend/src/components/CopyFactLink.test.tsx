@@ -23,8 +23,11 @@ describe("CopyFactLink", () => {
     renderLink()
     const button = screen.getByRole("button", { name: "Copy link to this: the suggested price" })
     expect(button).toHaveAccessibleDescription(/Adds show=price/)
+    expect(screen.getByRole("status")).toHaveTextContent("")
     fireEvent.click(button)
-    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Copied"))
+    await waitFor(() =>
+      expect(screen.getByRole("status")).toHaveTextContent("Copied. The link preview leads with the suggested price."),
+    )
     expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/item?id=BirchLog&show=price`)
   })
 

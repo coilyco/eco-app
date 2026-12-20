@@ -54,6 +54,7 @@ export default function CopyFactLink({ path, params, show, about, other }: Props
       >
         Copy link to this
       </button>
+      {/* Read out as the button's description. Sighted players get it after the copy, in the status line. */}
       <span className="fact-link__note" id={noteId}>
         {show ? (
           <>
@@ -65,7 +66,7 @@ export default function CopyFactLink({ path, params, show, about, other }: Props
         )}
       </span>
       <span className="fact-link__done" role="status">
-        {copied ? "Copied" : ""}
+        {copied ? `Copied. The link preview ${show ? "leads with" : "shows"} ${about}.` : ""}
       </span>
       {manual && (
         <label className="fact-link__manual">
