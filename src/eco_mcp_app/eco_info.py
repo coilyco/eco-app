@@ -3,7 +3,7 @@
 Echo's #eco-info text widget reads this so DiscordLink's embed can retire (COI-5436).
 Three sources, each optional: `/info` (clock, meteor, who is online), the civic
 endpoints (settlement leaders, elections), and the jobs mod's `/api/v1/status`
-(session times, admin flags, active citizens, influence), which mirrors
+(session times, admin flags, active citizens, influence, admin key required), which mirrors
 DiscordLink's own in-process rules. A source that fails
 leaves its fields null and adds a warning, so one slow endpoint never blanks
 the widget.
@@ -21,7 +21,7 @@ from typing import Any
 
 import httpx
 
-from .server import _build_eco_url, fetch_eco_government, fetch_eco_info
+from .server import _build_eco_url, _get_admin_token, fetch_eco_government, fetch_eco_info
 
 SECONDS_PER_DAY = 86400
 
@@ -208,9 +208,14 @@ def _why(error: BaseException) -> str:
     return f"{type(error).__name__}: {error}" if str(error) else type(error).__name__
 
 
-async def _fetch_status(server: str | None) -> dict[str, Any]:
-    async with httpx.AsyncClient(timeout=5.0) as client:
-        r = await client.get(_build_eco_url(server, "/api/v1/status"))
+async def _fetch_status(
+    server: str | None, *, transport: httpx.AsyncBaseTransport | None = None
+) -> dict[str, Any]:
+    # Eco gates mod routes behind the admin key, so a bare GET is a 401 on live.
+    token = _get_admin_token()
+    headers = {"X-API-Key": token} if token else {}
+    async with httpx.AsyncClient(timeout=5.0, transport=transport) as client:
+        r = await client.get(_build_eco_url(server, "/api/v1/status"), headers=headers)
         r.raise_for_status()
         payload: dict[str, Any] = r.json()
         return payload

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from datetime import UTC, datetime
 from typing import Any
 
@@ -165,3 +166,41 @@ def test_the_route_is_a_502_only_when_info_fails(monkeypatch: pytest.MonkeyPatch
     monkeypatch.setattr(eco_info, "fetch_eco_government", ok)
     monkeypatch.setattr(eco_info, "_fetch_status", ok)
     assert TestClient(create_app()).get("/preview/eco-info.json").status_code == 502
+
+
+def test_the_status_call_sends_the_admin_key(monkeypatch: pytest.MonkeyPatch) -> None:
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return httpx.Response(200, json=STATUS)
+
+    monkeypatch.setattr(eco_info, "_get_admin_token", lambda: "local-key")
+    got = asyncio.run(eco_info._fetch_status(None, transport=httpx.MockTransport(handler)))
+    assert got == STATUS
+    assert seen[0].url.path == "/api/v1/status"
+    assert seen[0].headers["X-API-Key"] == "local-key"
+
+
+def test_a_401_from_the_mod_leaves_its_fields_null(monkeypatch: pytest.MonkeyPatch) -> None:
+    async def info(_: Any) -> dict[str, Any]:
+        return dict(INFO)
+
+    async def government(_: Any) -> dict[str, Any]:
+        return dict(GOVERNMENT)
+
+    unauthorized = httpx.MockTransport(lambda _: httpx.Response(401))
+    fetch_status = eco_info._fetch_status
+
+    async def status(server: str | None) -> dict[str, Any]:
+        return await fetch_status(server, transport=unauthorized)
+
+    monkeypatch.setattr(eco_info, "_get_admin_token", lambda: None)
+    monkeypatch.setattr(eco_info, "fetch_eco_info", info)
+    monkeypatch.setattr(eco_info, "fetch_eco_government", government)
+    monkeypatch.setattr(eco_info, "_fetch_status", status)
+    payload = asyncio.run(eco_info.fetch_eco_info_payload())
+    keyless = eco_info.to_payload(INFO, GOVERNMENT, None, NOW, [])
+    assert payload["onlinePlayers"] == keyless["onlinePlayers"]
+    assert payload["settlements"] == keyless["settlements"]
+    assert len(payload["warnings"]) == 1 and "401" in payload["warnings"][0]
