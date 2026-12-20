@@ -4,12 +4,16 @@ How the in-game C# plugins under `mods/` become install-ready packages.
 
 ## Build contract
 
-The application Docker build uses the .NET 10 SDK image to discover and compile
+The application Docker build uses the .NET SDK image pinned in `Dockerfile` (exact
+version and digest) to discover and compile
 every real `Eco.ReferenceAssemblies` project under `mods/`. It emits deterministic install-ready ZIPs rooted at
 `Mods/<AssemblyName>/` and carries them at `/mod-packages` in the final image.
 
-Deterministic means the same source produces byte-identical archives, so
-republishing an unchanged revision is a no-op rather than a new artifact.
+Deterministic means the same source and the same SDK pin produce byte-identical
+archives, so republishing an unchanged revision is a no-op rather than a new
+artifact. The compiler and runtime versions are stamped into each DLL and PDB, so
+the pin moves only on purpose, together with the `Eco.ReferenceAssemblies` pin. A
+bump rides a new commit, so it gets a new release tag and never re-uses one.
 
 ## CI policy
 

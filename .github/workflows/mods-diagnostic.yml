@@ -22,7 +22,7 @@ jobs:
       - name: Set up .NET
         uses: actions/setup-dotnet@v5
         with:
-          dotnet-version: 10.0.x
+          dotnet-version: 10.0.405
 
       - name: Toolchain + NuGet egress preflight
         run: sh scripts/mods-preflight.sh
