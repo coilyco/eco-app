@@ -150,6 +150,7 @@ def test_instrument_asgi_adds_middleware_when_enabled(monkeypatch):
             {
                 "excluded_urls": r"/healthz$",
                 "exclude_spans": ["receive", "send"],
+                "server_request_hook": telemetry._server_request_hook,
                 "tracer_provider": None,
                 "meter_provider": None,
             },
@@ -410,3 +411,75 @@ def test_record_exception_creates_error_span(monkeypatch):
 
     assert exceptions == [error]
     assert statuses == [telemetry.StatusCode.ERROR]
+
+
+def test_query_attributes_keep_allowlisted_values_and_redact_the_rest() -> None:
+    attributes = telemetry.query_attributes(
+        "id=Iron%20Bar&show=sellers&code=secret&id=Wood", frozenset({"id", "show"})
+    )
+
+    assert attributes == {
+        "eco.query.id": "Iron Bar",
+        "eco.query.show": "sellers",
+        "url.query": "id=Iron+Bar&show=sellers&code=REDACTED&id=Wood",
+    }
+    assert telemetry.query_attributes("", frozenset({"id"})) == {}
+
+
+def test_query_attribute_values_are_capped() -> None:
+    attributes = telemetry.query_attributes("q=" + "a" * 500, frozenset({"q"}))
+
+    assert attributes["eco.query.q"] == "a" * 128
+
+
+def test_span_query_keys_come_from_the_environment(monkeypatch) -> None:
+    monkeypatch.delenv("ECO_SPAN_QUERY_KEYS", raising=False)
+    assert telemetry.span_query_keys() == frozenset(telemetry.DEFAULT_SPAN_QUERY_KEYS)
+
+    monkeypatch.setenv("ECO_SPAN_QUERY_KEYS", " tag, id ,")
+    assert telemetry.span_query_keys() == frozenset({"tag", "id"})
+
+
+@pytest.mark.parametrize(
+    ("user_agent", "expected"),
+    [
+        ("Gatus/1.0", "test"),
+        ("kube-probe/1.31", "test"),
+        ("Mozilla/5.0 (X11; Linux x86_64) HeadlessChrome/131.0", "test"),
+        ("Mozilla/5.0 (compatible; Discordbot/2.0; +https://discordapp.com)", "bot"),
+        ("facebookexternalhit/1.1", "bot"),
+        ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0 Safari/537.36", None),
+        ("python-httpx/0.28.1", None),
+        ("", None),
+    ],
+)
+def test_synthetic_type(user_agent: str, expected: str | None) -> None:
+    assert telemetry.synthetic_type(user_agent) == expected
+
+
+def test_server_span_carries_query_and_synthetic_marker(monkeypatch) -> None:
+    async def ok(_request):
+        return JSONResponse({"ok": True})
+
+    exporter = InMemorySpanExporter()
+    trace_provider = SdkTracerProvider()
+    trace_provider.add_span_processor(SimpleSpanProcessor(exporter))
+    telemetry._trace_provider = trace_provider
+    monkeypatch.setattr(telemetry, "init_telemetry", lambda: True)
+    monkeypatch.delenv("ECO_SPAN_QUERY_KEYS", raising=False)
+    app = Starlette(routes=[Route("/item", ok), Route("/auth/callback", ok)])
+    telemetry.instrument_asgi(app)
+
+    with TestClient(app) as client:
+        client.get("/item?id=Iron%20Bar&show=sellers", headers={"user-agent": "Gatus/1.0"})
+        client.get("/auth/callback?code=secret&state=xyz", headers={"user-agent": "Firefox/133"})
+
+    item, callback = exporter.get_finished_spans()
+    assert item.attributes is not None and callback.attributes is not None
+    assert item.attributes["eco.query.id"] == "Iron Bar"
+    assert item.attributes["eco.query.show"] == "sellers"
+    assert item.attributes["user_agent.synthetic.type"] == "test"
+    assert "user_agent.synthetic.type" not in callback.attributes
+    assert callback.attributes["url.query"] == "code=REDACTED&state=REDACTED"
+    assert "secret" not in str(callback.attributes.get("http.url"))
+    assert not any(key.startswith("eco.query.") for key in callback.attributes)
