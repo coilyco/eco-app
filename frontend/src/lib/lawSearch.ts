@@ -112,7 +112,7 @@ function matches(token: string, alternatives: string[]): boolean {
   )
 }
 
-// Laws matching the most query words first, then the strongest match, then catalog rank.
+// Laws matching at least half the query words, the most first, then the strongest match, then catalog rank.
 // An empty query keeps the catalog order.
 export function searchLaws(laws: CatalogLaw[], query: string): CatalogLaw[] {
   const terms = words(query).map((w) => ({ own: [w], related: (SYNONYMS[w] ?? []).map(stem) }))
@@ -133,8 +133,10 @@ export function searchLaws(laws: CatalogLaw[], query: string): CatalogLaw[] {
     }
     return { law, hit, score }
   })
+  // A law that shares one word of a long description ("town") is noise, so it must meet half of them.
+  const needed = Math.ceil(terms.length / 2)
   return scored
-    .filter((s) => s.score > 0)
+    .filter((s) => s.score > 0 && s.hit >= needed)
     .sort((a, b) => b.hit - a.hit || b.score - a.score || (a.law.rank ?? 1e6) - (b.law.rank ?? 1e6))
     .map((s) => s.law)
 }

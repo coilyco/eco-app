@@ -23,6 +23,8 @@ describe("law search", () => {
   it("lands a player's words on the editor's words, as Echo's /law find does", () => {
     expect(keys("Stop people cutting trees near town")[0]).toBe("tree-felling-prevent")
     expect(keys("Harvest Prevent")[0]).toBe("harvest-prevent-noncitizen")
+    // "town" alone matches every district law, which is not what the player asked for.
+    expect(keys("Stop people cutting trees near town")).not.toContain("road-block-pay")
   })
 
   it("finds a law by the plain thing it is about", () => {
