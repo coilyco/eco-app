@@ -69,6 +69,7 @@ def test_without_the_mod_players_and_settlements_still_list_with_nulls() -> None
     names = [p["name"] for p in payload["onlinePlayers"]]
     assert names == ["Scuba Steve", "Stevie", "thejaxx", "yourock17", "zaylanebula"]
     assert all(p["session"] is None and p["isAdmin"] is None for p in payload["onlinePlayers"])
+    assert [p["line"] for p in payload["onlinePlayers"]][:2] == ["Scuba Steve", "Stevie"]
     assert payload["settlements"] == [
         {
             "name": "Riverton",
@@ -76,6 +77,7 @@ def test_without_the_mod_players_and_settlements_still_list_with_nulls() -> None
             "influence": None,
             "leader": "yourock17",
             "leaderLabel": "yourock17",
+            "line": "Riverton - leader yourock17",
         },
         {
             "name": "Underground Utopia",
@@ -83,6 +85,7 @@ def test_without_the_mod_players_and_settlements_still_list_with_nulls() -> None
             "influence": None,
             "leader": "reihtnog",
             "leaderLabel": "reihtnog",
+            "line": "Underground Utopia - leader reihtnog",
         },
     ]
     assert payload["elections"] == []
@@ -101,6 +104,7 @@ def test_the_mod_adds_sessions_admin_tags_citizens_and_influence() -> None:
             "influence": 113,
             "leader": "reihtnog",
             "leaderLabel": "[Admin]reihtnog",
+            "line": "Underground Utopia - 6 citizens, 113 influence - leader [Admin]reihtnog",
         },
         {
             "name": "Riverton",
@@ -108,6 +112,7 @@ def test_the_mod_adds_sessions_admin_tags_citizens_and_influence() -> None:
             "influence": 55,
             "leader": "yourock17",
             "leaderLabel": "yourock17",
+            "line": "Riverton - 4 citizens, 55 influence - leader yourock17",
         },
     ]
 
@@ -116,8 +121,8 @@ def test_an_open_election_carries_its_end() -> None:
     gov = {**GOVERNMENT, "elections": [{"Name": "Riverton Mayor", "TimeLeft": 3600}]}
     (row,) = eco_info.elections(gov, NOW)  # type: ignore[misc]
     assert row["endsUnix"] == int(NOW.timestamp()) + 3600
-    assert row["discord"] == f"<t:{row['endsUnix']}:R>"
-    assert eco_info.elections(None, NOW) is None
+    assert row["line"] == f"Riverton Mayor - ends <t:{row['endsUnix']}:R>"
+    assert eco_info.elections(None, NOW) == []
 
 
 def test_the_route_serves_what_it_can_and_names_what_failed(
@@ -141,7 +146,7 @@ def test_the_route_serves_what_it_can_and_names_what_failed(
     assert r.status_code == 200
     body = r.json()
     assert body["clock"]["text"] == "Day 9 00:21"
-    assert body["settlements"] is None and body["elections"] is None
+    assert body["settlements"] == [] and body["elections"] == []
     assert len(body["warnings"]) == 2
 
 
