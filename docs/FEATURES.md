@@ -15,7 +15,7 @@ Inventory of what ships from this monorepo. Component detail lives in the docs l
 - **Daily overview** - `/daily` and `/daily?day=N`, one shareable page per server day of trade and craft, with its own link preview. Closed days save themselves to a volume before the game server merges their detail ([daily](daily.md)).
 - **Kit browser checks** - the `kit-check` job in `build-publish.yml` drives Chromium over every public route at 1000px and 320px ([kit-checks](frontend/kit-checks.md)).
 - **Jobs API** at `/jobs/api` and **Replay API** at `/replay/api`, behind the page password or a Discord staff sign-in, with a public front door on `/replay` ([replay/README.md](replay/README.md)).
-- **Telemetry** - OTLP init in `eco_mcp_app/telemetry.py`, plus Sentry for crashes only when `SENTRY_DSN` is set.
+- **Telemetry** - OTLP init in `eco_mcp_app/telemetry.py`, plus Sentry for crashes only when `SENTRY_DSN` is set. Server spans carry allowlisted query values as `eco.query.<key>` (list in `DEFAULT_SPAN_QUERY_KEYS`, replaced by `ECO_SPAN_QUERY_KEYS`), a `url.query` with every other value redacted, and `user_agent.synthetic.type` for probes, monitors, seat browsers and crawlers.
 - **Web analytics** - the Cloudflare beacon on every page when `CF_WEB_ANALYTICS_TOKEN` is set, a Privacy footer link always ([web-analytics](frontend/web-analytics.md)).
 - **Crawl surface** - `robots.txt`, `sitemap.xml`, `301`s, `404`s and index posture from `data/spa_routes.json`.
 - **Law card** - `/og/law.png?key=` draws a law like the in-game law window from a mounted Law export and the game's own `Description` text, labelled "rendered from the law file" ([law-card](law-card.md)).

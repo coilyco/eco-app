@@ -12,7 +12,9 @@ from __future__ import annotations
 
 import logging
 import os
+import re
 import time
+import urllib.parse
 from collections.abc import Awaitable, Callable
 from typing import TYPE_CHECKING, Any, cast
 
@@ -23,7 +25,7 @@ from opentelemetry import metrics, propagate, trace
 from opentelemetry.context import Context
 from opentelemetry.exporter.otlp.proto.http.metric_exporter import OTLPMetricExporter
 from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
-from opentelemetry.instrumentation.asgi import OpenTelemetryMiddleware
+from opentelemetry.instrumentation.asgi import OpenTelemetryMiddleware, get_host_port_url_tuple
 from opentelemetry.metrics import Counter as ApiCounter
 from opentelemetry.sdk.metrics import Counter, Histogram, MeterProvider
 from opentelemetry.sdk.metrics.export import (
@@ -33,7 +35,7 @@ from opentelemetry.sdk.metrics.export import (
 from opentelemetry.sdk.resources import Resource
 from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import BatchSpanProcessor
-from opentelemetry.trace import Link, SpanKind, Status, StatusCode
+from opentelemetry.trace import Link, Span, SpanKind, Status, StatusCode
 from sentry_sdk.integrations.fastapi import FastApiIntegration
 from sentry_sdk.integrations.logging import LoggingIntegration
 from sentry_sdk.integrations.starlette import StarletteIntegration
@@ -72,6 +74,98 @@ def configure_healthcheck_logging() -> None:
     access_logger = logging.getLogger("uvicorn.access")
     if not any(isinstance(item, _HealthcheckAccessFilter) for item in access_logger.filters):
         access_logger.addFilter(_HealthcheckAccessFilter())
+
+
+# Query keys whose values are game names or view choices, so they go on server
+# spans as `eco.query.<key>`. Any other key, the Discord OAuth `code` and `state`
+# among them, reaches `url.query` only as REDACTED. ECO_SPAN_QUERY_KEYS replaces it.
+DEFAULT_SPAN_QUERY_KEYS = (
+    "id",
+    "tag",
+    "show",
+    "item",
+    "name",
+    "page",
+    "q",
+    "sort",
+    "type",
+    "store",
+    "station",
+    "skill",
+    "product",
+    "ingredient",
+    "layer",
+    "day",
+    "currency",
+    "key",
+    "server",
+    "limit",
+)
+_QUERY_VALUE_MAX = 128
+# Probes and monitors are "test", crawlers and link unfurlers are "bot". The
+# instrumentation itself only knows googlebot, bingbot and alwayson.
+_SYNTHETIC_TEST_UA = re.compile(
+    r"kube-probe|gatus|uptime|healthcheck|headlesschrome|playwright", re.I
+)
+_SYNTHETIC_BOT_UA = re.compile(
+    r"bot|crawler|spider|facebookexternalhit|whatsapp|mastodon|embedly|preview", re.I
+)
+
+
+def span_query_keys() -> frozenset[str]:
+    raw = os.getenv("ECO_SPAN_QUERY_KEYS")
+    if raw is None:
+        return frozenset(DEFAULT_SPAN_QUERY_KEYS)
+    return frozenset(key.strip() for key in raw.split(",") if key.strip())
+
+
+def query_attributes(query_string: str, allowed: frozenset[str]) -> dict[str, str]:
+    """Span attributes for one request's query: allowlisted values, and the rest redacted."""
+    pairs = urllib.parse.parse_qsl(query_string, keep_blank_values=True)
+    if not pairs:
+        return {}
+    attributes: dict[str, str] = {}
+    kept: list[tuple[str, str]] = []
+    for key, value in pairs:
+        if key in allowed:
+            value = value[:_QUERY_VALUE_MAX]
+            # A repeated key keeps its first value, as Starlette's query_params.get does.
+            attributes.setdefault(f"eco.query.{key}", value)
+            kept.append((key, value))
+        else:
+            kept.append((key, "REDACTED"))
+    attributes["url.query"] = urllib.parse.urlencode(kept)
+    return attributes
+
+
+def synthetic_type(user_agent: str) -> str | None:
+    if _SYNTHETIC_TEST_UA.search(user_agent):
+        return "test"
+    if _SYNTHETIC_BOT_UA.search(user_agent):
+        return "bot"
+    return None
+
+
+def _server_request_hook(span: Span, scope: dict[str, Any]) -> None:
+    """Name what a request asked for, and say when no person sent it."""
+    if not span.is_recording():
+        return
+    raw = scope.get("query_string") or b""
+    query = raw.decode("latin-1") if isinstance(raw, bytes) else str(raw)
+    attributes = query_attributes(query, span_query_keys())
+    if attributes:
+        span.set_attributes(attributes)
+        # The instrumentation's http.url carries the unredacted query.
+        _, _, url = get_host_port_url_tuple(scope)
+        span.set_attribute("http.url", f"{url}?{attributes['url.query']}")
+    user_agent = ""
+    for name, value in scope.get("headers") or ():
+        if name.lower() == b"user-agent":
+            user_agent = value.decode("latin-1")
+            break
+    kind = synthetic_type(user_agent)
+    if kind is not None:
+        span.set_attribute("user_agent.synthetic.type", kind)
 
 
 SENTRY_EVENTS_PER_MINUTE = 20
@@ -231,6 +325,7 @@ def instrument_asgi(app: Any) -> Any:
             OpenTelemetryMiddleware,
             excluded_urls=rf"{_HEALTHCHECK_PATH}$",
             exclude_spans=["receive", "send"],
+            server_request_hook=_server_request_hook,
             tracer_provider=_trace_provider,
             meter_provider=_meter_provider,
         )
