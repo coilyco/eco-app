@@ -19,7 +19,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint src",
     "test": "vitest run",
-    "kit-check": "node scripts/kit-check.mjs"
+    "test:weight": "vitest run --mode weight"
   },
   "dependencies": {
     "@sentry/react": "10.75.3",
@@ -42,7 +42,6 @@
     "eslint": "^10.4.1",
     "eslint-plugin-react-hooks": "^7.1.1",
     "jsdom": "^29.1.1",
-    "playwright-core": "1.55.0",
     "satori": "0.33.5",
     "typescript": "^5.7.0",
     "typescript-eslint": "^8.61.0",

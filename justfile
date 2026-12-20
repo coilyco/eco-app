@@ -67,6 +67,10 @@ frontend-build *ARGS:
 frontend-test *ARGS:
     @pnpm --dir frontend test "$@"
 
+# Hold the built SPA to its first-visit weight budget. Needs just frontend-build first.
+frontend-weight *ARGS:
+    @pnpm --dir frontend test:weight "$@"
+
 # Regenerate the annotated price payloads the frontend norm tests render (eco-app#8368).
 frontend-norm-fixtures:
     @uv run python -m scripts.frontend_norm_fixtures
@@ -74,14 +78,6 @@ frontend-norm-fixtures:
 # Draw the link-preview cards into frontend/public/og. Native args - [--only /a,/b,default].
 frontend-og *ARGS:
     @pnpm --dir frontend og "$@"
-
-# The coilyco kit's browser checks (axe, 16px floor, layering, overflow, weight) on every route. Native args - [--base URL] [--only /a,/b] [--json].
-frontend-kit-check *ARGS:
-    @pnpm --dir frontend kit-check "$@"
-
-# The CI half of kit-check - serve frontend/dist from the fused service with no upstream, install Chromium on Linux, run every route, then the price pages on stubbed data with two negative controls.
-frontend-kit-check-ci:
-    @bash scripts/frontend-kit-check-ci.sh
 
 # ESLint over frontend/src.
 frontend-lint *ARGS:

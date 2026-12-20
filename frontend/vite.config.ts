@@ -5,7 +5,7 @@ import react from "@vitejs/plugin-react"
 // Dev server proxies API-ish routes to the fused Python service so
 // `just frontend-dev` against `just http` behaves like production,
 // where eco_mcp_app.http_app serves the built SPA itself.
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   plugins: [react()],
   server: {
     port: 5173,
@@ -26,5 +26,7 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     setupFiles: ["src/test/setup.ts"],
+    // `--mode weight` runs only the checks that read a finished dist/.
+    ...(mode === "weight" && { include: ["src/test/**/*.weight.ts"] }),
   },
-})
+}))

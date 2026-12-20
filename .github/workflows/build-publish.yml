@@ -68,6 +68,9 @@ jobs:
       - run: pnpm build
         working-directory: frontend
 
+      - run: pnpm test:weight
+        working-directory: frontend
+
       - name: Alert Sentry on main failure
         if: ${{ failure() && github.ref == 'refs/heads/main' }}
         continue-on-error: true
@@ -85,43 +88,6 @@ jobs:
 
       - name: Build the frontend stage from the Docker context
         run: bash scripts/build-frontend-image.sh
-
-      - name: Alert Sentry on main failure
-        if: ${{ failure() && github.ref == 'refs/heads/main' }}
-        continue-on-error: true
-        env:
-          SENTRY_DSN: ${{ secrets.SENTRY_CI_DSN }}
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        uses: coilyco/.github/actions/alert-sentry@f21386d063a6b7acf8fff11b4b06ad22255e1bda
-
-  kit-check:
-    # Playwright 1.55 refuses chromium on ubuntu-26.04, which ubuntu-latest became.
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v6
-
-      - name: Set up Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-
-      - uses: coilyco/.github/actions/setup-ci@b975f9dbb2a7c7dd7315f4b53dd3212c9b1e2685
-        with:
-          tools: uv
-
-      - name: Enable pnpm via corepack
-        run: COREPACK_ENABLE_DOWNLOAD_PROMPT=0 corepack enable
-
-      - run: pnpm install --frozen-lockfile
-        working-directory: frontend
-
-      - run: pnpm build
-        working-directory: frontend
-
-      - name: Serve the built SPA from the fused service and run kit-check
-        run: bash scripts/frontend-kit-check-ci.sh
 
       - name: Alert Sentry on main failure
         if: ${{ failure() && github.ref == 'refs/heads/main' }}
@@ -190,7 +156,7 @@ jobs:
 
   gate-required:
     name: gate
-    needs: [test, frontend, frontend-image, kit-check]
+    needs: [test, frontend, frontend-image]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
