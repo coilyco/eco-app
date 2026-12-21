@@ -356,6 +356,22 @@ async def civics_preview(fetch: Fetch) -> Preview | None:
     )
 
 
+async def laws_preview(fetch: Fetch) -> Preview | None:
+    report = await fetch("/preview/laws.json")
+    laws = (report or {}).get("laws")
+    if not laws:
+        return None
+    titles = [str(law["title"]) for law in laws]
+    return _words(
+        [f"{SITE_NAME} law catalog: {plural(len(laws), 'law')}", titles[0]],
+        [_listed(titles, 320)],
+        subject="Eco law catalog",
+        headline=count(len(laws)),
+        label="law shapes, each with its card",
+        rows=tuple((title, "") for title in titles[:8]),
+    )
+
+
 async def uses_preview(fetch: Fetch) -> Preview | None:
     board, food = await asyncio.gather(
         fetch("/preview/logistics.json"), fetch("/preview/food.json")
@@ -616,6 +632,7 @@ OVERVIEWS: dict[str, Overview] = {
     "/items": items_preview,
     "/recipes/net-negative": net_negative_preview,
     "/civics": civics_preview,
+    "/laws": laws_preview,
     "/uses": uses_preview,
     "/uses/demand": demand_preview,
     "/uses/food": food_preview,

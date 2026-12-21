@@ -2512,3 +2512,49 @@ section > .filter-row:not(:last-child) {
     display: none;
   }
 }
+
+/* /laws: the law catalog as text, with each law's drawn card (COI-5676). */
+.law-entry {
+  margin-bottom: 1rem;
+}
+.law-facts {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0.5rem 0;
+}
+.law-row {
+  display: grid;
+  grid-template-columns: 7rem 1fr;
+  gap: 0.75rem;
+}
+.law-row dt {
+  color: var(--ink-faint);
+}
+.law-row dd {
+  margin: 0;
+}
+.law-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: var(--bg-mid);
+  padding: 0.75rem;
+  border-radius: 6px;
+}
+.law-card {
+  margin: 0.75rem 0 0;
+}
+.law-card img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+.law-card figcaption {
+  color: var(--ink-faint);
+  margin-top: 0.25rem;
+}
+@media (max-width: 560px) {
+  .law-row {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+}

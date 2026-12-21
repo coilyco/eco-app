@@ -113,6 +113,14 @@
       "description": "Elections, voter turnout, citizenships, and settlements on the Eco via Sirens server, counted from the server's own civics data."
     },
     {
+      "path": "/laws",
+      "component": "Laws",
+      "crawl": "index",
+      "image": "/og/laws.png",
+      "title": "Law catalog | Eco via Sirens",
+      "description": "Every law shape in the Sirens law catalog, as text: what it does, its triggers and its effects. Search in plain words and open any law's card."
+    },
+    {
       "path": "/uses",
       "component": "Uses",
       "crawl": "index",

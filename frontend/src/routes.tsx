@@ -12,6 +12,7 @@ import Home from "./pages/Home"
 import Item from "./pages/Item"
 import Items from "./pages/Items"
 import Jobs from "./pages/Jobs"
+import Laws from "./pages/Laws"
 import MapPage from "./pages/Map"
 import Recipe from "./pages/Recipe"
 import Recipes from "./pages/Recipes"
@@ -50,6 +51,7 @@ const PAGES: Record<string, () => ReactElement> = {
   RecipesNetNegative,
   Recipe,
   Civics,
+  Laws,
   Uses,
   UsesDemand,
   UsesFood,
