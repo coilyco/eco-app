@@ -751,6 +751,25 @@ def create_app(route_registry: DualRouteRegistry | None = None) -> Starlette:
         }
         return Response(path.read_bytes(), media_type="image/svg+xml", headers=headers)
 
+    law_card_pngs: OrderedDict[tuple[str, int], bytes] = OrderedDict()
+
+    async def law_card_png(request: Request) -> Response:
+        """`/laws/<key>.png` - the same card as `/laws/<key>.svg`, for Discord (COI-5709)."""
+        key = request.path_params["key"]
+        path = law_catalog.card_path(key)
+        if path is None:
+            return PlainTextResponse("Not found", status_code=404)
+        stamp = path.stat().st_mtime_ns
+        png = law_card_pngs.get((key, stamp))
+        if png is None:
+            png = await asyncio.to_thread(law_catalog.card_png, path)
+            if png is None:
+                return PlainTextResponse("No rasterizer in this image", status_code=503)
+            law_card_pngs[(key, stamp)] = png
+            while len(law_card_pngs) > CARDS_KEPT:
+                law_card_pngs.popitem(last=False)
+        return Response(png, media_type="image/png", headers={"Cache-Control": CARD_CACHE_CONTROL})
+
     async def preview_food_json(request: Request) -> JSONResponse:
         """`/preview/food.json` - confirmed-food restock and overstock signals."""
         server_arg = request.query_params.get("server")
@@ -888,6 +907,7 @@ def create_app(route_registry: DualRouteRegistry | None = None) -> Starlette:
         Route("/og/fact.png", preview_card, methods=["GET"]),
         Route("/og/law.png", law_png, methods=["GET"]),
         Route("/laws/{key}.svg", law_svg, methods=["GET"]),
+        Route("/laws/{key}.png", law_card_png, methods=["GET"]),
         Route("/page-auth", page_auth_status, methods=["GET"]),
         Route("/page-auth", page_auth_verify, methods=["POST"]),
         Route("/auth/discord/login", discord_auth.login, methods=["GET"]),

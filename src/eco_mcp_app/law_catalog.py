@@ -11,6 +11,8 @@ from __future__ import annotations
 
 import os
 import re
+import shutil
+import subprocess
 from pathlib import Path
 from typing import Any
 
@@ -20,6 +22,8 @@ from .law_card import LAW_DIR_ENV
 
 VARIANTS = "variants.yaml"
 CARD_SUFFIX = ".card.svg"
+# Discord shows no SVG, so Echo's law board takes the same card as PNG (COI-5709).
+RSVG = "rsvg-convert"
 KEY_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 _cache: dict[str, tuple[float, list[dict[str, Any]]]] = {}
 
@@ -105,3 +109,12 @@ def card_path(key: str, directory: str | None = None) -> Path | None:
         return None
     path = Path(base) / f"{key}{CARD_SUFFIX}"
     return path if path.is_file() else None
+
+
+def card_png(path: Path) -> bytes | None:
+    """The card rasterized to PNG, or None when the image has no rasterizer."""
+    exe = shutil.which(RSVG)
+    if exe is None:
+        return None
+    cmd = [exe, "--format=png", str(path)]
+    return subprocess.run(cmd, capture_output=True, check=True, timeout=30).stdout

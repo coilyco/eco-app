@@ -28,7 +28,7 @@ the file and is not a capture. A real capture takes precedence wherever one exis
   account the world never resolved) is fixed in that dump, never patched here.
 * **The /laws page** - the same mount also carries eco-ops `variants.yaml` and one `<key>.card.svg` per law, drawn by eco-ops
   `scripts/law-render/render_law.py` when the deploy copies the catalog. `law_catalog.py` serves each law's title, triggers,
-  conditions, effects and text as `/preview/laws.json`, never its credits, sources or counts, and the card as `/laws/<key>.svg`.
+  conditions, effects and text as `/preview/laws.json`, never its credits, sources or counts, and the card as `/laws/<key>.svg`, plus `/laws/<key>.png` rasterized from it for Discord (COI-5709).
 * **Tests** - `tests/mcp/test_law_card.py` runs on a made-up law, never on a real server's.
   `tests/mcp/test_law_summary_text.py` is the acceptance bar: the text the card lays out equals the Description
   with its markup stripped.

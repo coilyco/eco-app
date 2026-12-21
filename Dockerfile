@@ -52,6 +52,11 @@ RUN python3 scripts/mod_packages.py package \
 
 FROM python:3.13-slim-bookworm AS runtime
 
+# /laws/<key>.png rasterizes the mounted law cards, which ask for Lato first (COI-5709).
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends librsvg2-bin fonts-lato fonts-dejavu-core \
+    && rm -rf /var/lib/apt/lists/*
+
 COPY --from=ghcr.io/astral-sh/uv:0.12.0 /uv /uvx /bin/
 
 WORKDIR /app

@@ -85,3 +85,29 @@ def test_no_mounted_catalog_says_so(tmp_path: Path, monkeypatch: pytest.MonkeyPa
     r = TestClient(create_app()).get("/preview/laws.json")
     assert r.status_code == 404
     assert "no law catalog" in r.json()["error"]
+
+
+def test_the_png_is_the_svg_rasterized_once_per_file(
+    mounted: Path, tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    bin_dir = tmp_path_factory.mktemp("bin")
+    calls = bin_dir / "calls"
+    fake = bin_dir / "rsvg-convert"
+    fake.write_text(f'#!/bin/sh\necho x >> "{calls}"\nprintf "PNG of %s" "$2"\n')
+    fake.chmod(0o755)
+    monkeypatch.setattr(law_catalog, "RSVG", str(fake))
+    client = TestClient(create_app())
+    first = client.get("/laws/a-law.png")
+    assert first.status_code == 200
+    assert first.headers["content-type"] == "image/png"
+    assert first.content == f"PNG of {mounted / 'a-law.card.svg'}".encode()
+    assert client.get("/laws/a-law.png").content == first.content
+    assert calls.read_text().count("x") == 1
+    assert client.get("/laws/b-law.png").status_code == 404
+
+
+def test_without_a_rasterizer_the_png_says_so(
+    mounted: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(law_catalog, "RSVG", "no-such-rasterizer")
+    assert TestClient(create_app()).get("/laws/a-law.png").status_code == 503
