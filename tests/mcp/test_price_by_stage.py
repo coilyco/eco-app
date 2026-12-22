@@ -84,12 +84,12 @@ def test_iron_matches_the_prototype(real: norms.Norms) -> None:
         "Modern 4",
     )
     rows = {r["stage"]: (r["median"], r["n"]) for r in out["stages"]}
-    assert rows["Basic 2"] == (1.05, 28)
-    assert rows["Basic 4"] == (1.31, 348)
-    assert rows["Advanced 1"] == (0.89, 163)
-    assert rows["Modern 1"] == (0.43, 278)
-    assert rows["Modern 2"] == (0.58, 136)
-    assert rows["Modern 4"] == (0.58, 181)
+    assert rows["Basic 2"] == (1.0, 28)
+    assert rows["Basic 4"] == (1.28, 348)
+    assert rows["Advanced 1"] == (0.86, 163)
+    assert rows["Modern 1"] == (0.41, 278)
+    assert rows["Modern 2"] == (0.55, 136)
+    assert rows["Modern 4"] == (0.55, 181)
 
 
 @pytest.mark.parametrize(("word", "floor"), [("iron", "Basic 1"), ("hewn logs", "none")])
@@ -112,11 +112,11 @@ def test_a_thin_stage_is_estimated_by_flat_carry_or_linear_interpolation(
 ) -> None:
     hewn = {r["stage"]: r for r in _stage(real, "hewn logs")["stages"]}
     none = hewn["none"]
-    assert (none["median"], none["estimated"], none["n"]) == (0.52, True, 3)
+    assert (none["median"], none["estimated"], none["n"]) == (0.5, True, 3)
     upgrade = {r["stage"]: r["median"] for r in _stage(real, "Basic Upgrade 4")["stages"]}
     # Advanced 3 has 3 trades, halfway between Advanced 2 and Advanced 4.
-    assert upgrade["Advanced 3"] == 209.85
-    assert (upgrade["Modern 2"], upgrade["Modern 3"]) == (176.0, 169.72)
+    assert upgrade["Advanced 3"] == 205.95
+    assert (upgrade["Modern 2"], upgrade["Modern 3"]) == (171.93, 166.47)
 
 
 @pytest.mark.parametrize(
@@ -138,10 +138,10 @@ def test_solar_generator_carries_its_one_real_median_down_to_the_floor(
         (r["stage"], r["median"], r["estimated"]) for r in _stage(real, "solar panel")["stages"]
     ]
     assert rows == [
-        ("Modern 1", 421.11, True),
-        ("Modern 2", 421.11, True),
-        ("Modern 3", 421.11, True),
-        ("Modern 4", 421.11, False),
+        ("Modern 1", 411.86, True),
+        ("Modern 2", 411.86, True),
+        ("Modern 3", 411.86, True),
+        ("Modern 4", 411.86, False),
     ]
 
 
@@ -157,8 +157,8 @@ def test_an_item_with_only_thin_stages_still_gets_estimates(real: norms.Norms) -
 
 def test_an_upgrade_name_is_the_item_not_a_stage(real: norms.Norms) -> None:
     rows = {r["stage"]: (r["median"], r["n"]) for r in _stage(real, "Basic Upgrade 4")["stages"]}
-    assert rows["Basic 4"] == (219.13, 13)
-    assert rows["Modern 4"] == (163.44, 19)
+    assert rows["Basic 4"] == (210.38, 13)
+    assert rows["Modern 4"] == (161.01, 19)
 
 
 def test_a_cycle_missing_from_the_file_prices_a_typical_cycle_and_says_so(
@@ -167,9 +167,9 @@ def test_a_cycle_missing_from_the_file_prices_a_typical_cycle_and_says_so(
     # Day 0 of a cycle has no trades to index, so a typical cycle stands in.
     out = real.price_by_stage("hewn log", norms.LiveContext(stage=None, cycle=99))
     rows = {r["stage"]: r["median"] for r in out["stages"]}
-    assert rows["Basic 4"] == 0.24 and all(v is not None for v in rows.values())
+    assert rows["Basic 4"] == 0.25 and all(v is not None for v in rows.values())
     assert out["basis"] == "typical-cycle" and out["currency"] is None
-    assert out["indexRange"] == [0.7242, 1.5664]
+    assert out["indexRange"] == [0.6834, 1.4638]
     assert "cycle 99 has no indexed trades yet" in out["basisNote"]
     assert out["reply"].startswith("Hewn Log typical credits by stage (trades, ~est.): ")
     assert "typical-cycle credits" in norms.price_by_stage_markdown(out)
@@ -209,8 +209,8 @@ async def _call(arguments: dict[str, Any]) -> tuple[mt.CallToolResult, str, dict
 async def test_the_tool_answers_through_mcp_with_one_line_per_stage() -> None:
     result, text, payload = await _call({"item": "hewn logs"})
     assert result.isError is False
-    assert text.startswith("**Hewn Log**") and "- Basic 4: 0.38 (178 trades)" in text
-    assert "- none: ~0.52 estimated (3 trades)" in text
+    assert text.startswith("**Hewn Log**") and "- Basic 4: 0.37 (178 trades)" in text
+    assert "- none: ~0.50 estimated (3 trades)" in text
     assert payload["resolved"] == "Hewn Log"
     # No `norm`: it would carry a second median on another basis beside the stages.
     assert "norm" not in payload and "normContext" not in payload
@@ -227,10 +227,10 @@ def test_the_reply_template_renders_for_found_and_missing(real: norms.Norms) -> 
     templates = REPLY_TEMPLATES["price_by_stage"]
     found = render_reply(templates, _stage(real, "hewn logs"), {"item": "Hewn Log"})
     assert found == (
-        "Hewn Log median Spectres by stage (trades, ~est.): no upgrade ~0.52. "
-        "Basic 1 0.52 (9), 2 0.52 (169), 3 0.46 (21), 4 0.38 (178). "
-        "Advanced 1 0.35 (90), 2 0.30 (76), 3 0.32 (37), 4 0.29 (132). "
-        "Modern 1 0.36 (192), 2 0.31 (55), 3 0.33 (19), 4 0.26 (149)."
+        "Hewn Log median Spectres by stage (trades, ~est.): no upgrade ~0.50. "
+        "Basic 1 0.50 (9), 2 0.50 (169), 3 0.43 (21), 4 0.37 (178). "
+        "Advanced 1 0.33 (90), 2 0.30 (76), 3 0.31 (37), 4 0.28 (132). "
+        "Modern 1 0.35 (192), 2 0.30 (55), 3 0.31 (19), 4 0.24 (149)."
     )
     missing = render_reply(templates, _stage(real, "glorbnite"), {"item": "glorbnite"})
     assert missing == "Couldn't match 'glorbnite' to one Eco item."

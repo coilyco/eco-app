@@ -75,8 +75,10 @@ def test_bu5_lists_the_basic_specialists_with_no_price(real: norms.Norms) -> Non
 
 def test_a_specialty_word_picks_one_module_even_with_no_trades(real: norms.Norms) -> None:
     out = _ask(real, "mining bu5")
-    assert (out["resolved"], out["traded"], out["stages"]) == ("Mining Basic Upgrade", False, [])
-    assert out["reply"] == "Mining Basic Upgrade has no recorded trades."
+    assert (out["resolved"], out["traded"], out["stages"]) == ("Mining Basic Upgrade", True, [])
+    assert out["reply"] == (
+        "Mining Basic Upgrade has 1 recorded trade, none in a comparable currency, so no median."
+    )
 
 
 @pytest.mark.parametrize(
@@ -149,7 +151,7 @@ def test_the_shorthand_in_a_phrase_qualifies_and_the_rest_is_the_item(real: norm
     out = _ask(real, "iron at au3")
     got = (out["resolved"], out["stage"], out["stageShorthand"])
     assert got == ("Iron Bar", "Advanced 3", "AU3")
-    assert out["reply"].startswith("Iron Bar at Advanced 3 (AU3): 0.97 (38 trades) median Spectres")
+    assert out["reply"].startswith("Iron Bar at Advanced 3 (AU3): 0.94 (38 trades) median Spectres")
     assert "not your cost to craft with that module" in out["reply"]
     assert out == _ask(real, "iron", stage="au3") | {"query": "iron at au3"}
 
@@ -245,7 +247,7 @@ def test_the_template_fills_item_and_stage_and_fits_the_cap(real: norms.Norms) -
     payload = _ask(real, "iron", stage="au3")
     both = render_reply(templates, payload, {"item": "Iron Bar", "stage": "Advanced 3"})
     assert both is not None
-    assert both == payload["reply"] and both.startswith("Iron Bar at Advanced 3 (AU3): 0.97")
+    assert both == payload["reply"] and both.startswith("Iron Bar at Advanced 3 (AU3): 0.94")
     assert len(both) <= MAX_REPLY_CHARS
     assert render_reply(templates, payload, {"item": "Iron Bar"}) == payload["reply"]
 
