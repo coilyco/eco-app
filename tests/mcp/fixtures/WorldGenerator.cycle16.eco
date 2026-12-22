@@ -1,0 +1,30 @@
+{
+  "$id": "1",
+  "ConfigVersion": 1,
+  "Dimensions": {
+    "$id": "2",
+    "WorldLength": 200,
+    "WorldWidth": 200
+  },
+  "HeightmapModule": {
+    "$id": "3",
+    "$type": "Eco.WorldGenerator.EcoTerraceNode, Eco.WorldGenerator",
+    "Power": 4.0,
+    "Source": {
+      "$id": "4",
+      "$type": "Eco.WorldGenerator.VoronoiModule, Eco.WorldGenerator",
+      "Config": {
+        "$id": "5",
+        "CoastlineSize": 2,
+        "Seed": 106631434,
+        "ShallowOceanSize": 4
+      }
+    }
+  },
+  "ImageMap": "c16-e11",
+  "MapSizePreset": "Small",
+  "MapSource": "Image",
+  "MaxBuildHeight": 200,
+  "MaxGenerationHeight": 105,
+  "WaterLevel": 60
+}

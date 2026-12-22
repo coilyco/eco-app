@@ -17,13 +17,15 @@ from eco_mcp_app.worldgen import WORLD_GENERATOR_FILE_ENV, read_world_generator
 GENERATOR = {
     "Config": {
         "Seed": "sample-seed",
-        "WorldDimensions": {"Width": 140, "Height": 140},
-        "SeaLevel": 0.42,
+        "Dimensions": {"$id": "2", "WorldLength": 140, "WorldWidth": 140},
+        "WaterLevel": 60,
         "ClusterCenters": [{"X": 10, "Z": 20}, {"X": 70, "Z": 90}],
         "InternalTuning": "not-selected",
         "DiscordToken": "must-not-appear",
     }
 }
+# Trimmed from eco-ops configs/Configs/WorldGenerator.eco, the cycle 16 file (COI-2610).
+CYCLE16 = Path(__file__).parent / "fixtures" / "WorldGenerator.cycle16.eco"
 
 
 def _file(tmp_path: Path, body: str) -> str:
@@ -61,11 +63,26 @@ def test_seed_size_and_cluster_centers_are_picked_and_the_rest_is_not(tmp_path: 
     assert warning is None
     assert metadata == {
         "Seed": "sample-seed",
-        "WorldDimensions": {"Width": 140, "Height": 140},
-        "SeaLevel": 0.42,
+        "Dimensions": {"WorldLength": 140, "WorldWidth": 140},
+        "WaterLevel": 60,
         "ClusterCenters": [{"X": 10, "Z": 20}, {"X": 70, "Z": 90}],
     }
     assert "must-not-appear" not in json.dumps(metadata)
+
+
+def test_the_real_cycle_16_file_reports_every_world_field() -> None:
+    metadata, warning = read_world_generator(str(CYCLE16))
+    assert warning is None
+    assert metadata == {
+        "Dimensions": {"WorldLength": 200, "WorldWidth": 200},
+        "Seed": 106631434,
+        "ImageMap": "c16-e11",
+        "MapSizePreset": "Small",
+        "MapSource": "Image",
+        "MaxBuildHeight": 200,
+        "MaxGenerationHeight": 105,
+        "WaterLevel": 60,
+    }
 
 
 async def _get_world(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
