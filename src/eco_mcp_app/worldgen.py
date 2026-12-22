@@ -9,8 +9,8 @@ tokens that live beside it out of the public app's mount.
 
 Unset or unreadable is the explicit unavailable state, `None` plus a warning naming
 what is missing, never an empty dict that reads as a world with no generator settings.
-The tool was only ever tested on synthetic fixtures, so which keys a real file carries
-is unverified, which is why matching is by key name anywhere in the document.
+Matching is by key name anywhere in the document, checked against the real cycle 16 file
+(tests/mcp/fixtures/WorldGenerator.cycle16.eco, trimmed from eco-ops).
 """
 
 from __future__ import annotations
@@ -25,20 +25,19 @@ MAX_FILE_BYTES = 1024 * 1024
 MAX_FIELDS = 50
 MAX_LIST_ITEMS = 20
 
+# The keys a real `Configs/WorldGenerator.eco` carries (Eco 0.14, eco-ops cycle 16 configs,
+# COI-2610). `Seed` sits inside HeightmapModule and only shapes terrain when `MapSource` is
+# not `Image`, which is why the map source and image name ride along.
 _META_KEYS = frozenset(
     {
         "seed",
         "dimensions",
-        "width",
-        "height",
-        "worldsize",
-        "worlddimensions",
-        "worldgenerator",
-        "worldgeneratorversion",
-        "sealevel",
-        "climate",
-        "meteor",
-        "meteorimpactdays",
+        "waterlevel",
+        "mapsource",
+        "imagemap",
+        "mapsizepreset",
+        "maxbuildheight",
+        "maxgenerationheight",
     }
 )
 
@@ -46,6 +45,15 @@ _META_KEYS = frozenset(
 def _wanted(key: str) -> bool:
     flat = key.replace("_", "").casefold()
     return flat in _META_KEYS or ("cluster" in flat and "center" in flat)
+
+
+def _plain(value: Any) -> Any:
+    """Drop Json.NET's `$id`/`$type` bookkeeping, which is not world data."""
+    if isinstance(value, dict):
+        return {k: _plain(v) for k, v in value.items() if not str(k).startswith("$")}
+    if isinstance(value, list):
+        return [_plain(v) for v in value[:MAX_LIST_ITEMS]]
+    return value
 
 
 def _pick(document: Any) -> dict[str, Any]:
@@ -57,7 +65,7 @@ def _pick(document: Any) -> dict[str, Any]:
         if isinstance(value, dict):
             for key, child in value.items():
                 if _wanted(str(key)):
-                    selected.setdefault(str(key), child)
+                    selected.setdefault(str(key), _plain(child))
                 else:
                     walk(child)
         elif isinstance(value, list):
