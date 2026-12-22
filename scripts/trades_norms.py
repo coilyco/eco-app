@@ -181,11 +181,15 @@ def norms(obs: list[dict], latest_cycle: int) -> dict:
         c["basketIndex"] = index.get(c["cycle"])
         c["observations"] = sum(per_cycle_cur[c["cycle"]].values())
 
+    # A cycle whose feed never shows an upgrade module (15 and 16, COI-4526) has no stage
+    # onsets, so every trade would read as stage "none". Keep it out of the stage buckets.
+    staged = {c["cycle"] for c in cycles if c["stageOnsetDay"]}
     cyc: dict[tuple, list[float]] = defaultdict(list)
     stg: dict[tuple, list[float]] = defaultdict(list)
     for o in obs:
         cyc[(o["item"], o["cycle"], o["cur"])].append(o["unit"])
-        stg[(o["item"], o["cycle"], o["stage"], o["cur"])].append(o["unit"])
+        if o["cycle"] in staged:
+            stg[(o["item"], o["cycle"], o["stage"], o["cur"])].append(o["unit"])
     items: dict[str, dict] = defaultdict(lambda: {"cycles": {}, "crossCycle": {}})
     for (item, cycle, cur), units in cyc.items():
         slot = items[item]["cycles"].setdefault(str(cycle), {"byCurrency": {}, "stages": {}})
