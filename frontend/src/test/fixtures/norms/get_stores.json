@@ -14,7 +14,7 @@
   "referenceBasis": "cycle",
   "referenceCurrency": "Spectres",
   "referenceCurrencyId": "2533707",
-  "source": "#eco-trades 2024-11-09 to 2026-08-24, 202,368 trade lines",
+  "source": "#eco-trades 2024-11-09 to 2026-12-22, 224,337 trade lines",
   "stage": "Modern 4"
  },
  "perTypeCounts": {
@@ -106,7 +106,7 @@
       "basis": "stage",
       "cycles": 11,
       "n": 196,
-      "referencePrice": 0.5999
+      "referencePrice": 0.5701
      },
      "pretty": "Paper",
      "quantity": 974.0,
@@ -120,7 +120,7 @@
       "basis": "stage",
       "cycles": 7,
       "n": 56,
-      "referencePrice": 0.1596
+      "referencePrice": 0.1526
      },
      "pretty": "Coal",
      "quantity": 3716.0,
@@ -158,7 +158,7 @@
       "basis": "stage",
       "cycles": 11,
       "n": 335,
-      "referencePrice": 0.7406
+      "referencePrice": 0.7082
      },
      "pretty": "Plastic",
      "quantity": 1234.0,
@@ -172,7 +172,7 @@
       "basis": "stage",
       "cycles": 8,
       "n": 92,
-      "referencePrice": 2.4301
+      "referencePrice": 2.3239
      },
      "pretty": "Rebar",
      "quantity": 548.0,
@@ -240,7 +240,7 @@
       "basis": "stage",
       "cycles": 5,
       "n": 21,
-      "referencePrice": 47.0221
+      "referencePrice": 44.6504
      },
      "pretty": "Geology Research Paper Modern",
      "quantity": 8.0,
@@ -270,7 +270,7 @@
       "basis": "stage",
       "cycles": 10,
       "n": 194,
-      "referencePrice": 1.5073
+      "referencePrice": 1.4239
      },
      "pretty": "Copper Wiring",
      "quantity": 1000.0,

@@ -67,11 +67,17 @@ def test_stage_is_the_highest_upgrade_traded_so_far_and_never_falls() -> None:
     assert "Basic 1" not in lumber
     onset = out["cycles"][0]["stageOnsetDay"]
     assert onset == {"Basic 2": 9.5}
-    assert set(out["items"]["Lumber"]["cycles"]["14"]["stages"]) == {"none"}
+    # Cycle 14 never trades an upgrade, so it has no stage onsets and no stage buckets.
+    assert out["items"]["Lumber"]["cycles"]["14"]["stages"] == {}
+    assert out["items"]["Lumber"]["cycles"]["14"]["byCurrency"]["Sparks"]["n"] == 46
 
 
 def test_the_cross_cycle_view_cancels_the_currency_level() -> None:
-    out = norms(_two_cycles(), latest_cycle=14)
+    upgrades = [
+        _o(39.5, "Basic Upgrade 1", 50, "Souls"),
+        _o(89.5, "Basic Upgrade 1", 500, "Sparks"),
+    ]
+    out = norms([*_two_cycles(), *upgrades], latest_cycle=14)
     by_cycle = {c["cycle"]: c for c in out["cycles"]}
     assert by_cycle[13]["primaryCurrency"] == "Souls"
     assert by_cycle[14]["primaryCurrency"] == "Sparks"

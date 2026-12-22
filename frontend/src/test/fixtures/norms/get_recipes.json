@@ -35,7 +35,7 @@
   "referenceBasis": "cycle",
   "referenceCurrency": "Spectres",
   "referenceCurrencyId": "2533707",
-  "source": "#eco-trades 2024-11-09 to 2026-08-24, 202,368 trade lines",
+  "source": "#eco-trades 2024-11-09 to 2026-12-22, 224,337 trade lines",
   "stage": "Modern 4"
  },
  "recipes": [
@@ -54,7 +54,7 @@
        "basis": "stage",
        "cycles": 7,
        "n": 70,
-       "referencePrice": 0.0849
+       "referencePrice": 0.0802
       },
       "quantity": 2.0,
       "source": "craft",
@@ -69,7 +69,7 @@
        "basis": "stage",
        "cycles": 7,
        "n": 54,
-       "referencePrice": 0.3184
+       "referencePrice": 0.3008
       },
       "quantity": 0.5,
       "source": "market",
@@ -83,7 +83,7 @@
      "basis": "stage",
      "cycles": 11,
      "n": 134,
-     "referencePrice": 0.8368
+     "referencePrice": 0.8155
     },
     "perUnitCost": 0.36666666965104167,
     "product": "LumberItem",

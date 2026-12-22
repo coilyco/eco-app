@@ -27,7 +27,7 @@
     "n": 104,
     "p25": 1.61,
     "p75": 2.0,
-    "referencePrice": 0.9818
+    "referencePrice": 0.9494
    },
    "opportunity": 86.4,
    "sellTo": {
@@ -75,7 +75,7 @@
     "n": 108,
     "p25": 10.5,
     "p75": 14.0,
-    "referencePrice": 9.4044
+    "referencePrice": 8.9301
    },
    "opportunity": 77.0,
    "sellTo": {
@@ -110,11 +110,11 @@
     "cycle": 14,
     "cycles": 9,
     "median": 0.05,
-    "multiple": 0.46,
+    "multiple": 0.48,
     "n": 197,
     "p25": 0.05,
     "p75": 0.05,
-    "referencePrice": 0.0216
+    "referencePrice": 0.0208
    },
    "offers": [
     {
@@ -162,7 +162,7 @@
     "n": 55,
     "p25": 0.1,
     "p75": 0.1,
-    "referencePrice": 0.0999
+    "referencePrice": 0.1
    },
    "offers": [
     {
@@ -203,7 +203,7 @@
     "n": 43,
     "p25": 0.01,
     "p75": 0.04,
-    "referencePrice": 0.0399
+    "referencePrice": 0.04
    },
    "sellerCount": 2,
    "sources": [
@@ -226,11 +226,11 @@
     "cycle": 14,
     "cycles": 11,
     "median": 0.05,
-    "multiple": 1.88,
+    "multiple": 2.0,
     "n": 270,
     "p25": 0.05,
     "p75": 0.05,
-    "referencePrice": 0.0213
+    "referencePrice": 0.02
    },
    "sellerCount": 1,
    "sources": [
@@ -246,7 +246,7 @@
   "referenceBasis": "cycle",
   "referenceCurrency": "Spectres",
   "referenceCurrencyId": "2533707",
-  "source": "#eco-trades 2024-11-09 to 2026-08-24, 202,368 trade lines",
+  "source": "#eco-trades 2024-11-09 to 2026-12-22, 224,337 trade lines",
   "stage": "Modern 4"
  },
  "resale": [
@@ -259,9 +259,9 @@
    "norm": {
     "basis": "stage",
     "cycles": 4,
-    "multiple": 1.67,
+    "multiple": 1.76,
     "n": 13,
-    "referencePrice": 211.5683
+    "referencePrice": 201.0578
    },
    "offers": [
     {
@@ -296,7 +296,7 @@
     "n": 25,
     "p25": 390.0,
     "p75": 458.605,
-    "referencePrice": 433.6051
+    "referencePrice": 433.605
    },
    "offers": [
     {
@@ -340,11 +340,11 @@
     "cycle": 14,
     "cycles": 7,
     "median": 0.1,
-    "multiple": 0.75,
+    "multiple": 0.79,
     "n": 56,
     "p25": 0.1,
     "p75": 0.1,
-    "referencePrice": 0.1596
+    "referencePrice": 0.1526
    },
    "overMedianPct": null,
    "reason": "no_supply",
@@ -385,7 +385,7 @@
     "n": 21,
     "p25": 0.1,
     "p75": 0.1,
-    "referencePrice": 0.0999
+    "referencePrice": 0.1
    },
    "overMedianPct": null,
    "reason": "no_supply",

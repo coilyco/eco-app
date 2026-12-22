@@ -55,11 +55,11 @@
   "cycle": 14,
   "cycles": 11,
   "median": 0.7,
-  "multiple": 1.2,
+  "multiple": 1.23,
   "n": 134,
   "p25": 0.7,
   "p75": 0.8,
-  "referencePrice": 0.8368
+  "referencePrice": 0.8155
  },
  "normContext": {
   "caveat": "stage trails the tech level by the time from an upgrade's first craft to its first trade",
@@ -68,7 +68,7 @@
   "referenceBasis": "cycle",
   "referenceCurrency": "Spectres",
   "referenceCurrencyId": "2533707",
-  "source": "#eco-trades 2024-11-09 to 2026-08-24, 202,368 trade lines",
+  "source": "#eco-trades 2024-11-09 to 2026-12-22, 224,337 trade lines",
   "stage": "Modern 4"
  },
  "recipes": [
