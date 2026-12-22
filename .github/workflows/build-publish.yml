@@ -30,6 +30,10 @@ jobs:
           private_key_base64: ${{ secrets.COILYCO_HOOKS_APP_PRIVATE_KEY_BASE64 }}
 
       - run: just test
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.405
+      - run: just test-mod-telemetry
       - run: just lint
       - run: just smoke
       - run: just precommit --show-diff-on-failure

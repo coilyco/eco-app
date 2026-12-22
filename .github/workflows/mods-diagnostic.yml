@@ -33,6 +33,9 @@ jobs:
       - name: Run replay mod unit tests
         run: just test-mod-replay
 
+      - name: Run telemetry mod unit tests
+        run: just test-mod-telemetry
+
       - name: Alert Sentry on main failure
         if: ${{ failure() && github.ref == 'refs/heads/main' }}
         continue-on-error: true
