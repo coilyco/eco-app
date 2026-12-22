@@ -1478,3 +1478,27 @@ def test_a_14_3_server_gets_no_co2_sea_rule() -> None:
         text = " ".join(_build_explainer({"has_data": False}, effects))
         assert expected in text
         assert "ppm raises the sea" not in text
+
+
+def test_every_climate_cut_names_a_list_the_payload_has() -> None:
+    """A renamed payload key turns the MCP cut into a silent no-op (COI-3153)."""
+    snapshot = climate_mod.ClimateSnapshot(
+        fetched_at_iso="2026-12-22T00:00:00Z",
+        source_base_url="http://eco.test",
+        info={},
+        days_elapsed=4,
+        admin_ok=True,
+        co2_series=[(float(t), 400.0 + t) for t in range(5)],
+        sea_level_series=[(float(t), 0.1) for t in range(5)],
+        pollution_series=[(float(t), 1.0) for t in range(5)],
+        temperature_series=[(float(t), 15.0) for t in range(5)],
+    )
+    payload = climate_mod.compute_climate_payload(snapshot)
+    for path in (*eco_server.CLIMATE_SERIES, *eco_server.CLIMATE_ROWS):
+        parent, leaf = eco_server._nested(payload, path)
+        assert parent is not None and isinstance(parent.get(leaf), list), path
+
+    eco_server._thin_series(payload, 3, *eco_server.CLIMATE_SERIES)
+    assert len(payload["co2"]["series"]) == 3
+    assert payload["co2"]["series"][-1] == [4.0, 404.0]
+    assert any(w.startswith("co2.series: thinned to 3") for w in payload["warnings"])

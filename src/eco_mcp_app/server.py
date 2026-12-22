@@ -1208,11 +1208,12 @@ def _bound_rows(payload: dict[str, Any], limit: int, *keys: str) -> None:
     if limit <= 0:
         return
     for key in keys:
-        rows = payload.get(key)
-        if not isinstance(rows, list) or len(rows) <= limit:
+        parent, leaf = _nested(payload, key)
+        rows = parent.get(leaf) if parent is not None else None
+        if parent is None or not isinstance(rows, list) or len(rows) <= limit:
             continue
         total = len(rows)
-        payload[key] = rows[:limit]
+        parent[leaf] = rows[:limit]
         payload.setdefault("warnings", []).append(
             f"{key}: showing {limit:,} of {total:,} rows; pass limit=0 for all of them "
             "(the summary fields above already cover every row)"
@@ -1298,6 +1299,21 @@ def _bound_section_rows(payload: dict[str, Any], limit: int, section: str, key: 
     )
 
 
+# Paths in `compute_climate_payload`'s output. They once named `ClimateSnapshot.to_dict()`'s
+# camelCase keys, which that payload lacks, so nothing was cut (COI-3153).
+CLIMATE_SERIES = ("co2.series", "sea_level.series", "pollution.series", "temperature.series")
+CLIMATE_ROWS = ("attribution.top_citizens", "attribution.top_stations")
+
+
+def _nested(payload: dict[str, Any], path: str) -> tuple[dict[str, Any] | None, str]:
+    """The dict holding a dotted path's last key, and that key. None when a step is missing."""
+    *steps, leaf = path.split(".")
+    node: Any = payload
+    for step in steps:
+        node = node.get(step) if isinstance(node, dict) else None
+    return (node if isinstance(node, dict) else None), leaf
+
+
 def _thin_series(payload: dict[str, Any], limit: int, *keys: str) -> None:
     """Thin time series in place, and say what was thinned.
 
@@ -1308,13 +1324,14 @@ def _thin_series(payload: dict[str, Any], limit: int, *keys: str) -> None:
     if limit <= 0:
         return
     for key in keys:
-        points = payload.get(key)
-        if not isinstance(points, list):
+        parent, leaf = _nested(payload, key)
+        points = parent.get(leaf) if parent is not None else None
+        if parent is None or not isinstance(points, list):
             continue
         thinned, was_thinned = _downsample(points, limit)
         if not was_thinned:
             continue
-        payload[key] = thinned
+        parent[leaf] = thinned
         payload.setdefault("warnings", []).append(
             f"{key}: thinned to {len(thinned):,} evenly-spaced samples of "
             f"{len(points):,} (endpoints preserved); pass limit=0 for every sample"
@@ -2182,18 +2199,8 @@ def build_server(
             payload = climate_mod.compute_climate_payload(snapshot)
             climate_markdown = _format_climate_markdown(payload)
             climate_limit = _resolve_limit(arguments or {})
-            _thin_series(
-                payload,
-                climate_limit,
-                "co2Series",
-                "seaLevelSeries",
-                "pollutionSeries",
-                "temperatureSeries",
-                "co2PollutionSeries",
-                "co2AnimalsSeries",
-                "co2PlantsSeries",
-            )
-            _bound_rows(payload, climate_limit, "topPolluterCitizens")
+            _thin_series(payload, climate_limit, *CLIMATE_SERIES)
+            _bound_rows(payload, climate_limit, *CLIMATE_ROWS)
             _bound_rows(payload["polluters"], climate_limit, "devices")
             return CallToolResult(
                 content=[

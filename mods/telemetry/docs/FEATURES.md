@@ -8,7 +8,9 @@ backend (SigNoz, Grafana, VictoriaMetrics, Honeycomb, Datadog). A precompiled DL
 reads JSON config from `Configs/`.
 ## Signals
 - **Exceptions:** `AppDomain.UnhandledException` always, plus an optional `FirstChanceException` hook.
-- **Logs:** a reflection-based `ILogWriter` decorator sends warnings and errors through OTel.
+- **Logs:** a reflection-based `ILogWriter` decorator sends Eco's information, warning and error
+  lines through OTel. It also hands over Debug, but the logger keeps .NET's default Information
+  floor, so Debug is dropped in the mod and never reaches the collector.
 - **Runtime metrics:** `OpenTelemetry.Instrumentation.Runtime` (GC, threadpool, allocations).
 - **Eco metrics:** `eco.players.online`, `eco.world_objects.count` (tagged by object type),
   `eco.sim.world_time_seconds`, and a curated `eco.stats.*` set (population, economy). Callbacks
