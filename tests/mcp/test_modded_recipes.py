@@ -204,6 +204,29 @@ def test_a_mod_change_after_the_export_makes_it_stale(
     assert "before the installed mods last changed" in " ".join(result["warnings"])
 
 
+def test_a_refusal_is_logged_once_and_stays_on_every_cached_answer(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Prod proof is a log line, and a cached fallback must still carry the reason, once."""
+    hour_ago = (datetime.now(UTC) - timedelta(hours=1)).isoformat()
+    path = _write(tmp_path, _export(ExportedAt=hour_ago))
+    mods = tmp_path / "Mods"
+    mods.mkdir()
+    (mods / "BeeHive.cs").write_text("// installed at the restart")
+    monkeypatch.setenv(MODDED_EXPORT_ENV, str(path))
+    monkeypatch.setenv(MODS_DIR_ENV, str(mods))
+
+    with caplog.at_level("WARNING", logger="eco_mcp_app.recipes"):
+        answers = [load_recipe_index().to_dict() for _ in range(3)]
+
+    logged = [r.getMessage() for r in caplog.records if "export refused" in r.getMessage()]
+    assert len(logged) == 1
+    assert "before the installed mods last changed" in logged[0]
+    for answer in answers:
+        notes = [w for w in answer["warnings"] if "before the installed mods last changed" in w]
+        assert len(notes) == 1
+
+
 def test_an_export_newer_than_the_mods_is_served(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
