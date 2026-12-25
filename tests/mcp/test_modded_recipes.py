@@ -24,6 +24,7 @@ import pytest
 from eco_mcp_app import recipes as recipes_mod
 from eco_mcp_app.recipes import (
     MODDED_EXPORT_ENV,
+    MODS_DIR_ENV,
     SOURCE_KIND_MODDED_EXPORT,
     load_recipe_index,
 )
@@ -33,6 +34,7 @@ from eco_mcp_app.recipes import (
 def _clean(monkeypatch: pytest.MonkeyPatch) -> None:
     recipes_mod._clear_cache()
     monkeypatch.delenv(MODDED_EXPORT_ENV, raising=False)
+    monkeypatch.delenv(MODS_DIR_ENV, raising=False)
 
 
 def _export(**overrides: Any) -> dict[str, Any]:
@@ -149,10 +151,10 @@ def test_an_unparseable_timestamp_is_refused(
     assert "unparseable ExportedAt" in " ".join(result["warnings"])
 
 
-def test_an_export_without_a_timestamp_is_accepted_but_says_so(
+def test_an_undated_export_reports_its_file_mtime_as_the_generation_time(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """The operator pointed at it deliberately; the missing stamp rides along."""
+    """EcoGnomeMod stamps no ExportedAt, so the file's mtime stands in and says so (COI-5716)."""
     payload = _export()
     del payload["ExportedAt"]
     path = _write(tmp_path, payload)
@@ -161,8 +163,62 @@ def test_an_export_without_a_timestamp_is_accepted_but_says_so(
     result = load_recipe_index().to_dict()
 
     assert result["serverSpecific"] is True
-    assert result["exportedAtISO"] is None
-    assert "at an unstated time" in result["source"]
+    assert result["exportedAtBasis"] == "file-mtime"
+    mtime = datetime.fromtimestamp(path.stat().st_mtime, UTC)
+    assert abs(datetime.fromisoformat(result["exportedAtISO"]) - mtime) < timedelta(seconds=1)
+    assert "by file mtime" in result["source"]
+
+
+def test_an_undated_export_past_the_bound_is_refused(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The live failure: an undated file was trusted forever and showed pre-pass-3 numbers."""
+    payload = _export()
+    del payload["ExportedAt"]
+    path = _write(tmp_path, payload)
+    old = (datetime.now(UTC) - timedelta(days=30)).timestamp()
+    os.utime(path, (old, old))
+    monkeypatch.setenv(MODDED_EXPORT_ENV, str(path))
+
+    result = load_recipe_index().to_dict()
+
+    assert result["serverSpecific"] is False
+    assert "freshness bound" in " ".join(result["warnings"])
+
+
+def test_a_mod_change_after_the_export_makes_it_stale(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A restart that installs changed mods leaves the old export behind, so it is refused."""
+    hour_ago = (datetime.now(UTC) - timedelta(hours=1)).isoformat()
+    path = _write(tmp_path, _export(ExportedAt=hour_ago))
+    mods = tmp_path / "Mods" / "UserCode" / "Beekeeping"
+    mods.mkdir(parents=True)
+    (mods / "BeeHive.cs").write_text("// installed at the restart")
+    monkeypatch.setenv(MODDED_EXPORT_ENV, str(path))
+    monkeypatch.setenv(MODS_DIR_ENV, str(tmp_path / "Mods"))
+
+    result = load_recipe_index().to_dict()
+
+    assert result["serverSpecific"] is False
+    assert "before the installed mods last changed" in " ".join(result["warnings"])
+
+
+def test_an_export_newer_than_the_mods_is_served(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    mods = tmp_path / "Mods"
+    mods.mkdir()
+    (mods / "BeeHive.cs").write_text("// installed before the export")
+    soon = (datetime.now(UTC) + timedelta(minutes=1)).isoformat()
+    path = _write(tmp_path, _export(ExportedAt=soon))
+    monkeypatch.setenv(MODDED_EXPORT_ENV, str(path))
+    monkeypatch.setenv(MODS_DIR_ENV, str(mods))
+
+    result = load_recipe_index().to_dict()
+
+    assert result["serverSpecific"] is True
+    assert result["exportedAtBasis"] == "ExportedAt"
 
 
 def test_the_freshness_bound_is_configurable(

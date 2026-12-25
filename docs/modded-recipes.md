@@ -18,8 +18,12 @@ recipes parsing (a changed layout), or an export past the freshness bound. A
 stale modded graph is refused rather than trusted, because one that no longer
 matches the server is wrong *and* claims to be server-specific. A `Version`
 outside `MODDED_EXPORT_CHECKED_VERSIONS` (3 today) is served with a warning. An
-export with no `ExportedAt` is accepted, since the operator pointed at it
-deliberately, but the source string says so. When no export is configured
+export with no `ExportedAt` (EcoGnomeMod writes none) is dated by its file
+mtime instead and judged against the same bound, with `exportedAtBasis:
+"file-mtime"` saying so (COI-5716). When `ECO_MODS_DIR` names the installed mods
+tree, an export older than the newest change there is refused as stale, so a
+restart that installs changed mods cannot leave an old graph labelled
+server-specific. When no export is configured
 nothing warns: vanilla is correct for a vanilla deploy, and crying wolf on
 every default install trains readers to ignore the warning that matters.
 
@@ -27,7 +31,8 @@ every default install trains readers to ignore the warning that matters.
 
 Produce a DataExporter export on the Eco server (eco-ops#71 owns this), mount
 it read-only into the pod, set `ECO_MODDED_RECIPE_EXPORT` to its path, and
-optionally `ECO_MODDED_RECIPE_MAX_AGE_DAYS` (default 14). Verify through
+optionally `ECO_MODDED_RECIPE_MAX_AGE_DAYS` (default 14). Copy the export with
+its mtime kept (`cp -p` or `mv`), since a plain copy dates it to the copy. Verify through
 `/preview/recipes.json`, which should show `"serverSpecific": true`. Refresh on
 the same cadence as the bound, or raise the bound deliberately.
 
