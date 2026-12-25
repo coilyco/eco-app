@@ -41,10 +41,12 @@ from __future__ import annotations
 import difflib
 import gzip
 import json
+import logging
 import os
+import re
 import time
 from collections import defaultdict
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 from importlib.resources import files
 from pathlib import Path
@@ -449,6 +451,22 @@ def index_from_serialized(raw: dict[str, Any]) -> RecipeIndex:
 
 _INDEX_CACHE: dict[str, RecipeIndex] = {}
 
+logger = logging.getLogger(__name__)
+# (reason with its numbers stripped, monotonic time logged), so a refusal is logged once per kind
+# per 10 minutes rather than on every recipe call.
+_LAST_REFUSAL_LOG: list[tuple[str, float]] = []
+
+
+def _log_refusal(reason: str) -> None:
+    kind = re.sub(r"[0-9.:+T-]+", "#", reason)
+    now = time.monotonic()
+    if _LAST_REFUSAL_LOG:
+        last_kind, last_at = _LAST_REFUSAL_LOG[0]
+        if last_kind == kind and now - last_at < 600:
+            return
+    _LAST_REFUSAL_LOG[:] = [(kind, now)]
+    logger.warning("modded recipe export refused, serving the fallback graph: %s", reason)
+
 
 @dataclass(frozen=True)
 class _ModdedParse:
@@ -663,21 +681,24 @@ def load_recipe_index() -> RecipeIndex:
     modded_index, modded_refusal = _load_modded_export()
     if modded_index is not None:
         return modded_index
+    if modded_refusal:
+        _log_refusal(modded_refusal)
 
     def _with_fallback_note(index: RecipeIndex) -> RecipeIndex:
-        """Say why this is not the modded graph, when a modded graph was asked for."""
-        if modded_refusal:
-            index.warnings.append(
-                f"Serving the vanilla recipe seed: {modded_refusal}. Prices and recipes "
-                "are NOT server-specific."
-            )
-        return index
+        """Say why this is not the modded graph, on a copy so the cached index never accumulates."""
+        if not modded_refusal:
+            return index
+        note = (
+            f"Serving the vanilla recipe seed: {modded_refusal}. Prices and recipes "
+            "are NOT server-specific."
+        )
+        return replace(index, warnings=[*index.warnings, note])
 
     autogen_failure: str | None = None
     if (autogen_path := _bundled_data_path(_AUTOGEN_DATA_FILENAME)) is not None:
         key = str(autogen_path)
         if key in _INDEX_CACHE:
-            return _INDEX_CACHE[key]
+            return _with_fallback_note(_INDEX_CACHE[key])
         try:
             index = index_from_serialized(
                 json.loads(gzip.decompress(autogen_path.read_bytes()).decode("utf-8"))
@@ -720,6 +741,7 @@ def _clear_cache() -> None:
     _INDEX_CACHE.clear()
     _MODDED_CACHE.clear()
     _MODS_CHANGED_CACHE.clear()
+    _LAST_REFUSAL_LOG.clear()
 
 
 def _norm_key(value: str) -> str:
