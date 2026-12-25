@@ -42,6 +42,7 @@ import difflib
 import gzip
 import json
 import os
+import time
 from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -50,6 +51,7 @@ from pathlib import Path
 from typing import Any
 
 from .crafting import prettify_eco_name
+from .mods import MODS_DIR_ENV
 
 # Where the vendored graph came from, surfaced on the index so a consumer (and a
 # human reading /preview/recipes.json) can tell vanilla-seed from modded-export.
@@ -164,6 +166,9 @@ class RecipeIndex:
     # One of SOURCE_KIND_*.
     source_kind: str = SOURCE_KIND_VANILLA_SEED
     exported_at_iso: str | None = None
+    # Where exported_at_iso came from: "ExportedAt" in the file, or "file-mtime" when the exporter
+    # stamped nothing (EcoGnomeMod 1.6.1 never does, COI-5716).
+    exported_at_basis: str | None = None
     version: int = 0
     recipes: list[Recipe] = field(default_factory=list)
     by_product: dict[str, list[str]] = field(default_factory=dict)
@@ -188,6 +193,7 @@ class RecipeIndex:
             "source": self.source,
             "sourceKind": self.source_kind,
             "exportedAtISO": self.exported_at_iso,
+            "exportedAtBasis": self.exported_at_basis,
             # The single boolean a pricing consumer needs: is this the running server's own recipe
             # graph?
             "serverSpecific": self.source_kind == SOURCE_KIND_MODDED_EXPORT,
@@ -247,6 +253,7 @@ def build_recipe_index(
     source: str = GNOME_DATA_SOURCE,
     source_kind: str = SOURCE_KIND_VANILLA_SEED,
     exported_at_iso: str | None = None,
+    exported_at_basis: str | None = None,
 ) -> RecipeIndex:
     """Fold a parsed Eco Gnome export into a `RecipeIndex`.
 
@@ -259,6 +266,7 @@ def build_recipe_index(
         source=source,
         source_kind=source_kind,
         exported_at_iso=exported_at_iso,
+        exported_at_basis=exported_at_basis,
     )
     index.version = int(raw.get("Version", 0) or 0)
 
@@ -457,7 +465,7 @@ class _ModdedParse:
 _MODDED_CACHE: dict[tuple[str, int, int], _ModdedParse] = {}
 
 
-def _parse_modded_export(configured: str, path: Path) -> tuple[_ModdedParse, bool]:
+def _parse_modded_export(configured: str, path: Path, mtime_ns: int) -> tuple[_ModdedParse, bool]:
     """Parse the export once. The flag says whether the result may be cached.
 
     A read failure is not cached: a permission fix changes neither mtime nor size.
@@ -483,20 +491,24 @@ def _parse_modded_export(configured: str, path: Path) -> tuple[_ModdedParse, boo
         return _ModdedParse(early_refusal=reason), True
 
     exported_at = raw.get("ExportedAt") or raw.get("exportedAt")
-    exported_at_iso = str(exported_at) if exported_at else None
+    if exported_at:
+        exported_at_iso, basis, when = str(exported_at), "ExportedAt", str(exported_at)
+    else:
+        # An undated export used to be trusted forever. The file's mtime is the best generation
+        # time left, so it is judged like a stamp and labelled as what it is.
+        exported_at_iso = datetime.fromtimestamp(mtime_ns / 1e9, UTC).isoformat()
+        basis, when = "file-mtime", f"{exported_at_iso} by file mtime, no ExportedAt in the file"
 
     server = raw.get("ServerName") or raw.get("serverName") or "unknown server"
     version = raw.get("Version", 0)
-    source = (
-        f"DataExporter modded export from {server} "
-        f"(version {version}, exported {exported_at_iso or 'at an unstated time'})"
-    )
+    source = f"DataExporter modded export from {server} (version {version}, exported {when})"
     try:
         index = build_recipe_index(
             raw,
             source=source,
             source_kind=SOURCE_KIND_MODDED_EXPORT,
             exported_at_iso=exported_at_iso,
+            exported_at_basis=basis,
         )
     except (AttributeError, KeyError, TypeError, ValueError) as e:
         reason = f"{MODDED_EXPORT_ENV}={configured} could not be parsed ({type(e).__name__}: {e})"
@@ -542,25 +554,79 @@ def _load_modded_export() -> tuple[RecipeIndex | None, str | None]:
     key = (str(path), stat.st_mtime_ns, stat.st_size)
     parsed = _MODDED_CACHE.get(key)
     if parsed is None:
-        parsed, cacheable = _parse_modded_export(configured, path)
+        parsed, cacheable = _parse_modded_export(configured, path, stat.st_mtime_ns)
         if cacheable:
             _MODDED_CACHE.clear()
             _MODDED_CACHE[key] = parsed
     if parsed.early_refusal:
         return None, parsed.early_refusal
-    stale = _export_staleness(parsed.exported_at_iso)
+    stale = _export_staleness(parsed.exported_at_iso) or _mods_changed_since(parsed.exported_at_iso)
     if stale is not None:
         return None, f"{MODDED_EXPORT_ENV}={configured} {stale}"
     return parsed.index, parsed.late_refusal
 
 
-def _export_staleness(exported_at_iso: str | None) -> str | None:
-    """Describe why an export is too old to trust, or None when it is fine.
+# Newest change under the mods tree, as (computed_at_monotonic, ctime). One walk a minute at most.
+_MODS_CHANGED_CACHE: dict[str, tuple[float, float | None]] = {}
+_MODS_WALK_CAP = 50_000
 
-    An export with no timestamp is accepted — the operator pointed at it
-    deliberately — but the missing timestamp rides along in the source string
-    so nobody mistakes it for a fresh one.
+
+def _newest_mod_change(root: str) -> float | None:
+    """Newest ctime under the mods tree, or None when it cannot be read.
+
+    ctime, not mtime: an install by unzip or `rsync -a` keeps the source mtimes, which can predate
+    the export, but nothing can backdate the ctime the install itself sets.
     """
+    now = time.monotonic()
+    cached = _MODS_CHANGED_CACHE.get(root)
+    if cached is not None and now - cached[0] < 60:
+        return cached[1]
+    newest: float | None = None
+    seen = 0
+    stack = [root]
+    try:
+        while stack and seen < _MODS_WALK_CAP:
+            with os.scandir(stack.pop()) as entries:
+                for entry in entries:
+                    seen += 1
+                    st = entry.stat(follow_symlinks=False)
+                    newest = st.st_ctime if newest is None else max(newest, st.st_ctime)
+                    if entry.is_dir(follow_symlinks=False):
+                        stack.append(entry.path)
+    except OSError:
+        newest = None
+    _MODS_CHANGED_CACHE[root] = (now, newest)
+    return newest
+
+
+def _mods_changed_since(exported_at_iso: str | None) -> str | None:
+    """Say the export predates the installed mods, or None when it does not or nobody can tell.
+
+    Needs the mods tree mounted at ECO_MODS_DIR (COI-764). Unmounted, only the age bound applies.
+    """
+    root = (os.environ.get(MODS_DIR_ENV) or "").strip()
+    if not root or not exported_at_iso:
+        return None
+    newest = _newest_mod_change(root)
+    if newest is None:
+        return None
+    try:
+        exported = datetime.fromisoformat(exported_at_iso.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if exported.tzinfo is None:
+        exported = exported.replace(tzinfo=UTC)
+    changed = datetime.fromtimestamp(newest, UTC)
+    if changed <= exported:
+        return None
+    return (
+        f"was exported at {exported.isoformat()}, before the installed mods last changed "
+        f"({changed.isoformat()}), so the server's recipes may have moved since"
+    )
+
+
+def _export_staleness(exported_at_iso: str | None) -> str | None:
+    """Describe why an export is too old to trust, or None when it is fine."""
     if not exported_at_iso:
         return None
     try:
@@ -653,6 +719,7 @@ def _clear_cache() -> None:
     """Drop the memoized indexes (test hook)."""
     _INDEX_CACHE.clear()
     _MODDED_CACHE.clear()
+    _MODS_CHANGED_CACHE.clear()
 
 
 def _norm_key(value: str) -> str:
