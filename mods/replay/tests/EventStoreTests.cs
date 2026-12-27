@@ -131,6 +131,42 @@ public class EventStoreTests
         }
     }
 
+    [Fact]
+    public void Query_ReadsNewestFirstAcrossChunkBoundaries()
+    {
+        var eventPath = TemporaryEventPath();
+        var store = new EventStore(eventPath);
+        try
+        {
+            store.Open();
+            const int count = 3000;
+            for (var i = 1; i <= count; i++)
+            {
+                store.Insert(Row(i, i % 2 == 0 ? "Vote" : "Craft", "Ava"));
+            }
+            store.Close();
+            Assert.True(new FileInfo(eventPath).Length > 3 * 64 * 1024);
+            store.Open();
+
+            var newest = store.Query(null, null, limit: 3, sinceUnix: null, beforeId: null);
+            Assert.Equal(new long[] { count, count - 1, count - 2 }, newest.Select(row => row.UnixTimeSeconds));
+
+            var crafts = store.Query(null, "Craft", limit: 1000, sinceUnix: null, beforeId: null);
+            Assert.Equal(1000, crafts.Count);
+            Assert.Equal(count - 1, crafts[0].UnixTimeSeconds);
+            Assert.Equal(count - 1 - 2 * 999, crafts[^1].UnixTimeSeconds);
+            Assert.All(crafts.Zip(crafts.Skip(1)), pair => Assert.True(pair.First.Id > pair.Second.Id));
+
+            var all = store.Query(null, null, limit: 1000, sinceUnix: count - 4, beforeId: count);
+            Assert.Equal(new long[] { count - 1, count - 2, count - 3, count - 4 }, all.Select(row => row.UnixTimeSeconds));
+        }
+        finally
+        {
+            store.Close();
+            DeleteEventFile(eventPath);
+        }
+    }
+
     private static EventRow Row(long unixTime, string type, string citizen) => new()
     {
         UnixTimeSeconds = unixTime,

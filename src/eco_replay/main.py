@@ -21,9 +21,10 @@ Three read paths, in priority order:
 
 from __future__ import annotations
 
+import asyncio
 import json
 import os
-from collections import deque
+import threading
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
@@ -95,23 +96,47 @@ def _unavailable_response() -> JSONResponse:
     )
 
 
-def _iter_jsonl(file_path: str) -> Iterator[dict[str, Any]]:
-    with Path(file_path).open(encoding="utf-8", errors="replace") as source:
-        for line in source:
-            try:
-                value = json.loads(line)
-            except (ValueError, TypeError):
-                continue
-            if (
-                not isinstance(value, dict)
-                or not isinstance(value.get("id"), int)
-                or isinstance(value.get("id"), bool)
-                or value["id"] <= 0
-                or not isinstance(value.get("type"), str)
-                or not value["type"].strip()
-            ):
-                continue
-            yield value
+def _parse_row(line: bytes | str) -> dict[str, Any] | None:
+    try:
+        value = json.loads(line)
+    except (ValueError, TypeError):
+        return None
+    if (
+        not isinstance(value, dict)
+        or not isinstance(value.get("id"), int)
+        or isinstance(value.get("id"), bool)
+        or value["id"] <= 0
+        or not isinstance(value.get("type"), str)
+        or not value["type"].strip()
+    ):
+        return None
+    return value
+
+
+_REVERSE_CHUNK = 64 * 1024
+
+
+def _iter_lines_reverse(file_path: str) -> Iterator[bytes]:
+    """Yield the file's lines newest first, reading backwards in chunks.
+
+    The live file is append-only and large, so a `limit=3` read must not parse
+    every line from the start (COI-2827: that held the event loop for minutes).
+    """
+    with Path(file_path).open("rb") as source:
+        position = source.seek(0, os.SEEK_END)
+        carry = b""
+        while position > 0:
+            step = min(_REVERSE_CHUNK, position)
+            position -= step
+            source.seek(position)
+            block = source.read(step) + carry
+            lines = block.split(b"\n")
+            carry = lines[0]
+            for line in reversed(lines[1:]):
+                if line.strip():
+                    yield line
+        if carry.strip():
+            yield carry
 
 
 def _fetch_from_file(
@@ -120,14 +145,20 @@ def _fetch_from_file(
     type_: str | None,
     limit: int,
 ) -> list[dict]:
-    newest: deque[dict[str, Any]] = deque(maxlen=max(1, min(limit, 1000)))
-    for row in _iter_jsonl(file_path):
+    wanted = max(1, min(limit, 1000))
+    newest: list[dict[str, Any]] = []
+    for line in _iter_lines_reverse(file_path):
+        row = _parse_row(line.decode("utf-8", errors="replace"))
+        if row is None:
+            continue
         if citizen and row.get("citizen") != citizen:
             continue
         if type_ and row.get("type") != type_:
             continue
         newest.append(row)
-    return list(reversed(newest))
+        if len(newest) >= wanted:
+            break
+    return newest
 
 
 async def fetch_events(
@@ -137,7 +168,7 @@ async def fetch_events(
 ) -> list[dict]:
     if ECO_REPLAY_FILE:
         try:
-            return _fetch_from_file(ECO_REPLAY_FILE, citizen, type_, limit)
+            return await asyncio.to_thread(_fetch_from_file, ECO_REPLAY_FILE, citizen, type_, limit)
         except OSError as error:
             raise ReplayUpstreamUnavailableError from error
 
@@ -167,15 +198,35 @@ async def fetch_events(
     return rows[:limit]
 
 
+# Running count of valid rows up to the last complete line, keyed by inode, so
+# a stats call parses only what the writer appended since the previous call.
+_stats_cache: dict[str, tuple[int, int, int]] = {}
+_stats_lock = threading.Lock()
+
+
 def _stats_from_file(file_path: str) -> dict:
-    return {"ready": True, "total": sum(1 for _ in _iter_jsonl(file_path))}
+    with _stats_lock, Path(file_path).open("rb") as source:
+        inode = os.fstat(source.fileno()).st_ino
+        size = source.seek(0, os.SEEK_END)
+        cached_inode, offset, total = _stats_cache.get(file_path, (inode, 0, 0))
+        if cached_inode != inode or offset > size:
+            offset, total = 0, 0
+        source.seek(offset)
+        for line in source:
+            if not line.endswith(b"\n"):
+                break
+            offset += len(line)
+            if _parse_row(line.decode("utf-8", errors="replace")) is not None:
+                total += 1
+        _stats_cache[file_path] = (inode, offset, total)
+        return {"ready": True, "total": total}
 
 
 async def fetch_stats() -> dict:
     """Mirror the mod's `/api/v1/events/stats`: `{ ready, total }`."""
     if ECO_REPLAY_FILE:
         try:
-            return _stats_from_file(ECO_REPLAY_FILE)
+            return await asyncio.to_thread(_stats_from_file, ECO_REPLAY_FILE)
         except OSError as error:
             raise ReplayUpstreamUnavailableError from error
 
