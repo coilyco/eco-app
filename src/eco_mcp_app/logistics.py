@@ -1272,7 +1272,12 @@ def logistics_markdown(report: LogisticsReport) -> str:
     if report.store_query is not None and report.total_offers == 0:
         # A store miss gets its own words: "no shelf offers yet" would read as an
         # empty store.
-        head = f"**Store shelf** — no offers for store {report.store_query!r}."
+        head = (
+            f"**Store shelf** — no store matched {report.store_query!r}. This is a lookup "
+            "miss, not an empty store."
+            if not report.stores_matched
+            else f"**Store shelf** — no offers for store {report.store_query!r}."
+        )
         return "\n".join([head, "", *(f"- ⚠ {w}" for w in report.warnings)]).rstrip()
     if report.total_offers == 0:
         return (
