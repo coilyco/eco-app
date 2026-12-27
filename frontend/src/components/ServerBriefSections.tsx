@@ -101,6 +101,19 @@ export function SkillTreesSection({ brief }: { brief: ServerBrief }) {
           </Card>
         ))}
       </div>
+      {brief.skillTrees.standalone.length > 0 && (
+        <Card className="k-note" data-testid="home-standalone-skills">
+          <p className="k-note__label">No added requirement</p>
+          <p>This server asks for no other skill before these.</p>
+          <p className="k-chip-row">
+            {brief.skillTrees.standalone.map((name) => (
+              <span key={name} className="k-chip">
+                {name}
+              </span>
+            ))}
+          </p>
+        </Card>
+      )}
     </section>
   )
 }
