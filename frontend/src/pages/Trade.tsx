@@ -100,7 +100,7 @@ function PriceChart({ points }: { points: Array<[number, number]> }) {
   const height = 160
   const pad = 28
   if (points.length < 2) {
-    return <Card as="p" className="empty-note">Not enough past sales to draw a chart for this item yet.</Card>
+    return <Card as="p" className="k-empty empty-note">Not enough past sales to draw a chart for this item yet.</Card>
   }
   const days = points.map(([d]) => d)
   const prices = points.map(([, p]) => p)
@@ -152,7 +152,7 @@ function MarketList({
   testid: string
 }) {
   if (rows.length === 0) {
-    return <Card as="p" className="empty-note">Nothing here yet.</Card>
+    return <Card as="p" className="k-empty empty-note">Nothing here yet.</Card>
   }
   const max = Math.max(...rows.map((m) => m.totalVolume), 1)
   return (
@@ -301,7 +301,7 @@ export default function Trade() {
       </section>
 
       {!loaded && (
-        <Card as="p" className="empty-note" data-testid="trade-loading">
+        <Card as="p" className="k-empty empty-note" data-testid="trade-loading">
           Loading the market…
         </Card>
       )}
@@ -340,7 +340,7 @@ export default function Trade() {
 
       {market && markets.length === 0 && (
         <section>
-          <Card as="p" className="empty-note" data-testid="market-empty">
+          <Card as="p" className="k-empty empty-note" data-testid="market-empty">
             Nothing has a price yet. That is normal early in a cycle, so check back after a few days of
             trading.
           </Card>
@@ -361,7 +361,7 @@ export default function Trade() {
             </p>
             <div className="filter-row">
               <input
-                className="filter-input"
+                className="k-input filter-input"
                 type="search"
                 placeholder="Look up an item…"
                 value={q}
@@ -369,7 +369,7 @@ export default function Trade() {
                 data-testid="trade-filter"
               />
               {q && (
-                <button className="button" onClick={() => setQuery("")}>
+                <button className="k-btn" onClick={() => setQuery("")}>
                   Clear
                 </button>
               )}
@@ -502,7 +502,7 @@ export default function Trade() {
                 {formatCount(stores.totalStores)} {stores.totalStores === 1 ? "store" : "stores"}
               </p>
               {topStores.length === 0 ? (
-                <Card as="p" className="empty-note">No stores found yet.</Card>
+                <Card as="p" className="k-empty empty-note">No stores found yet.</Card>
               ) : (
                 <ul className="rank-rows" data-testid="store-list">
                   {topStores.map((st) => {
@@ -544,7 +544,7 @@ export default function Trade() {
                 : ""}
             </p>
             {visibleTrades.length === 0 ? (
-              <Card as="p" className="empty-note">No trades match.</Card>
+              <Card as="p" className="k-empty empty-note">No trades match.</Card>
             ) : (
               <table tabIndex={0} className="ledger-table" data-testid="trades-table">
                 <thead>
@@ -599,11 +599,11 @@ export default function Trade() {
       {/* Cross-links. */}
       {loaded && (
         <section className="k-card-grid k-card-grid--condensed dir-cards">
-          <Card as={Link} className="k-card dir-card" to="/crafting" data-testid="link-crafting">
+          <Card as={Link} className="dir-card" to="/crafting" data-testid="link-crafting">
             <h2>Crafting atlas →</h2>
             <p>Where the traded goods come from: what's made, where, and from what.</p>
           </Card>
-          <Card as={Link} className="k-card dir-card" to="/jobs" data-testid="link-jobs">
+          <Card as={Link} className="dir-card" to="/jobs" data-testid="link-jobs">
             <h2>Jobs →</h2>
             <p>Who can make the traded goods: professions, specialties, and skill history.</p>
           </Card>

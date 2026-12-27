@@ -169,7 +169,7 @@ function Members({
           </>
         )}
         {members.length > shown.length && (
-          <button type="button" className="button" onClick={() => setAll(true)} data-testid="tag-show-all">
+          <button type="button" className="k-btn" onClick={() => setAll(true)} data-testid="tag-show-all">
             Show all {members.length}
           </button>
         )}
@@ -228,14 +228,14 @@ function TagView({ id }: { id: string }) {
         </Card>
       </section>
 
-      {!worth && !plane.data && !plane.error && <Card as="p" className="empty-note">Loading the tag…</Card>}
+      {!worth && !plane.data && !plane.error && <Card as="p" className="k-empty empty-note">Loading the tag…</Card>}
       {!plane.data && plane.error && (
-        <Card as="p" className="empty-note" data-testid="tag-error">
+        <Card as="p" className="k-empty empty-note" data-testid="tag-error">
           {worth ? "The item list" : "Tags"} can't load right now. Try again in a minute.
         </Card>
       )}
       {plane.data && !tag && (
-        <Card as="p" className="empty-note" data-testid="tag-unknown">
+        <Card as="p" className="k-empty empty-note" data-testid="tag-unknown">
           No tag is called “{name}”. Search above, or browse the{" "}
           <Link className="linklike" to="/items">
             item directory
@@ -248,7 +248,7 @@ function TagView({ id }: { id: string }) {
           {worth ? (
             <TagPrice name={name} prices={worth} />
           ) : (
-            <Card as="p" className="empty-note">
+            <Card as="p" className="k-empty empty-note">
               {prices.error ? "Prices can't load right now. Try again in a minute." : "Loading prices…"}
             </Card>
           )}

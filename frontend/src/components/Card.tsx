@@ -7,5 +7,5 @@ type CardProps<T extends ElementType> = { as?: T } & Omit<ComponentPropsWithRef<
 
 export default function Card<T extends ElementType = "div">({ as, className, ...rest }: CardProps<T>) {
   const Tag: ElementType = as ?? "div"
-  return <Tag {...rest} className={className ? `surface-card ${className}` : "surface-card"} data-surface="" />
+  return <Tag {...rest} className={className ? `k-card surface-card ${className}` : "k-card surface-card"} data-surface="" />
 }

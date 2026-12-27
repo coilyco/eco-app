@@ -24,10 +24,10 @@ export default function PageCrash() {
               go back to the home page.
             </p>
             <p>
-              <button className="button button-primary" type="button" onClick={() => window.location.reload()}>
+              <button className="k-btn k-btn--primary" type="button" onClick={() => window.location.reload()}>
                 Reload this page
               </button>{" "}
-              <a className="button" href="/">
+              <a className="k-btn" href="/">
                 Home
               </a>
             </p>

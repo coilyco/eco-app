@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url"
 import { describe, expect, it } from "vitest"
 
 // The coilyco kit's type floor, ported from website packages/kit/tests/
-// type-floor.test.ts: nothing renders text below 16px, in any register. The
+// type-floor.test.ts: nothing renders text below 14px, in any register. The
 // kit checks its own rules; this checks eco-app's, which is where the site's
 // page styles live.
 
@@ -14,7 +14,8 @@ const SRC = path.join(fileURLToPath(import.meta.url), "../..")
 const read = (rel: string) => readFileSync(path.join(SRC, rel), "utf8")
 const KIT = read("vendor/coilyco-kit/coilyco-kit.css")
 const SITE = read("index.css") + "\n" + read("eco-theme.css")
-const FLOOR_PX = 16
+// 14px is the empty state body, 15px is control text (COI-5418).
+const FLOOR_PX = 14
 const ROOT_PX = 16
 
 // The /map donut draws 100 viewBox units at a fixed 200px, so its SVG text
@@ -70,6 +71,8 @@ describe("eco-app type floor", () => {
       "--k-t-h2",
       "--k-t-h3",
       "--k-t-lead",
+      "--k-t-small",
+      "--k-t-ui",
     ])
   })
 

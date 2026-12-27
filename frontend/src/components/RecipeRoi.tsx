@@ -96,12 +96,12 @@ export default function RecipeRoiBlock({ roi }: { roi: RecipeRoi }) {
         Return {ROI_BASIS} <VerdictTag roi={roi} />
       </h4>
       {roi.verdict === "skill" ? (
-        <Card as="p" className="empty-note" data-testid="roi-skill">
+        <Card as="p" className="k-empty empty-note" data-testid="roi-skill">
           A skill book or scroll is worth the skill it unlocks, not a trade price, so it gets no market verdict and is
           left out of the money-losing list.
         </Card>
       ) : roi.verdict === "unknown" ? (
-        <Card as="p" className="empty-note" data-testid="roi-unknown">
+        <Card as="p" className="k-empty empty-note" data-testid="roi-unknown">
           Unknown: no past trades price {roi.unpriced.length === 1 ? "this line" : "these lines"}, so there is no
           number. Missing: {roi.unpriced.join(", ")}.
         </Card>

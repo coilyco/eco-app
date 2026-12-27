@@ -47,7 +47,7 @@ export default function CopyFactLink({ path, params, show, about, other }: Props
     <div className="fact-link" ref={root}>
       <button
         type="button"
-        className="chip"
+        className="k-btn"
         onClick={copy}
         aria-label={`Copy link to this: ${about}`}
         aria-describedby={noteId}
@@ -71,7 +71,7 @@ export default function CopyFactLink({ path, params, show, about, other }: Props
       {manual && (
         <label className="fact-link__manual">
           Your browser blocked copying. Copy this link:
-          <input ref={box} className="filter-input" readOnly value={manual} onFocus={(e) => e.target.select()} />
+          <input ref={box} className="k-input filter-input" readOnly value={manual} onFocus={(e) => e.target.select()} />
         </label>
       )}
     </div>

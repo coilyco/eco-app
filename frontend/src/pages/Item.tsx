@@ -144,7 +144,7 @@ function ReferencePrice({ norm, item, sales: thisCycle, besideSuggestion = false
           )}
         </ul>
       )}
-      <Card as="p" className="empty-note" data-testid="item-reference-basis">
+      <Card as="p" className="k-empty empty-note" data-testid="item-reference-basis">
         {typical
           ? `${thisCycle === 0 ? "Nothing has sold this cycle yet" : `Only ${formatCount(thisCycle)} sale${thisCycle === 1 ? "" : "s"} this cycle so far`}, so this is what ${item} went for${stage} in a typical past cycle, from ${sales}. Each cycle's credits run higher or lower than a typical one, so it is relative to past cycles' credits, not today's. Start near it and move toward what other stores ask.`
           : `${thisCycle === 0 ? `No sale of ${item} this cycle yet` : `Only ${formatCount(thisCycle)} sale${thisCycle === 1 ? "" : "s"} of ${item} this cycle so far`}, so this is its usual price${stage} in ${unit}, the currency most of this cycle trades in, from ${sales}.`}
@@ -352,7 +352,7 @@ export default function Item() {
               <ul>
                 {tags.map((t) => (
                   <li key={t.tag}>
-                    <Link className="chip" to={tagHref(t.tag)}>
+                    <Link className="k-btn" to={tagHref(t.tag)}>
                       {t.name}
                     </Link>
                   </li>
@@ -373,7 +373,7 @@ export default function Item() {
 
       {!id && (
         <section>
-          <Card as="p" className="empty-note" data-testid="item-missing">
+          <Card as="p" className="k-empty empty-note" data-testid="item-missing">
             No item selected. Head to the{" "}
             <Link className="linklike" to="/items">
               item directory
@@ -390,7 +390,7 @@ export default function Item() {
       )}
       {idSettled && pivot && pivot.tradeCount === 0 && pivot.craftCount === 0 && (
         <section>
-          <Card as="p" className="empty-note" data-testid="item-empty">
+          <Card as="p" className="k-empty empty-note" data-testid="item-empty">
             Nobody has traded or crafted {pretty} on this server yet.
           </Card>
         </section>
@@ -410,7 +410,7 @@ export default function Item() {
             {reference && !suggestion ? (
               <ReferencePrice norm={reference} item={pretty} sales={0} />
             ) : !suggestion ? (
-              <Card as="p" className="empty-note" data-testid="item-suggestion-empty">
+              <Card as="p" className="k-empty empty-note" data-testid="item-suggestion-empty">
                 No sale of {pretty} has a price yet, so there is nothing to suggest.
               </Card>
             ) : (
@@ -433,7 +433,7 @@ export default function Item() {
                     </div>
                   </li>
                 </ul>
-                <Card as="p" className="empty-note" data-testid="item-suggestion-basis">
+                <Card as="p" className="k-empty empty-note" data-testid="item-suggestion-basis">
                   Ask is the middle sale price. A quarter of the sales went for less than the bid.{" "}
                   Based on {formatCount(suggestion.sales)} sale{suggestion.sales === 1 ? "" : "s"} in{" "}
                   {suggestion.currencies === 1 ? "one shop credit" : `${formatCount(suggestion.currencies)} shop credits`},
@@ -444,7 +444,7 @@ export default function Item() {
                 </Card>
                 {reference && <ReferencePrice norm={reference} item={pretty} sales={suggestion.sales} besideSuggestion />}
                 {hasNoPastSales(pivot.norm) && (
-                  <Card as="p" className="empty-note" data-testid="item-no-history">
+                  <Card as="p" className="k-empty empty-note" data-testid="item-no-history">
                     No past cycle sold {pretty}, so there is no price history to set this against. Only this cycle's sales stand behind it.
                   </Card>
                 )}
@@ -461,7 +461,7 @@ export default function Item() {
             <h2 className="section-title">Who can make it</h2>
             <Card>
               {summary.crafters.length === 0 ? (
-                <Card as="p" className="empty-note">Nobody has been seen crafting it yet.</Card>
+                <Card as="p" className="k-empty empty-note">Nobody has been seen crafting it yet.</Card>
               ) : (
                 <ul className="rank-rows" data-testid="item-crafters">
                   {summary.crafters.map((c) => {
@@ -496,7 +496,7 @@ export default function Item() {
               </p>
               <CopyFactLink path="/item" params={{ id }} show="sale" about="what is on sale" />
               {summary.supply.offers.length === 0 ? (
-                <Card as="p" className="empty-note">Nobody is selling it right now.</Card>
+                <Card as="p" className="k-empty empty-note">Nobody is selling it right now.</Card>
               ) : (
                 <>
                   <p className="hero-pill" data-testid="item-supply-total">
@@ -534,7 +534,7 @@ export default function Item() {
             <Card>
               <CopyFactLink path="/item" params={{ id }} show="buy" about="who is buying" />
               {summary.demand.offers.length === 0 ? (
-                <Card as="p" className="empty-note">Nobody is asking to buy it right now.</Card>
+                <Card as="p" className="k-empty empty-note">Nobody is asking to buy it right now.</Card>
               ) : (
                 <>
                   <p className="hero-pill" data-testid="item-demand-total">
@@ -580,14 +580,14 @@ export default function Item() {
               </p>
             )}
             <CopyFactLink path="/item" params={{ id }} show="make" about="how to make it" />
-            {!makesIndex && !makesPlane.error && <Card as="p" className="empty-note">Loading recipes…</Card>}
+            {!makesIndex && !makesPlane.error && <Card as="p" className="k-empty empty-note">Loading recipes…</Card>}
             {!makesIndex && makesPlane.error && (
-              <Card as="p" className="empty-note" data-testid="item-recipes-error">
+              <Card as="p" className="k-empty empty-note" data-testid="item-recipes-error">
                 Recipes can't load right now. Try again in a minute.
               </Card>
             )}
             {idSettled && makesIndex && makes.length === 0 && (
-              <Card as="p" className="empty-note" data-testid="item-no-recipe">
+              <Card as="p" className="k-empty empty-note" data-testid="item-no-recipe">
                 No recipe makes {pretty} as its main product.
               </Card>
             )}
@@ -621,17 +621,17 @@ export default function Item() {
               </p>
             )}
             {!wantGraph && (
-              <button className="button" onClick={() => setWantGraph(true)} data-testid="item-load-uses">
+              <button className="k-btn" onClick={() => setWantGraph(true)} data-testid="item-load-uses">
                 Show what uses {pretty}
               </button>
             )}
-            {wantGraph && !model && !graphPlane.error && <Card as="p" className="empty-note">Loading every recipe…</Card>}
+            {wantGraph && !model && !graphPlane.error && <Card as="p" className="k-empty empty-note">Loading every recipe…</Card>}
             {wantGraph && graphPlane.error && (
-              <Card as="p" className="empty-note" data-testid="item-uses-error">
+              <Card as="p" className="k-empty empty-note" data-testid="item-uses-error">
                 Recipes can't load right now. Try again in a minute.
               </Card>
             )}
-            {model && model.usedIn.length === 0 && <Card as="p" className="empty-note">No recipe uses {pretty}.</Card>}
+            {model && model.usedIn.length === 0 && <Card as="p" className="k-empty empty-note">No recipe uses {pretty}.</Card>}
             {model && model.usedIn.length > 0 && (
               <>
                 <RecipeLinks recipes={model.usedIn.slice(0, USED_IN_SHOWN)} testId="item-used-in-list" via={tags} />
@@ -667,7 +667,7 @@ export default function Item() {
             </p>
             <div className="filter-row" data-testid="item-filters">
               <input
-                className="filter-input"
+                className="k-input filter-input"
                 type="search"
                 placeholder="Search the timeline by name, station, or currency…"
                 value={q}
@@ -675,7 +675,7 @@ export default function Item() {
                 data-testid="item-filter"
               />
               <select
-                className="filter-select"
+                className="k-select filter-select"
                 value={actor}
                 onChange={(e) => update({ actor: e.target.value })}
                 data-testid="item-actor-filter"
@@ -689,7 +689,7 @@ export default function Item() {
                 ))}
               </select>
               <select
-                className="filter-select"
+                className="k-select filter-select"
                 value={type}
                 onChange={(e) => update({ type: e.target.value })}
                 data-testid="item-type-filter"
@@ -701,7 +701,7 @@ export default function Item() {
               </select>
               {(q || actor || type !== "all") && (
                 <button
-                  className="button"
+                  className="k-btn"
                   onClick={() => update({ q: "", actor: "", type: "" })}
                   data-testid="item-clear"
                 >
@@ -710,7 +710,7 @@ export default function Item() {
               )}
             </div>
             {pageRows.length === 0 ? (
-              <Card as="p" className="empty-note" data-testid="item-no-match">
+              <Card as="p" className="k-empty empty-note" data-testid="item-no-match">
                 No events match these filters.
               </Card>
             ) : (
@@ -723,7 +723,7 @@ export default function Item() {
             {totalPages > 1 && (
               <div className="pager" data-testid="item-pager">
                 <button
-                  className="button"
+                  className="k-btn"
                   disabled={clampedPage <= 1}
                   onClick={() => update({ page: String(clampedPage - 1) })}
                   data-testid="item-prev"
@@ -734,7 +734,7 @@ export default function Item() {
                   Page {clampedPage} of {totalPages}
                 </span>
                 <button
-                  className="button"
+                  className="k-btn"
                   disabled={clampedPage >= totalPages}
                   onClick={() => update({ page: String(clampedPage + 1) })}
                   data-testid="item-next"

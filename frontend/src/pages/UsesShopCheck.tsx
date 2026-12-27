@@ -174,14 +174,14 @@ export default function UsesShopCheck() {
       </section>
 
       {!loaded && (
-        <Card as="p" className="empty-note" data-testid="shop-loading">
+        <Card as="p" className="k-empty empty-note" data-testid="shop-loading">
           Loading shops…
         </Card>
       )}
 
       {store && !market && (
         <section>
-          <Card as="p" className="empty-note" data-testid="shop-no-market">
+          <Card as="p" className="k-empty empty-note" data-testid="shop-no-market">
             Market prices aren't available right now, so this shows <EcoRichText text={store.label} />'s own prices
             with nothing to compare them to. Check back once market prices come in.
           </Card>
@@ -192,7 +192,7 @@ export default function UsesShopCheck() {
         <Card as="section">
           <div className="filter-row">
             <input
-              className="filter-input"
+              className="k-input filter-input"
               type="search"
               placeholder="Pick a store to check…"
               value={filter}
@@ -200,7 +200,7 @@ export default function UsesShopCheck() {
               data-testid="shop-filter"
             />
             {storeKey && (
-              <button className="button" onClick={() => pickStore("")}>
+              <button className="k-btn" onClick={() => pickStore("")}>
                 Clear
               </button>
             )}
@@ -209,7 +209,7 @@ export default function UsesShopCheck() {
             <ul className="rank-rows" data-testid="shop-picker">
               {visibleOptions.length === 0 ? (
                 <li>
-                  <Card as="p" className="empty-note">No stores found yet.</Card>
+                  <Card as="p" className="k-empty empty-note">No stores found yet.</Card>
                 </li>
               ) : (
                 visibleOptions.map((s) => (
@@ -243,7 +243,7 @@ export default function UsesShopCheck() {
               Marked when more than {NOTABLE_PCT}% above or below the middle price
             </p>
             {rows.length === 0 ? (
-              <Card as="p" className="empty-note" data-testid="shop-empty">
+              <Card as="p" className="k-empty empty-note" data-testid="shop-empty">
                 No prices for this store's items yet.
               </Card>
             ) : (

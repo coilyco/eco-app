@@ -89,7 +89,7 @@ export default function Items() {
 
       {index && touched === 0 && (
         <section>
-          <Card as="p" className="empty-note" data-testid="items-empty">
+          <Card as="p" className="k-empty empty-note" data-testid="items-empty">
             No items recorded on this server yet. Early in a cycle this is normal, so check back
             after a few days of trading and crafting.
           </Card>
@@ -100,7 +100,7 @@ export default function Items() {
         <>
           {q && (
             <Card as="section" className="filter-row">
-              <button className="button" onClick={() => update({ q: "" })}>
+              <button className="k-btn" onClick={() => update({ q: "" })}>
                 Clear the “{q}” filter
               </button>
             </Card>
@@ -108,7 +108,7 @@ export default function Items() {
 
           {unsold && (
             <section>
-              <Card as="p" className="empty-note" data-testid="items-unsold">
+              <Card as="p" className="k-empty empty-note" data-testid="items-unsold">
                 Nothing has sold yet this cycle, so this lists what has been made. The search box
                 above finds any item, made or not.
               </Card>
@@ -121,7 +121,7 @@ export default function Items() {
               {SORTS.map((s) => (
                 <button
                   key={s.key}
-                  className={`chip ${sort === s.key ? "chip-active" : ""}`}
+                  className="k-btn"
                   onClick={() => update({ sort: s.key === "activity" ? "" : s.key })}
                   data-testid={`sort-${s.key}`}
                   aria-pressed={sort === s.key}
@@ -145,7 +145,7 @@ export default function Items() {
                 {listable > visible.length ? ` of ${formatCount(listable)}` : ""}
               </p>
               {visible.length === 0 ? (
-                <Card as="p" className="empty-note" data-testid="items-no-match">
+                <Card as="p" className="k-empty empty-note" data-testid="items-no-match">
                   No items match.
                 </Card>
               ) : (
@@ -194,11 +194,11 @@ export default function Items() {
           )}
 
           <section className="k-card-grid k-card-grid--condensed dir-cards">
-            <Card as={Link} className="k-card dir-card" to="/trade" data-testid="link-trade">
+            <Card as={Link} className="dir-card" to="/trade" data-testid="link-trade">
               <h2>Trade →</h2>
               <p>The market, and every single trade with its price over time.</p>
             </Card>
-            <Card as={Link} className="k-card dir-card" to="/crafting" data-testid="link-crafting">
+            <Card as={Link} className="dir-card" to="/crafting" data-testid="link-crafting">
               <h2>Crafting atlas →</h2>
               <p>What the world is making: the top items and stations.</p>
             </Card>

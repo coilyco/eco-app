@@ -76,7 +76,7 @@ export default function PollutersTable({ block }: { block: PollutersBlock }) {
       </p>
       <div className="filter-row">
         <select
-          className="filter-select"
+          className="k-select filter-select"
           value={owner}
           onChange={(e) => setOwner(e.target.value)}
           aria-label="Filter by owner"

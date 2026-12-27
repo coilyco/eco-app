@@ -87,7 +87,7 @@ export default function Replay() {
 
       {events && total === 0 && (
         <section>
-          <Card as="p" className="empty-note" data-testid="replay-empty">
+          <Card as="p" className="k-empty empty-note" data-testid="replay-empty">
             No events recorded yet. Once the replay mod is running and players are active, the
             chronicle fills in here.
           </Card>
@@ -98,7 +98,7 @@ export default function Replay() {
         <>
           <Card as="section" className="filter-row">
             <input
-              className="filter-input"
+              className="k-input filter-input"
               type="search"
               placeholder="Filter by citizen, action, or details…"
               value={q}
@@ -106,7 +106,7 @@ export default function Replay() {
               data-testid="replay-filter"
             />
             {q && (
-              <button className="button" onClick={() => setQuery("")}>
+              <button className="k-btn" onClick={() => setQuery("")}>
                 Clear
               </button>
             )}
@@ -124,7 +124,7 @@ export default function Replay() {
                   : ""}
               </p>
               {visible.length === 0 ? (
-                <Card as="p" className="empty-note" data-testid="replay-no-match">
+                <Card as="p" className="k-empty empty-note" data-testid="replay-no-match">
                   No events match.
                 </Card>
               ) : (

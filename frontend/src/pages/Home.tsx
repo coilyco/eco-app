@@ -164,11 +164,11 @@ export default function Home() {
           <JoinSteps steps={brief.join.steps} serverName={brief.join.serverName} />
           <p className="k-btn-row">
             {discordUrl && (
-              <a className="button button-discord" href={discordUrl}>
+              <a className="k-btn k-btn--primary button-discord" href={discordUrl}>
                 Join the Discord
               </a>
             )}
-            <a className="button" href={STEAM_URL}>
+            <a className="k-btn" href={STEAM_URL}>
               Eco on Steam
             </a>
           </p>
@@ -210,7 +210,7 @@ export default function Home() {
           </Card>
         </div>
         <section className="k-card-grid k-card-grid--condensed dir-cards" aria-label="site directory">
-          <Card as={Link} className="k-card dir-card" to="/jobs" data-testid="dir-jobs">
+          <Card as={Link} className="dir-card" to="/jobs" data-testid="dir-jobs">
             <h3 className="k-card__name">Jobs</h3>
             <p>Who can make what: professions, specialties, and every player's skills.</p>
             {status && (
@@ -225,7 +225,7 @@ export default function Home() {
               graceful 0 (the market plane is empty on servers that trade but have
               no priced markets), while volume and the trade count come from the
               ledger's own totalCurrencyVolume / totalTrades. */}
-          <Card as={Link} className="k-card dir-card" to="/trade" data-testid="dir-trade">
+          <Card as={Link} className="dir-card" to="/trade" data-testid="dir-trade">
             <h3 className="k-card__name">Trade &amp; logistics</h3>
             <p>
               Biggest price changes, price history, every trade, shops, and what to buy, sell, and
@@ -247,7 +247,7 @@ export default function Home() {
             )}
           </Card>
 
-          <Card as={Link} className="k-card dir-card" to="/crafting" data-testid="dir-crafting">
+          <Card as={Link} className="dir-card" to="/crafting" data-testid="dir-crafting">
             <h3 className="k-card__name">Crafting atlas</h3>
             <p>What the world is making: the most-crafted items and stations.</p>
             {craftingPulse && (
@@ -260,7 +260,7 @@ export default function Home() {
             )}
           </Card>
 
-          <Card as={Link} className="k-card dir-card" to="/items" data-testid="dir-items">
+          <Card as={Link} className="dir-card" to="/items" data-testid="dir-items">
             <h3 className="k-card__name">Item directory</h3>
             <p>Every item ever bought, sold, or crafted. Click one to see its full history.</p>
           </Card>
@@ -268,7 +268,7 @@ export default function Home() {
           {/* The recipe browse surface (eco-app#101): the bill-of-materials for
               every craftable, deep-linkable by product, profession, station, or
               ingredient. /recipe details are URL-only, reached from here. */}
-          <Card as={Link} className="k-card dir-card" to="/recipes" data-testid="dir-recipes">
+          <Card as={Link} className="dir-card" to="/recipes" data-testid="dir-recipes">
             <h3 className="k-card__name">Recipes</h3>
             <p>How everything is made: ingredients, station, profession, labor, and craft time.</p>
           </Card>
@@ -276,12 +276,12 @@ export default function Home() {
           {/* The /uses hub is the ONLY homepage card the whole use-case family
               gets (eco-app#99): the demand-side pages (what's in demand, buy/sell,
               arbitrage, shop-check) are URL-only, reached from the hub. */}
-          <Card as={Link} className="k-card dir-card" to="/uses" data-testid="dir-uses">
+          <Card as={Link} className="dir-card" to="/uses" data-testid="dir-uses">
             <h3 className="k-card__name">Use cases</h3>
             <p>Quick answers: what people want to buy, where to buy or sell, buying low and selling high, and pricing your shop.</p>
           </Card>
 
-          <Card as={Link} className="k-card dir-card" to="/civics" data-testid="dir-civics">
+          <Card as={Link} className="dir-card" to="/civics" data-testid="dir-civics">
             <h3 className="k-card__name">Civics &amp; governance</h3>
             <p>Elections, how many people vote, who lives here, and new settlements over time.</p>
             {civicsPulse && (
@@ -296,7 +296,7 @@ export default function Home() {
 
           {/* Climate folded into the World card (eco-app#90). The focused page
               keeps the map, biomes, ecoregions, biodiversity, and atmosphere. */}
-          <Card as={Link} className="k-card dir-card" to="/map" data-testid="dir-map">
+          <Card as={Link} className="dir-card" to="/map" data-testid="dir-map">
             <h3 className="k-card__name">World</h3>
             <p>
               The live map, biomes and water, the real-world places most like this world, which
@@ -321,7 +321,7 @@ export default function Home() {
             )}
           </Card>
 
-          <Card as={Link} className="k-card dir-card" to="/cycle-14" data-testid="dir-cycle-14">
+          <Card as={Link} className="dir-card" to="/cycle-14" data-testid="dir-cycle-14">
             <h3 className="k-card__name">Cycle 14 in 3D</h3>
             <p>
               The castle, the BioDrive station and the terrace farms, captured as 3D scenes you can
@@ -330,7 +330,7 @@ export default function Home() {
           </Card>
 
           <Card as="a"
-            className="k-card dir-card"
+            className="dir-card"
             href={ECO_GNOME_URL}
             target="_blank"
             rel="noreferrer"

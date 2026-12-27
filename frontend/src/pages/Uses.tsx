@@ -72,7 +72,7 @@ export default function Uses() {
 
       <section className="k-card-grid k-card-grid--condensed dir-cards" aria-label="use cases">
         {LIVE.map((c) => (
-          <Card as={Link} className="k-card dir-card" to={c.to} key={c.to} data-testid={c.testid}>
+          <Card as={Link} className="dir-card" to={c.to} key={c.to} data-testid={c.testid}>
             <h2>{c.title} →</h2>
             <p>{c.blurb}</p>
           </Card>

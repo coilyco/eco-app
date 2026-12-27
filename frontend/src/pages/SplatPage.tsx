@@ -122,7 +122,7 @@ export default function SplatPage({ config }: { config: SplatConfig }) {
                 <div className="k-btn-row">
                   <button
                     type="button"
-                    className="k-btn k-btn--quiet"
+                    className="k-btn"
                     onClick={() => {
                       setPhase("loading")
                       setAttempt((n) => n + 1)
@@ -136,10 +136,10 @@ export default function SplatPage({ config }: { config: SplatConfig }) {
           </div>
           {live ? (
             <div className="k-btn-row" role="group" aria-label="View controls">
-              <button type="button" className="k-btn k-btn--quiet" onClick={() => setPlaying((p) => !p)}>
+              <button type="button" className="k-btn" onClick={() => setPlaying((p) => !p)}>
                 {playing ? "Pause orbit" : "Play orbit"}
               </button>
-              <button type="button" className="k-btn k-btn--quiet" onClick={() => viewerRef.current?.reset()}>
+              <button type="button" className="k-btn" onClick={() => viewerRef.current?.reset()}>
                 Reset view
               </button>
             </div>

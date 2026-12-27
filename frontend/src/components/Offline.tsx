@@ -15,7 +15,7 @@ export default function Offline({ onRetry }: Props) {
           This device could not reach the server, so there is nothing to show here yet. It tries again when you reconnect.
         </p>
         <p className="k-btn-row">
-          <button type="button" className="button" onClick={onRetry}>
+          <button type="button" className="k-btn" onClick={onRetry}>
             Try again
           </button>
         </p>

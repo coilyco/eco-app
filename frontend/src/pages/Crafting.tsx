@@ -31,7 +31,7 @@ function RankTable({ rows, filter, emptyNote, onPick }: RankTableProps) {
   const max = Math.max(...matches.map(([, count]) => count), 1)
 
   if (matches.length === 0) {
-    return <Card as="p" className="empty-note">{emptyNote}</Card>
+    return <Card as="p" className="k-empty empty-note">{emptyNote}</Card>
   }
   return (
     <ul className="rank-rows">
@@ -104,7 +104,7 @@ export default function Crafting() {
         <>
           <Card as="section" className="filter-row">
             <input
-              className="filter-input"
+              className="k-input filter-input"
               type="search"
               placeholder="Filter items, resources, and stations… (deep-linkable as ?q=)"
               value={q}
@@ -112,7 +112,7 @@ export default function Crafting() {
               data-testid="atlas-filter"
             />
             {q && (
-              <button className="button" onClick={() => setQuery("")}>
+              <button className="k-btn" onClick={() => setQuery("")}>
                 Clear
               </button>
             )}
@@ -156,11 +156,11 @@ export default function Crafting() {
           </section>
 
           <section className="k-card-grid k-card-grid--condensed dir-cards">
-            <Card as={Link} className="k-card dir-card" to="/trade" data-testid="link-trade">
+            <Card as={Link} className="dir-card" to="/trade" data-testid="link-trade">
               <h2>Trade →</h2>
               <p>Where all this crafting ends up: the market, and every single trade with its price over time.</p>
             </Card>
-            <Card as={Link} className="k-card dir-card" to="/items" data-testid="link-items">
+            <Card as={Link} className="dir-card" to="/items" data-testid="link-items">
               <h2>Item directory →</h2>
               <p>Every item bought, sold, or crafted. Click one to see its full history.</p>
             </Card>

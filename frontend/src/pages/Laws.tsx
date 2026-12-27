@@ -49,7 +49,7 @@ function LawEntry({ law, focused, onFocus }: { law: CatalogLaw; focused: boolean
       {law.guard && GUARD[law.guard] && <p className="section-sub">{GUARD[law.guard]}.</p>}
       {law.card ? (
         <button
-          className={`chip ${focused ? "chip-active" : ""}`}
+          className="k-btn"
           aria-pressed={focused}
           onClick={() => onFocus(focused ? "" : law.key)}
           data-testid={`focus-${law.key}`}
@@ -113,7 +113,7 @@ export default function Laws() {
         <>
           <Card as="section" className="filter-row">
             <input
-              className="filter-input"
+              className="k-input filter-input"
               type="search"
               placeholder="Describe a law, like “stop people cutting trees in town”…"
               aria-label="Search laws"
@@ -128,7 +128,7 @@ export default function Laws() {
               Showing {visible.length} of {laws.length}
             </Card>
             {visible.length === 0 ? (
-              <Card as="p" className="empty-note" data-testid="laws-none">
+              <Card as="p" className="k-empty empty-note" data-testid="laws-none">
                 No law matches. Try fewer or plainer words.
               </Card>
             ) : (
