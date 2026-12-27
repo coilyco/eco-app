@@ -215,7 +215,7 @@ export default function UsesShopCheck() {
                 visibleOptions.map((s) => (
                   <li key={s.storeKey}>
                     <button
-                      className="rank-row"
+                      className="rank-row rank-row--pick"
                       onClick={() => pickStore(s.storeKey)}
                       data-testid="pick-store"
                     >
