@@ -22,7 +22,7 @@ repos:
 
   # BEGIN managed by agentic-os/scripts/apply-agentic-os-hooks.py
   - repo: https://github.com/coilyco/agentic-os
-    rev: aos-precommit-v0.170.0
+    rev: aos-precommit-v0.175.0
     hooks:
       - id: catalog-trifecta
       - id: context-load-points
@@ -35,9 +35,8 @@ repos:
       - id: misplaced-skills
       - id: pr-guard
       - id: brand-case
-      - id: kit-tokens
       - id: leak-guard
-      - id: unresolved-placeholder-guard
+      - id: kit-tokens
       - id: git-workflow
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0

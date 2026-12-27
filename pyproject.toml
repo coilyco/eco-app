@@ -106,7 +106,9 @@ band = "small"
 excludes = ["investigation/", "docs/", "mods/"]
 
 [tool.agentic-os.kit-tokens]
-manifest = "https://www.coilysiren.me/kit.json"
+manifest = "docs/vendor/coilyco-kit.json"
+source = "https://www.coilysiren.me/kit.json"
+source-sha = "94955e36c9c4"
 pin = "60b182a3b2f1fca3"
 files = ["frontend/src/vendor/coilyco-kit/coilyco-kit.css"]
 

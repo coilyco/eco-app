@@ -1,0 +1,23 @@
+# Reports when the published kit.json has moved past the committed copy (COI-6038).
+name: kit-drift
+
+on:
+  schedule:
+    - cron: "43 13 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kit-drift
+  cancel-in-progress: true
+
+jobs:
+  drift:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uvx --from "git+https://github.com/coilyco/agentic-os@aos-precommit-v0.175.0" check-kit-tokens --live
