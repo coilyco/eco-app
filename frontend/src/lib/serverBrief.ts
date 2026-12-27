@@ -32,7 +32,8 @@ export interface ServerBrief {
   serverPlumbing?: ModItem[]
   servicePlugins?: ModItem[]
   benched?: BenchedMod[]
-  skillTrees: { pickOne: string[]; chains: string[][] }
+  // `standalone` skills have no required skill before them, so no chain holds them.
+  skillTrees: { pickOne: string[]; chains: string[][]; standalone: string[] }
   gameplayNotes: Array<{ title: string; body: string }>
 }
 

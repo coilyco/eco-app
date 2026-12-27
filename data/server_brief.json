@@ -178,6 +178,15 @@
       ["Logging", "Shipwright"],
       ["Basic Engineering", "Mechanics", "Industry"],
       ["Basic Engineering", "Oil Drilling"]
+    ],
+    "standalone": [
+      "Advanced Mixology",
+      "Cutting Edge Cooking",
+      "Librarian",
+      "Painting",
+      "Paper Milling",
+      "Recycling",
+      "Tailoring"
     ]
   },
   "gameplayNotes": [
