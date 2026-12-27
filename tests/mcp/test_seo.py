@@ -95,7 +95,6 @@ def test_a_retired_path_301s_instead_of_rerendering() -> None:
         ("/trades", "/trade"),
         ("/mods", "/"),
         ("/wiki", "/"),
-        ("/cycle-14/castle", "/"),
         ("/build-for-splats", "/"),
         ("/uses/buy-sell?item=IronBarItem", "/item?item=IronBarItem"),
     ):

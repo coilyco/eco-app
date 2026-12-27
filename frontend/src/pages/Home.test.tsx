@@ -43,6 +43,7 @@ describe("Home", () => {
     expect(screen.queryByTestId("dir-info")).not.toBeInTheDocument()
     expect(screen.getByTestId("dir-jobs")).toHaveAttribute("href", "/jobs")
     // The eco-gnome calculator is a card that links out to the gnome service, not a /calculator route.
+    expect(screen.getByTestId("dir-cycle-14")).toHaveAttribute("href", "/cycle-14")
     expect(screen.getByTestId("dir-gnome")).toHaveAttribute(
       "href",
       "https://eco-gnome.coilysiren.me/",

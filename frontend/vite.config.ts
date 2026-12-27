@@ -7,6 +7,8 @@ import react from "@vitejs/plugin-react"
 // where eco_mcp_app.http_app serves the built SPA itself.
 export default defineConfig(({ mode }) => ({
   plugins: [react()],
+  // The weight check reads it to tell a first visit's files from a route's lazy ones.
+  build: { manifest: true },
   server: {
     port: 5173,
     // data/spa_routes.json sits above this root: it is shared with the Python
