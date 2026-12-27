@@ -3,7 +3,8 @@ import { existsSync, readFileSync } from "node:fs"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
 import { describe, expect, it } from "vitest"
-import { DEFAULT_IMAGE, HEIGHT, WIDTH, jobs, render, seeded } from "./og-cards.mjs"
+import UPNG from "upng-js"
+import { BORDER, BORDER_COLOR, DEFAULT_IMAGE, HEIGHT, MARGIN, PADDING, RADIUS, SCALE, TITLE_SIZE, TITLE_WEIGHT, WIDTH, card, jobs, render, seeded } from "./og-cards.mjs"
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const manifest = JSON.parse(readFileSync(path.join(HERE, "..", "..", "data", "spa_routes.json"), "utf8"))
@@ -71,5 +72,46 @@ describe("render", () => {
       // IHDR colour type 3 is a palette image.
       expect(png[25], job.image).toBe(3)
     }
+  })
+})
+
+const pixels = (png) => {
+  const rgba = new Uint8Array(UPNG.toRGBA8(UPNG.decode(png))[0])
+  return (x, y) => Array.from(rgba.subarray((y * WIDTH + x) * 4, (y * WIDTH + x) * 4 + 4))
+}
+const hex = (color) => [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16))
+
+describe("the unified card frame (COI-5418)", () => {
+  it("is the kit card at one scale, the same as the fact card draws it", () => {
+    expect(SCALE).toBe(3)
+    expect([RADIUS, BORDER, PADDING, TITLE_SIZE, TITLE_WEIGHT]).toEqual([12 * SCALE, 1 * SCALE, 16 * SCALE, 18 * SCALE, 600])
+    expect(MARGIN).toBe(BORDER + PADDING)
+  })
+
+  it("lays the title out at the title size and weight inside the border and padding", () => {
+    const root = card({ title: "A title", description: "words", url: "eco.coilyco.ai/x", seed: "/x" })
+    const flat = (node) => [node, ...[node?.props?.children ?? []].flat().flatMap(flat)]
+    const all = flat(root).filter((n) => n && typeof n === "object")
+    const frame = all.find((n) => n.props?.style?.border)
+    expect(frame.props.style).toMatchObject({ borderRadius: RADIUS, border: `${BORDER}px solid ${BORDER_COLOR}` })
+    expect(all.some((n) => n.props?.style?.padding === MARGIN)).toBe(true)
+    const title = all.find((n) => n.props?.children === "A title")
+    expect(title.props.style).toMatchObject({ fontFamily: "Chakra Petch", fontWeight: TITLE_WEIGHT, fontSize: TITLE_SIZE })
+  })
+
+  it("rounds the corners of the png and draws the border along each edge", async () => {
+    const at = pixels(await render(jobs().find((job) => job.image === DEFAULT_IMAGE)))
+    const out = Math.floor(RADIUS / 8)
+    expect(at(out, out)[3]).toBe(0)
+    expect(at(WIDTH - 1 - out, HEIGHT - 1 - out)[3]).toBe(0)
+    expect(at(RADIUS >> 1, RADIUS >> 1)[3]).toBe(255)
+    const border = [...hex(BORDER_COLOR), 255]
+    for (let i = 0; i < BORDER; i++) {
+      expect(at(i, HEIGHT >> 1)).toEqual(border)
+      expect(at(WIDTH - 1 - i, HEIGHT >> 1)).toEqual(border)
+      expect(at(WIDTH >> 1, i)).toEqual(border)
+      expect(at(WIDTH >> 1, HEIGHT - 1 - i)).toEqual(border)
+    }
+    expect(at(BORDER, HEIGHT >> 1)).not.toEqual(border)
   })
 })

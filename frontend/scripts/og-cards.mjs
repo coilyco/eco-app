@@ -23,6 +23,17 @@ export const WIDTH = 1200
 export const HEIGHT = 630
 export const DEFAULT_IMAGE = "/og/default.png"
 
+// The unified card (COI-5418) is a 400px-wide card drawn at 3x, so each metric is the
+// kit's 1x value times SCALE. link_preview_card.py holds the same pair for /og/fact.png.
+export const SCALE = 3
+export const RADIUS = 12 * SCALE
+export const BORDER = 1 * SCALE
+export const PADDING = 16 * SCALE
+export const TITLE_SIZE = 18 * SCALE
+export const TITLE_WEIGHT = 600
+// The frame fills the image, so the corners outside RADIUS are transparent.
+export const MARGIN = BORDER + PADDING
+
 // The eco theme's own primitives (src/eco-theme.css), as hex because satori
 // takes no custom properties.
 const INK = { deep: "#040b04", mid: "#10230e", lift: "#1d331b" }
@@ -31,10 +42,11 @@ const LEAF_LIGHT = "#acd8a8"
 const OCEAN = "#45aade"
 const TEXT = "#f1f5f0"
 const DIM = "#a3aca2"
+export const BORDER_COLOR = "#404e3e"
 
 const font = (pkg, file) => readFileSync(path.join(FRONTEND, "node_modules", "@fontsource", pkg, "files", file))
 const FONTS = [
-  { name: "Chakra Petch", data: font("chakra-petch", "chakra-petch-latin-700-normal.woff"), weight: 700, style: "normal" },
+  { name: "Chakra Petch", data: font("chakra-petch", "chakra-petch-latin-600-normal.woff"), weight: TITLE_WEIGHT, style: "normal" },
   { name: "Roboto", data: font("roboto", "roboto-latin-400-normal.woff"), weight: 400, style: "normal" },
   { name: "Roboto", data: font("roboto", "roboto-latin-700-normal.woff"), weight: 700, style: "normal" },
 ]
@@ -79,6 +91,7 @@ function art(seed) {
 // faces it draws them in. Art and brand mark only, so no word here can go stale.
 export const FACT_BACKGROUND = "/og/fact-bg.png"
 const FACT_FONTS = [
+  ["chakra-petch", "chakra-petch-latin-600-normal.woff"],
   ["chakra-petch", "chakra-petch-latin-700-normal.woff"],
   ["roboto", "roboto-latin-400-normal.woff"],
   ["roboto", "roboto-latin-700-normal.woff"],
@@ -93,11 +106,11 @@ async function factGround() {
     h("div", { position: "absolute", top: 0, left: 0, opacity: 0.6 }, art("fact")),
     h(
       "div",
-      { position: "absolute", top: 46, left: 76, alignItems: "center" },
+      { position: "absolute", top: MARGIN, left: MARGIN, alignItems: "center" },
       { type: "img", props: { src: MARK, width: 52, height: 52, style: { borderRadius: 26 } } },
       h("div", { marginLeft: 20, fontSize: 24, fontWeight: 700, letterSpacing: "0.16em", color: OCEAN }, "ECO VIA SIRENS"),
     ),
-    h("div", { position: "absolute", top: 580, left: 76, width: 56, height: 4, background: LEAF }),
+    h("div", { position: "absolute", top: 543, left: MARGIN, width: 56, height: 4, background: LEAF }),
   )
   const svg = await satori(tree, { width: WIDTH, height: HEIGHT, fonts: FONTS })
   return new Resvg(svg, { fitTo: { mode: "width", value: WIDTH } }).render().asPng()
@@ -120,22 +133,29 @@ const h = (type, style, ...children) => ({
 })
 
 const cardTitle = (title) => title.split(" | ")[0]
-const titleSize = (text) => (text.length > 46 ? 54 : text.length > 34 ? 64 : 76)
+
+// The ground and the border are layers behind and over the words, so the clip that
+// rounds the corners never wraps the text (resvg panics on an overflowing clipped box).
+const edge = { position: "absolute", top: 0, left: 0, width: WIDTH, height: HEIGHT, borderRadius: RADIUS }
 
 export function card({ title, description, url, seed, photo }) {
   const text = cardTitle(title)
   return h(
     "div",
-    { width: WIDTH, height: HEIGHT, display: "flex", position: "relative", background: `linear-gradient(135deg, ${INK.deep} 0%, ${INK.mid} 58%, ${INK.lift} 100%)`, fontFamily: "Roboto" },
-    ...(photo
-      ? [
-          { type: "img", props: { src: photo, width: WIDTH, height: HEIGHT, style: { position: "absolute", top: 0, left: 0 } } },
-          h("div", { position: "absolute", top: 0, left: 0, width: WIDTH, height: HEIGHT, background: `linear-gradient(90deg, ${INK.deep}eb 0%, ${INK.deep}8c 52%, ${INK.deep}14 100%)` }),
-        ]
-      : [h("div", { position: "absolute", top: 0, left: 0 }, art(seed))]),
+    { width: WIDTH, height: HEIGHT, position: "relative", fontFamily: "Roboto" },
     h(
       "div",
-      { display: "flex", flexDirection: "column", justifyContent: "space-between", width: WIDTH, height: HEIGHT, padding: "64px 76px" },
+      { ...edge, overflow: "hidden", background: `linear-gradient(135deg, ${INK.deep} 0%, ${INK.mid} 58%, ${INK.lift} 100%)` },
+      ...(photo
+        ? [
+            { type: "img", props: { src: photo, width: WIDTH, height: HEIGHT, style: { position: "absolute", top: 0, left: 0 } } },
+            h("div", { position: "absolute", top: 0, left: 0, width: WIDTH, height: HEIGHT, background: `linear-gradient(90deg, ${INK.deep}eb 0%, ${INK.deep}8c 52%, ${INK.deep}14 100%)` }),
+          ]
+        : [h("div", { position: "absolute", top: 0, left: 0 }, art(seed))]),
+    ),
+    h(
+      "div",
+      { display: "flex", flexDirection: "column", justifyContent: "space-between", width: WIDTH, height: HEIGHT, padding: MARGIN },
       h(
         "div",
         { display: "flex", alignItems: "center" },
@@ -145,7 +165,7 @@ export function card({ title, description, url, seed, photo }) {
       h(
         "div",
         { display: "flex", flexDirection: "column", maxWidth: 940 },
-        h("div", { fontFamily: "Chakra Petch", fontWeight: 700, fontSize: titleSize(text), lineHeight: 1.02, letterSpacing: "-0.02em", color: TEXT, lineClamp: 3 }, text),
+        h("div", { fontFamily: "Chakra Petch", fontWeight: TITLE_WEIGHT, fontSize: TITLE_SIZE, lineHeight: 1.25, color: TEXT, lineClamp: 3 }, text),
         description ? h("div", { marginTop: 28, fontSize: 32, lineHeight: 1.3, color: DIM, lineClamp: 3 }, description) : null,
       ),
       h(
@@ -155,6 +175,7 @@ export function card({ title, description, url, seed, photo }) {
         h("div", { fontSize: 26, color: LEAF_LIGHT }, url),
       ),
     ),
+    h("div", { ...edge, border: `${BORDER}px solid ${BORDER_COLOR}` }),
   )
 }
 
