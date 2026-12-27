@@ -55,6 +55,23 @@ public class TradeLogTests
     }
 
     [Fact]
+    public void Store_CreatesItsDirectoryAtOpenBeforeAnySale()
+    {
+        var root = Path.Combine(Path.GetTempPath(), $"tradelog-{Guid.NewGuid():N}");
+        var store = new TradeLogStore(Path.Combine(root, "TradeLog", "TradeLog.jsonl"));
+        try
+        {
+            store.Open();
+            Assert.True(Directory.Exists(Path.Combine(root, "TradeLog")));
+            store.Close();
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
     public void Store_StartsOnAFreshLineAfterAPartialWrite()
     {
         var path = Path.Combine(Path.GetTempPath(), $"tradelog-{Guid.NewGuid():N}.jsonl");

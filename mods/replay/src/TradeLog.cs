@@ -59,7 +59,8 @@ public sealed class TradeLogStore
     public long WriteErrorCount => Interlocked.Read(ref writeErrors);
     public bool IsReady => Volatile.Read(ref ready) == 1;
 
-    public TradeLogStore(string filePath = "Storage/TradeLog.jsonl", Action<string>? log = null)
+    // Its own directory, so the eco-app pod can mount just that read-only and never all of Storage.
+    public TradeLogStore(string filePath = "Storage/TradeLog/TradeLog.jsonl", Action<string>? log = null)
     {
         FilePath = filePath;
         this.log = log ?? (_ => { });
