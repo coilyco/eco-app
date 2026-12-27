@@ -357,18 +357,77 @@ public class EventStore
     public IReadOnlyList<EventRow> Query(
         string? citizen, string? actionType, int limit, long? sinceUnix, long? beforeId)
     {
+        // Newest first from the file's end, stopping at the limit. A forward
+        // scan deserialized up to retentionMaxRows lines per request, which ran
+        // past the eco-app proxy's timeout on the live file (COI-2827).
         var capped = Math.Clamp(limit, 1, 1000);
-        var newest = new Queue<EventRow>(capped);
-        foreach (var row in ReadRows())
+        var newest = new List<EventRow>(capped);
+        foreach (var row in ReadRowsNewestFirst())
         {
             if (citizen != null && row.Citizen != citizen) continue;
             if (actionType != null && row.ActionType != actionType) continue;
             if (sinceUnix != null && row.UnixTimeSeconds < sinceUnix.Value) continue;
             if (beforeId != null && row.Id >= beforeId.Value) continue;
-            if (newest.Count == capped) newest.Dequeue();
-            newest.Enqueue(row);
+            newest.Add(row);
+            if (newest.Count == capped) break;
         }
 
-        return newest.Reverse().ToList();
+        return newest;
+    }
+
+    private const int ReverseChunkBytes = 64 * 1024;
+
+    private IEnumerable<EventRow> ReadRowsNewestFirst()
+    {
+        if (!File.Exists(FilePath)) yield break;
+
+        using var stream = new FileStream(
+            FilePath,
+            FileMode.Open,
+            FileAccess.Read,
+            FileShare.ReadWrite | FileShare.Delete);
+        var position = stream.Length;
+        var carry = Array.Empty<byte>();
+        var buffer = new byte[ReverseChunkBytes];
+        while (position > 0)
+        {
+            var step = (int)Math.Min(ReverseChunkBytes, position);
+            position -= step;
+            stream.Seek(position, SeekOrigin.Begin);
+            stream.ReadExactly(buffer, 0, step);
+            var block = new byte[step + carry.Length];
+            Buffer.BlockCopy(buffer, 0, block, 0, step);
+            Buffer.BlockCopy(carry, 0, block, step, carry.Length);
+
+            var end = block.Length;
+            for (var i = block.Length - 1; i >= 0; i--)
+            {
+                if (block[i] != (byte)'\n') continue;
+                var row = ParseRow(block, i + 1, end - i - 1);
+                if (row != null) yield return row;
+                end = i;
+            }
+            carry = block[..end];
+        }
+
+        var first = ParseRow(carry, 0, carry.Length);
+        if (first != null) yield return first;
+    }
+
+    private static EventRow? ParseRow(byte[] bytes, int start, int length)
+    {
+        if (length <= 0) return null;
+        EventRow? row;
+        try
+        {
+            row = JsonSerializer.Deserialize<EventRow>(
+                new ReadOnlySpan<byte>(bytes, start, length), JsonOptions);
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+        if (row == null || row.Id <= 0 || string.IsNullOrWhiteSpace(row.ActionType)) return null;
+        return row;
     }
 }

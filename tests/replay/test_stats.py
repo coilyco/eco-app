@@ -169,3 +169,56 @@ def test_malformed_upstream_responses_are_structured_unavailable(
 
     assert response.status_code == 503
     assert response.json()["error"]["code"] == "replay_upstream_unavailable"
+
+
+async def test_jsonl_limit_reads_only_the_tail(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    path = tmp_path / "EcoReplay.jsonl"
+    count = 20_000
+    path.write_text(
+        "".join(
+            json.dumps({"id": i, "type": "Craft" if i % 2 else "Vote", "citizen": "Ava"}) + "\n"
+            for i in range(1, count + 1)
+        ),
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(main, "ECO_REPLAY_FILE", str(path))
+    monkeypatch.setattr(main, "ECO_REPLAY_UPSTREAM_URL", None)
+    parsed = 0
+    real_parse = main._parse_row
+
+    def counting_parse(line: bytes | str) -> dict | None:
+        nonlocal parsed
+        parsed += 1
+        return real_parse(line)
+
+    monkeypatch.setattr(main, "_parse_row", counting_parse)
+
+    events = await main.fetch_events(limit=3)
+    assert [event["id"] for event in events] == [count, count - 1, count - 2]
+    assert parsed == 3
+
+    crafts = await main.fetch_events(type_="Craft", limit=600)
+    assert [event["id"] for event in crafts][:2] == [count - 1, count - 3]
+    assert len(crafts) == 600
+    assert crafts[-1]["id"] == count - 1 - 2 * 599
+
+
+async def test_jsonl_stats_counts_appends_incrementally(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    path = tmp_path / "EcoReplay.jsonl"
+    path.write_text(
+        '{"id":1,"type":"Craft"}\n{"id":2,"type":"Vote"}\n{"id":3,"type":"Cr', encoding="utf-8"
+    )
+    monkeypatch.setattr(main, "ECO_REPLAY_FILE", str(path))
+    monkeypatch.setattr(main, "ECO_REPLAY_UPSTREAM_URL", None)
+    monkeypatch.setattr(main, "_stats_cache", {})
+
+    assert await main.fetch_stats() == {"ready": True, "total": 2}
+    with path.open("a", encoding="utf-8") as sink:
+        sink.write('aft"}\n{"id":4,"type":"Vote"}\n')
+    assert await main.fetch_stats() == {"ready": True, "total": 4}
