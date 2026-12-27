@@ -51,3 +51,29 @@ def test_no_name_leaves_the_dump() -> None:
     text = str(out)
     assert "Souls" not in text and "Sparks" not in text
     assert set(out["cycles"][0]) == {"cycle", "start", "end"}
+
+
+def test_the_shipped_file_holds_only_items_cycles_times_and_prices() -> None:
+    import gzip
+    import json
+    from pathlib import Path
+
+    data = json.loads(
+        gzip.decompress(
+            (Path(__file__).parent.parent / "data" / "eco_trades_prices.json.gz").read_bytes()
+        )
+    )
+    assert set(data) == {"_comment", "source", "cycles", "items"}
+    assert set(data["source"]) == {
+        "channel",
+        "messages",
+        "observations",
+        "unparsedLines",
+        "firstTrade",
+        "lastTrade",
+        "latestCycleAnchor",
+    }
+    for by_cycle in data["items"].values():
+        for cycle, rows in by_cycle.items():
+            assert cycle.isdigit()
+            assert all(len(r) == 2 and all(isinstance(v, int | float) for v in r) for r in rows)

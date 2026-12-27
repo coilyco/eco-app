@@ -53,6 +53,8 @@ _CURRENCY_CSV = (
 def _isolated(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
     with tempfile.TemporaryDirectory() as tmp:
         monkeypatch.setenv("ECO_CACHE_DIR", tmp)
+        # No history unless a test supplies one, so the shipped file never leaks into these cases.
+        monkeypatch.setattr(item_prices, "_bundled_data_path", lambda _name: None)
         trades_mod._trades_cache.clear()
         item_prices.clear_cache()
         yield
