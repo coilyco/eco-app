@@ -15,19 +15,21 @@ Arrowing into a suggestion skips `/find` and opens the page.
 
 ## Who decides what a word means
 
-`price_by_stage` owns item words: plurals, shorthand such as `au3`, bare metals, aliases. The box asks it through `/preview/price_by_stage.json`, so the site and the MCP tool agree. The frontend adds only what that resolver has no notion of:
+`price_by_stage` owns every word: items (plurals, shorthand such as `au3`, bare metals, aliases), tags and asking words (COI-4522). The box sends the words as typed to `/preview/price_by_stage.json`, so the site and the MCP tool agree. The answer is one of:
 
-* **Tags**, read from the recipe graph the server serves (`/preview/recipes.json`), mods included. A tag whose members mostly share a last word is also known by it, so `Wood` answers to "wood log".
-* **Asking words**, stripped from the two ends only: "how much is a birch log worth" asks about "birch log". A trailing "tag" picks the tag over a same-named item.
-* **Suggestions**, a filter over catalog names while typing.
+* an item, which redirects to its page. It carries `alsoTag` when the words also name a tag, as "hewn log" does, and the box then lists the two.
+* a tag (`kind: "tag"`), which redirects to `/tag?id=<tag>`. The same answer holds the members and their usual prices, for the tool's callers.
+* no match, with `candidates` when 2 to 5 names hold the word. Anything else lists partial matches.
+
+The server reads tags from the recipe graph, mods included. A tag whose members mostly share a last word is also known by it, so `Wood` answers to "wood log". Asking words are stripped from the two ends only: "how much is a birch log worth" asks about "birch log", and a trailing "tag" picks the tag over a same-named item. Code: `src/eco_mcp_app/tag_words.py`.
+
+The frontend keeps only the catalog (`lib/itemSearch.ts`) for **suggestions**, a filter over names while typing, and for the members a tag page lists. With the resolver down, the box says so and lists the names it can filter.
 
 The graph loads on first focus, never for a reader who only passes by.
 
 ## Tag prices
 
 Each member costs one `/preview/item.json` read, four at a time. The first 100 members load, then the rest on request, because the broadest tags hold over a thousand. A read that fails marks its own row unavailable.
-
-`price_by_stage` itself does not answer for tags yet.
 
 ## Tag links and capitals
 

@@ -1,5 +1,5 @@
 // The site's one search box: every item and tag in the recipe graph the server serves, mods included, traded this cycle or not.
-// Not a second item parser: plurals, shorthand such as au3, bare metals and aliases belong to price_by_stage's resolver (lib/itemLookup.ts). This holds what that resolver lacks: tags, and filtering names as someone types.
+// Not a second parser: what a word means (items, tags, asking words) is price_by_stage's answer (lib/itemLookup.ts, COI-4522). This holds the catalog and the filter over names as someone types.
 
 import { itemPageHref, itemPageId } from "./itemPage"
 import type { RecipeIndex } from "./recipesApi"
@@ -62,7 +62,8 @@ export function buildCatalog(index: RecipeIndex): Catalog {
 }
 
 // Wood's members are almost all "<kind> Log", so players call the tag "wood
-// log". Derived from the members, so a mod's tag gets the same treatment.
+// log". Derived from the members, so a mod's tag gets the same treatment. The server
+// derives the same alias to answer the word (src/eco_mcp_app/tag_words.py).
 function headAliases(name: string, members: CatalogItem[]): string[] {
   const counts = new Map<string, number>()
   for (const m of members) {
@@ -75,7 +76,8 @@ function headAliases(name: string, members: CatalogItem[]): string[] {
 }
 
 // Words that ask about a price rather than name a thing. Stripped from the two
-// ends only, so a name that happens to hold one in the middle keeps it.
+// ends only, so a name that happens to hold one in the middle keeps it. The server
+// strips them too (tag_words.py), this copy only trims what the suggestions filter on.
 const ASKING = new Set(
   (
     "a an the my some any of for is are does do how much what whats i should can price prices " +
@@ -105,11 +107,6 @@ export function stripAsking(query: string): Phrase {
 
 function key(text: string): string {
   return text.toLowerCase().replace(/[^a-z0-9]/g, "")
-}
-
-function singulars(text: string): string[] {
-  const k = key(text)
-  return [k, k.replace(/ies$/, "y"), k.replace(/es$/, ""), k.replace(/s$/, "")]
 }
 
 // URL ids get typed by hand, so "crop" means Crop. The exact spelling
@@ -142,20 +139,6 @@ export function tagsOfItem(catalog: Catalog, pageId: string): CatalogTag[] {
   return catalog.tags
     .filter((t) => t.members.some((m) => itemPageId(m.id) === pageId))
     .sort((a, b) => a.members.length - b.members.length || a.name.localeCompare(b.name))
-}
-
-export function findTag(catalog: Catalog, text: string): CatalogTag | null {
-  const forms = singulars(text)
-  // A tag's own name outranks another tag's derived alias.
-  for (const form of forms) {
-    const hit = catalog.tags.find((t) => key(t.name) === form)
-    if (hit) return hit
-  }
-  for (const form of forms) {
-    const hit = catalog.tags.find((t) => t.aliases.some((a) => key(a) === form))
-    if (hit) return hit
-  }
-  return null
 }
 
 export function findItem(catalog: Catalog, text: string): CatalogItem | null {
