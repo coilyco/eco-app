@@ -139,16 +139,23 @@ def _history_file(tmp: Path, rows: dict[str, list[list[float]]]) -> Path:
 
 
 @respx.mock
-def test_earlier_cycles_join_the_live_ones_and_the_live_cycle_is_listed_once(
+def test_the_history_file_fills_the_live_cycle_and_the_ledger_is_not_repeated(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    # The ledger's oldest detailed trade is at cycle second 100, so a history sale before
-    # that (cycle 14 is the live cycle in tests) is kept and one after it is the ledger's.
-    window_start = time.time() - 305000 + 100
+    # Ledger rows: 1.0 at cycle second 100, 1.0 at 200, 0.6 at 300. The file has 0.6 and one
+    # 1.0 close by, two sales the ledger folded into rollups, and a 1.0 a day away from any
+    # ledger row. That far one cannot pair, so the second ledger 1.0 stays listed.
+    base = time.time() - 305000
     rows = {
         "12": [[1_700_000_000, 0.5], [1_700_000_100, 0.7]],
-        "14": [[window_start - 50, 0.9], [window_start + 50, 9.9]],
-        "15": [[window_start + 999, 8.8]],
+        "14": [
+            [base + 100 + 60, 0.6],
+            [base + 200 - 60, 1.0],
+            [base + 50, 3.3],
+            [base + 60, 3.4],
+            [base + 90_000, 1.0],
+        ],
+        "15": [[base + 999, 8.8]],
     }
     monkeypatch.setattr(
         item_prices, "_bundled_data_path", lambda _name: _history_file(tmp_path, rows)
@@ -165,20 +172,22 @@ def test_earlier_cycles_join_the_live_ones_and_the_live_cycle_is_listed_once(
         ("history", 14),
         ("history", 12),
     ]
-    assert body["groups"][1]["prices"] == [0.9]
+    # One ledger 1.0 has no twin within the pairing window.
+    assert body["groups"][0]["prices"] == [1.0]
+    assert sorted(body["groups"][1]["prices"]) == [0.6, 1.0, 1.0, 3.3, 3.4]
     assert body["groups"][2]["prices"] == [0.7, 0.5]
-    assert body["total"] == 3 + 1 + 2
-    assert 9.9 not in [p for g in body["groups"] for p in g["prices"]]
+    assert body["total"] == 1 + 5 + 2
+    assert 8.8 not in [p for g in body["groups"] for p in g["prices"]]
 
 
 @respx.mock
-def test_without_a_world_clock_the_live_cycles_history_is_left_out(
+def test_without_a_world_clock_ledger_rows_pair_with_the_file_by_price_alone(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     monkeypatch.setattr(
         item_prices,
         "_bundled_data_path",
-        lambda _name: _history_file(tmp_path, {"14": [[1_700_000_000, 0.9]], "12": [[1, 0.5]]}),
+        lambda _name: _history_file(tmp_path, {"14": [[1_700_000_000, 0.6], [1_700_000_001, 1.0]]}),
     )
     item_prices.clear_cache()
     _mock()
@@ -188,7 +197,8 @@ def test_without_a_world_clock_the_live_cycles_history_is_left_out(
         .get("/preview/item-prices.json", params={"server": BASE, "item": "IronBarItem"})
         .json()
     )
-    assert [(g["source"], g["cycle"]) for g in body["groups"]] == [("live", 14), ("history", 12)]
+    assert body["groups"][0]["prices"] == [1.0]
+    assert sorted(body["groups"][1]["prices"]) == [0.6, 1.0]
 
 
 def test_typical_cycle_sales_is_the_median_of_earlier_cycles(

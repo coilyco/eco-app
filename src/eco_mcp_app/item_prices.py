@@ -8,8 +8,11 @@ and filter by cycle.
 Two sources feed it. The live ledger is the current cycle, detailed rows only: hourly
 rollup rows carry no item or price, so `rollupTrades` says how many merged trades that
 leaves out. The history file (`data/eco_trades_prices.json.gz`, built from #eco-trades by
-`scripts/trades_prices.py`) holds every earlier sale. The current cycle's part of it is cut
-off where the ledger's detail window begins, so a sale in both is listed once.
+`scripts/trades_prices.py`) holds every sale it saw, the current cycle's too. The ledger
+keeps few priced rows per item (older ones fold into rollups), so the file is the fuller
+record of the current cycle. A ledger row is listed only when no file row pairs with it
+(same price, closest in time within `PAIR_WINDOW_S`), so a sale in both is listed once and
+a sale newer than the file still shows.
 """
 
 from __future__ import annotations
@@ -37,6 +40,9 @@ _cache: TTLCache[str, dict[str, Any]] = TTLCache(maxsize=128, ttl=CACHE_TTL_S)
 
 # Unit prices are a currency amount over a count, so float division leaves noise past this.
 DECIMALS = 4
+
+# The ledger clock and the Discord post time drift apart by up to an hour, as measured.
+PAIR_WINDOW_S = 2 * 3600
 
 
 def _key(base_url: str, api_key: str | None, item: str) -> str:
@@ -82,33 +88,57 @@ def typical_cycle_sales(item: str, live_cycle: int | None) -> int | None:
     return round(statistics.median(counts)) if counts else None
 
 
-def history_groups(
-    item: str, live_cycle: int | None, ledger_start_epoch: float | None
-) -> list[dict[str, Any]]:
-    """Every earlier cycle's sales of one item, newest cycle first, newest sale first.
-
-    The live cycle's own rows count only up to `ledger_start_epoch`, where the ledger's
-    detailed rows begin. Without that time they are left out rather than risk a double."""
+def _history_rows(item: str) -> dict[str, list[list[float]]]:
     data = _history()
     table = norms.load()
     name = table.key(item) if table else None
-    if data is None or name is None or name not in data["items"]:
-        return []
+    if data is None or name is None:
+        return {}
+    return data["items"].get(name, {})
+
+
+def history_groups(item: str, live_cycle: int | None) -> list[dict[str, Any]]:
+    """Every cycle's sales of one item in the history file, newest cycle first, newest sale first.
+
+    The live cycle's group is the file's own rows, and `unpaired_ledger` keeps the ledger from
+    repeating them. A cycle newer than the live one is skipped."""
     groups = []
-    for cycle, rows in sorted(data["items"][name].items(), key=lambda kv: -int(kv[0])):
+    for cycle, rows in sorted(_history_rows(item).items(), key=lambda kv: -int(kv[0])):
         number = int(cycle)
         if live_cycle is not None and number > live_cycle:
             continue
-        if number == live_cycle:
-            if ledger_start_epoch is None:
-                continue
-            rows = [r for r in rows if r[0] < ledger_start_epoch]
         prices = [r[1] for r in reversed(rows)]
         if prices:
             groups.append(
                 {"cycle": number, "source": "history", "tradeCount": len(prices), "prices": prices}
             )
     return groups
+
+
+def unpaired_ledger(
+    sales: list[Any], item: str, live_cycle: int | None, clock_offset: float | None
+) -> list[Any]:
+    """The ledger rows with no twin among the history file's rows for the live cycle.
+
+    `clock_offset` is epoch seconds at world second 0. Without it only the price pairs."""
+    pool = [(r[0], round(r[1], DECIMALS)) for r in _history_rows(item).get(str(live_cycle), [])]
+    kept = []
+    for sale in sorted(sales, key=lambda t: t.time_s, reverse=True):
+        if sale.unit_price is None:
+            kept.append(sale)
+            continue
+        price = round(sale.unit_price, DECIMALS)
+        when = None if clock_offset is None else clock_offset + sale.time_s
+        near = [
+            (abs(ts - when) if when is not None else 0.0, i)
+            for i, (ts, p) in enumerate(pool)
+            if p == price and (when is None or abs(ts - when) <= PAIR_WINDOW_S)
+        ]
+        if near:
+            pool.pop(min(near)[1])
+        else:
+            kept.append(sale)
+    return kept
 
 
 def build_payload(
@@ -137,12 +167,12 @@ async def fetch_item_prices(
         return cached
     fetch = await fetch_parsed_trades(base_url=base_url, api_key=api_key, client=client)
     sales = [t for t in fetch.parsed if not t.is_rollup and t.item == item]
+    if sales and str(cycle) in _history_rows(item):
+        offset = await _clock_offset(base_url, api_key, client)
+        sales = unpaired_ledger(sales, item, cycle, offset)
     payload = build_payload(
         item,
-        [
-            live_group(cycle, sales),
-            *history_groups(item, cycle, await _ledger_start(fetch, base_url, api_key, client)),
-        ],
+        [live_group(cycle, sales), *history_groups(item, cycle)],
         fetched_at_iso=_now_iso(),
         rollup_trades=sum(t.event_count for t in fetch.parsed if t.is_rollup),
     )
@@ -151,13 +181,10 @@ async def fetch_item_prices(
     return payload
 
 
-async def _ledger_start(
-    fetch: Any, base_url: str | None, api_key: str | None, client: httpx.AsyncClient | None
+async def _clock_offset(
+    base_url: str | None, api_key: str | None, client: httpx.AsyncClient | None
 ) -> float | None:
-    """When the oldest detailed trade happened, in epoch seconds, from the world clock."""
-    detailed = [t.time_s for t in fetch.parsed if not t.is_rollup]
-    if not detailed:
-        return None
+    """Epoch seconds at world second 0, from the world clock, or None without one."""
     http = client or httpx.AsyncClient(timeout=httpx.Timeout(30.0, connect=5.0))
     try:
         headers = {"X-API-Key": api_key} if api_key else {}
@@ -165,7 +192,7 @@ async def _ledger_start(
     finally:
         if client is None:
             await http.aclose()
-    return None if clock is None else time.time() - clock + min(detailed)
+    return None if clock is None else time.time() - clock
 
 
 def clear_cache() -> None:
