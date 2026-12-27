@@ -1370,6 +1370,7 @@ a.k-card:visited {
   border-radius: var(--k-r-1);
   background: var(--k-content, var(--card));
   line-height: 1.45;
+  overflow-wrap: anywhere;
 }
 
 /* One single-hue panel per event kind, so the grid needs no categorical palette. */
