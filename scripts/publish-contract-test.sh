@@ -4,7 +4,10 @@ set -euo pipefail
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 bash -n \
   "${repo_root}/scripts/publish-image.sh" \
+  "${repo_root}/scripts/publish-image-test.sh" \
   "${repo_root}/scripts/publish-mod-from-image.sh"
+
+bash "${repo_root}/scripts/publish-image-test.sh"
 
 test_dir="$(mktemp -d)"
 cleanup() {
