@@ -154,3 +154,35 @@ async def test_an_exact_item_keeps_full_rows(monkeypatch: pytest.MonkeyPatch) ->
 
     assert "itemFilter" not in payload
     assert [row["itemPretty"] for row in payload["marketSummaries"]] == ["Beet"]
+
+
+TWO_SHELVES: list[dict[str, Any]] = [
+    {
+        "name": "<color=#B72FC1>Surf<color=Blue>Turf</color></color>",
+        "owner": "Owner A",
+        "currency": "Credit",
+        "offers": [_line("ScrapMeatItem", 0.11, 50)],
+    },
+    {
+        "name": "Big Larder",
+        "owner": "Owner B",
+        "currency": "Credit",
+        "offers": [_line("ScrapMeatItem", 0.15, 1330)],
+    },
+]
+
+
+@pytest.mark.asyncio
+async def test_a_row_names_the_cheapest_stores_own_stock_beside_the_total(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    payload, markdown, _ = await _find_trade(monkeypatch, TWO_SHELVES, {"item": "food"})
+
+    row = payload["forSale"][0]
+    assert row["item"] == "ScrapMeat"
+    assert row["atStore"] == "Owner A's SurfTurf"
+    assert row["atStoreQuantity"] == 50
+    assert row["totalQuantity"] == 1380
+    assert row["stores"] == 2
+    assert "quantity" not in row
+    assert "which has 50. 1,380 in stock across 2 store(s)" in markdown
