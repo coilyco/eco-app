@@ -666,7 +666,7 @@ def test_store_filter_no_match_is_an_explicit_miss_not_an_empty_store() -> None:
     assert any("no store matched" in w and "lookup miss" in w for w in report.warnings)
     assert any("Lumberaholics" in w for w in report.warnings)
     md = logistics_markdown(report)
-    assert "no offers for store 'nobody home'" in md
+    assert "no store matched 'nobody home'" in md
     assert "no shelf offers or priced trade history yet" not in md
 
 
@@ -769,7 +769,7 @@ async def test_find_trade_store_over_the_live_exporter(monkeypatch: pytest.Monke
 
     text, payload = await call("no such shop")
     assert payload["storesMatched"] == 0 and payload["stores"] == []
-    assert "no offers for store 'no such shop'" in text
+    assert "no store matched 'no such shop'" in text
 
 
 # Tool wiring

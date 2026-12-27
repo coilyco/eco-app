@@ -20,11 +20,20 @@ NEAR_MARGIN = 0.2
 NEAR_MAX_CHARS = 80
 NEAR_SUGGESTIONS = 3
 
+# Live store names carry Unity rich text (`<color=#B72FC1>`, `</color>`). A player types
+# the name as it renders, so the tags' own letters must never reach a comparison (COI-6095).
+_RICH_TEXT = re.compile(r"<[^<>]*>")
+
+
+def strip_rich_text(text: str) -> str:
+    """A store name as it renders in game, its rich-text tags removed."""
+    return _RICH_TEXT.sub("", text or "")
+
 
 def norm_store(text: str) -> str:
     """Fold a store name or owner handle to a comparison key: lowercase letters
     and digits only, so `@Owner1` and `fern & co` both meet `owner1's Fern & Co`."""
-    return "".join(ch for ch in (text or "").lower() if ch.isalnum())
+    return "".join(ch for ch in strip_rich_text(text).lower() if ch.isalnum())
 
 
 def levenshtein(a: str, b: str) -> int:
@@ -42,7 +51,8 @@ def levenshtein(a: str, b: str) -> int:
 
 def store_words(text: str) -> list[str]:
     """Words of a store name or handle; the `s` of a possessive is not one."""
-    return [w for w in re.findall(r"[a-z0-9]+", (text or "").lower()) if len(w) > 1 or w.isdigit()]
+    words = re.findall(r"[a-z0-9]+", strip_rich_text(text).lower())
+    return [w for w in words if len(w) > 1 or w.isdigit()]
 
 
 def store_closeness(query: str, candidate: str) -> float:
