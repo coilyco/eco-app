@@ -47,7 +47,7 @@ from .mods import read_mods
 from .progression import fetch_history, history_markdown
 from .public_routes import STORES_MAX_JSON_BYTES, STORES_NESTED_LIMIT, STORES_ROW_LIMIT
 from .reply_templates import with_reply_templates
-from .store_match import missing_reply
+from .store_match import missing_reply, strip_rich_text
 from .store_owner import live_roster, narrow_to_roster, owner_reply
 from .stores import directory_markdown, fetch_directory
 from .tech_progression import build_tech_progression, tech_progression_markdown
@@ -1264,9 +1264,9 @@ def _tag_trade_view(report: Any, item_filter: dict[str, Any]) -> tuple[dict[str,
         rows = sell if o.side == "sell" else want
         row = rows.setdefault(
             o.item,
-            {"item": o.item_display or o.item, "_stores": set(), "qty": 0.0, "_best": None},
+            {"item": o.item_display or o.item, "_stores": {}, "qty": 0.0, "_best": None},
         )
-        row["_stores"].add(o.store_key)
+        row["_stores"][o.store_key] = row["_stores"].get(o.store_key, 0.0) + o.quantity
         row["qty"] += o.quantity
         best = row["_best"]
         cheaper = best is not None and o.price < best.price
@@ -1285,8 +1285,11 @@ def _tag_trade_view(report: Any, item_filter: dict[str, Any]) -> tuple[dict[str,
                     "side": side,
                     "price": round(best.price, 4),
                     "currency": best.currency,
-                    "atStore": best.store_label,
-                    "quantity": round(r["qty"], 2),
+                    "atStore": strip_rich_text(best.store_label),
+                    # That store's own quantity. A total across stores beside one store's name
+                    # was repeated as that store's stock (COI-6095).
+                    "atStoreQuantity": round(r["_stores"][best.store_key], 2),
+                    "totalQuantity": round(r["qty"], 2),
                     "stores": len(r["_stores"]),
                 }
             )
@@ -1338,14 +1341,14 @@ def _tag_trade_view(report: Any, item_filter: dict[str, Any]) -> tuple[dict[str,
         md.append("")
     md.append("**For sale now** (price is the cheapest asking price):")
     md += [
-        f"- {r['item']}: {r['quantity']:,g} in stock at {r['stores']} store(s), from "
-        f"{r['price']:g} {r['currency']} at {r['atStore']}"
+        f"- {r['item']}: cheapest {r['price']:g} {r['currency']} at {r['atStore']}, which has "
+        f"{r['atStoreQuantity']:,g}. {r['totalQuantity']:,g} in stock across {r['stores']} store(s)"
         for r in for_sale
     ] or ["- nothing with stock on a shelf"]
     md += ["", "**Wanted, stores buying** (price is what the store pays, not a sale price):"]
     md += [
-        f"- {r['item']}: {r['stores']} store(s) buying {r['quantity']:,g}, best pay "
-        f"{r['price']:g} {r['currency']} at {r['atStore']}"
+        f"- {r['item']}: best pay {r['price']:g} {r['currency']} at {r['atStore']}, which wants "
+        f"{r['atStoreQuantity']:,g}. {r['stores']} store(s) want {r['totalQuantity']:,g} in all"
         for r in wanted
     ] or ["- no store is buying"]
     md += ["", narrower]
