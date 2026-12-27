@@ -68,6 +68,12 @@ SOURCE_KIND_VANILLA_SEED = "vanilla-seed"
 # default: deploys without it serve the vanilla seed, labelled as such.
 MODDED_EXPORT_ENV = "ECO_MODDED_RECIPE_EXPORT"
 
+# Shown to players when the modded export is refused. Names no env var, path or age (COI-5743).
+VANILLA_FALLBACK_NOTE = (
+    "These are the base game's recipes, not this server's modded set, "
+    "so recipes and prices here may differ from what you see in game."
+)
+
 # An export older than this is treated as stale and refused, because a modded
 # graph that no longer matches the server is worse than an honest vanilla
 # fallback — it is wrong *and* it claims to be server-specific.
@@ -685,14 +691,14 @@ def load_recipe_index() -> RecipeIndex:
         _log_refusal(modded_refusal)
 
     def _with_fallback_note(index: RecipeIndex) -> RecipeIndex:
-        """Say why this is not the modded graph, on a copy so the cached index never accumulates."""
+        """Say this is not the modded graph, on a copy so the cached index never accumulates.
+
+        The page and /preview/recipes.json are public, so the note carries nothing an operator
+        configured. The reason, with its env var and path, stays in `_log_refusal`.
+        """
         if not modded_refusal:
             return index
-        note = (
-            f"Serving the vanilla recipe seed: {modded_refusal}. Prices and recipes "
-            "are NOT server-specific."
-        )
-        return replace(index, warnings=[*index.warnings, note])
+        return replace(index, warnings=[*index.warnings, VANILLA_FALLBACK_NOTE])
 
     autogen_failure: str | None = None
     if (autogen_path := _bundled_data_path(_AUTOGEN_DATA_FILENAME)) is not None:
