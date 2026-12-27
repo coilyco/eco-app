@@ -107,7 +107,7 @@ excludes = ["investigation/", "docs/", "mods/"]
 
 [tool.agentic-os.kit-tokens]
 manifest = "https://www.coilysiren.me/kit.json"
-pin = "1b6c2951849c3329"
+pin = "60b182a3b2f1fca3"
 files = ["frontend/src/vendor/coilyco-kit/coilyco-kit.css"]
 
 [tool.agentic-os.code-comments]
