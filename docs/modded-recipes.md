@@ -25,7 +25,9 @@ mtime instead and judged against the same bound, with `exportedAtBasis:
 "file-mtime"` saying so (COI-5716). When `ECO_MODS_DIR` names the installed mods
 tree, an export older than the newest change there is refused as stale, so a
 restart that installs changed mods cannot leave an old graph labelled
-server-specific. When no export is configured
+server-specific. The host may write `server-started-at` (the server process start, ISO-8601 UTC) beside the export. With it, only
+changes up to two minutes after that instant count, because Eco compiles its mods once at start
+and a file staged later waits for the next restart (COI-5840). Without it, any change on disk counts. When no export is configured
 nothing warns: vanilla is correct for a vanilla deploy, and crying wolf on
 every default install trains readers to ignore the warning that matters.
 
