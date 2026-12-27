@@ -5,20 +5,30 @@ the same numbers. The reply carries no player, store or currency name: a number,
 cycle it belongs to. Each source is one group, newest cycle first, so the page can label
 and filter by cycle.
 
-The live ledger is the current cycle. Hourly rollup rows carry no item or price, so they
-never enter a group, and `rollupTrades` says how many merged trades that leaves out.
+Two sources feed it. The live ledger is the current cycle, detailed rows only: hourly
+rollup rows carry no item or price, so `rollupTrades` says how many merged trades that
+leaves out. The history file (`data/eco_trades_prices.json.gz`, built from #eco-trades by
+`scripts/trades_prices.py`) holds every earlier sale. The current cycle's part of it is cut
+off where the ledger's detail window begins, so a sale in both is listed once.
 """
 
 from __future__ import annotations
 
+import gzip
 import hashlib
+import json
 import os
+import time
+from functools import cache
 from typing import Any
 
 import httpx
 from cachetools import TTLCache
 
+from . import norms
 from .crafting import _normalize_admin_base, _now_iso
+from .items import _fetch_world_clock
+from .recipes import _bundled_data_path
 from .trades import fetch_parsed_trades
 
 CACHE_TTL_S = float(os.environ.get("ECO_ITEM_PRICES_CACHE_TTL", "60"))
@@ -43,6 +53,43 @@ def live_group(cycle: int | None, trades: list[Any]) -> dict[str, Any]:
         "tradeCount": len(ordered),
         "prices": prices,
     }
+
+
+@cache
+def _history() -> dict[str, Any] | None:
+    path = _bundled_data_path("eco_trades_prices.json.gz")
+    if path is None:
+        return None
+    return json.loads(gzip.decompress(path.read_bytes()))
+
+
+def history_groups(
+    item: str, live_cycle: int | None, ledger_start_epoch: float | None
+) -> list[dict[str, Any]]:
+    """Every earlier cycle's sales of one item, newest cycle first, newest sale first.
+
+    The live cycle's own rows count only up to `ledger_start_epoch`, where the ledger's
+    detailed rows begin. Without that time they are left out rather than risk a double."""
+    data = _history()
+    table = norms.load()
+    name = table.key(item) if table else None
+    if data is None or name is None or name not in data["items"]:
+        return []
+    groups = []
+    for cycle, rows in sorted(data["items"][name].items(), key=lambda kv: -int(kv[0])):
+        number = int(cycle)
+        if live_cycle is not None and number > live_cycle:
+            continue
+        if number == live_cycle:
+            if ledger_start_epoch is None:
+                continue
+            rows = [r for r in rows if r[0] < ledger_start_epoch]
+        prices = [r[1] for r in reversed(rows)]
+        if prices:
+            groups.append(
+                {"cycle": number, "source": "history", "tradeCount": len(prices), "prices": prices}
+            )
+    return groups
 
 
 def build_payload(
@@ -73,7 +120,10 @@ async def fetch_item_prices(
     sales = [t for t in fetch.parsed if not t.is_rollup and t.item == item]
     payload = build_payload(
         item,
-        [live_group(cycle, sales)],
+        [
+            live_group(cycle, sales),
+            *history_groups(item, cycle, await _ledger_start(fetch, base_url, api_key, client)),
+        ],
         fetched_at_iso=_now_iso(),
         rollup_trades=sum(t.event_count for t in fetch.parsed if t.is_rollup),
     )
@@ -82,5 +132,23 @@ async def fetch_item_prices(
     return payload
 
 
+async def _ledger_start(
+    fetch: Any, base_url: str | None, api_key: str | None, client: httpx.AsyncClient | None
+) -> float | None:
+    """When the oldest detailed trade happened, in epoch seconds, from the world clock."""
+    detailed = [t.time_s for t in fetch.parsed if not t.is_rollup]
+    if not detailed:
+        return None
+    http = client or httpx.AsyncClient(timeout=httpx.Timeout(30.0, connect=5.0))
+    try:
+        headers = {"X-API-Key": api_key} if api_key else {}
+        clock = await _fetch_world_clock(http, _normalize_admin_base(base_url), headers)
+    finally:
+        if client is None:
+            await http.aclose()
+    return None if clock is None else time.time() - clock + min(detailed)
+
+
 def clear_cache() -> None:
     _cache.clear()
+    _history.cache_clear()

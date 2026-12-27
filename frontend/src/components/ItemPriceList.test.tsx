@@ -58,7 +58,7 @@ describe("ItemPriceList", () => {
     stub(
       payload([
         { cycle: 16, source: "live", tradeCount: 2, prices: [1, 2] },
-        { cycle: 15, source: "past", tradeCount: 3, prices: [3, 4, 5] },
+        { cycle: 15, source: "history", tradeCount: 3, prices: [3, 4, 5] },
       ]),
     )
     render(<ItemPriceList item="IronBarItem" label="Iron Bar" />)
@@ -66,7 +66,7 @@ describe("ItemPriceList", () => {
     await waitFor(() => expect(screen.getByTestId("item-price-cycle")).toBeInTheDocument())
     expect(screen.getByTestId("item-price-count")).toHaveTextContent("5 prices")
 
-    fireEvent.change(screen.getByTestId("item-price-cycle"), { target: { value: "past-15" } })
+    fireEvent.change(screen.getByTestId("item-price-cycle"), { target: { value: "history-15" } })
     expect(screen.getByTestId("item-price-count")).toHaveTextContent("3 prices")
     expect(screen.getByTestId("item-price-list")).not.toHaveTextContent("cycle 16")
   })

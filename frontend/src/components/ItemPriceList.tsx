@@ -66,7 +66,7 @@ function Loaded({ data, label }: { data: ItemPrices; label: string }) {
         {data.groups.map((g) => (
           <li key={groupKey(g)}>
             <div className="rank-row">
-              <span className="rank-name">{g.source === "live" ? `Trade ledger, ${cycleLabel(g)}` : `Past ${cycleLabel(g)}`}</span>
+              <span className="rank-name">{g.source === "live" ? `Trade ledger, ${cycleLabel(g)}` : `#eco-trades, ${cycleLabel(g)}`}</span>
               <span className="rank-count">
                 {formatCount(g.prices.length)} price{g.prices.length === 1 ? "" : "s"}
               </span>

@@ -21,7 +21,8 @@ The list also holds every item a past cycle priced that this cycle has not touch
 Under "Every sale price" (COI-5743, `components/ItemPriceList.tsx`) a reader loads every price the item has sold at, as bare numbers, newest first, 100 to a page, with a histogram of the same numbers. Nothing is sampled, deduped or capped, and no player, store or currency name rides along.
 
 * **Lazy.** `/preview/item-prices.json?item=<pivot id>` loads on the button, never with the page, so a first visit stays under the weight cap. A trade-heavy item runs to thousands of prices.
-* **Groups.** The reply holds one group per source and cycle, newest first. The live group is the current cycle's trade ledger (`item_prices.py`). Hourly rollup rows carry no item or price, so `rollupTrades` counts what they leave out. With more than one group the page offers a cycle filter that narrows list and chart together.
+* **Groups.** The reply holds one group per source and cycle, newest first (`item_prices.py`). The `live` group is the current cycle's trade ledger. Hourly rollup rows carry no item or price, so `rollupTrades` counts what they leave out. With more than one group the page offers a cycle filter that narrows list and chart together.
+* **History.** Each `history` group is one earlier cycle from `data/eco_trades_prices.json.gz`, every #eco-trades sale as an item, a price, a cycle and a time, with no name of any kind. `just trades-baseline prices RAW.jsonl... --latest-cycle N` builds it from the same dump and cycle boundaries as the norms. The live cycle's share of it stops where the ledger's detailed rows begin, found from the world clock, so a sale in both is listed once. With no world clock that share is left out.
 * **Plain numbers.** The list skips `ItemPrice` and its norm note on purpose, because Kai asked for plain numbers.
 
 ## The id
