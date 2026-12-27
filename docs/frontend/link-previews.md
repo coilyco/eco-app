@@ -15,7 +15,7 @@ The fact named leads `og:title` and is the large figure on the image. The others
 
 * **One thing** - `/item`, `/tag`, `/recipe`, `/species`, the `/uses` tools with `item=` or `store=`, and `/find?q=` when the words name a tag or item: that thing's facts.
 * **Overviews** - home, mods, jobs, trade, crafting, items, recipes, civics, the `/uses` pages, map and species: a live summary.
-* **Static** - the replay page: `previewTitle` and `previewDescription` in `data/spa_routes.json`, for words longer than a search result takes.
+* **Static** - the cycle 14 pages and the replay page: `previewTitle` and `previewDescription` in `data/spa_routes.json`, for words longer than a search result takes.
 * **Gated** - `/replay` says only that it needs a password. Nothing behind it is ever read for a preview.
 * **No player page exists.** `/users` redirects home.
 

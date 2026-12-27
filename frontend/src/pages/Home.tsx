@@ -321,6 +321,14 @@ export default function Home() {
             )}
           </Card>
 
+          <Card as={Link} className="k-card dir-card" to="/cycle-14" data-testid="dir-cycle-14">
+            <h3 className="k-card__name">Cycle 14 in 3D</h3>
+            <p>
+              The castle, the BioDrive station and the terrace farms, captured as 3D scenes you can
+              look around in.
+            </p>
+          </Card>
+
           <Card as="a"
             className="k-card dir-card"
             href={ECO_GNOME_URL}

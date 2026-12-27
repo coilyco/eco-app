@@ -647,6 +647,10 @@ OVERVIEWS: dict[str, Overview] = {
 # whose facts must never reach a preview.
 STATIC = frozenset(
     {
+        "/cycle-14",
+        "/cycle-14/castle",
+        "/cycle-14/biodrive",
+        "/cycle-14/terrace-farms",
         "/replay",
     }
 )

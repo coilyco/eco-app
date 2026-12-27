@@ -4,8 +4,11 @@ import manifest from "../../data/spa_routes.json"
 import PageMeta from "./components/PageMeta"
 import PagePassword from "./components/PagePassword"
 import ReplayFrontDoor from "./components/ReplayFrontDoor"
+import BioDriveSplat from "./pages/BioDriveSplat"
+import CastleSplat from "./pages/CastleSplat"
 import Civics from "./pages/Civics"
 import Crafting from "./pages/Crafting"
+import Cycle14Index from "./pages/Cycle14Index"
 import Daily from "./pages/Daily"
 import Find from "./pages/Find"
 import Home from "./pages/Home"
@@ -20,6 +23,7 @@ import RecipesNetNegative from "./pages/RecipesNetNegative"
 import Replay from "./pages/Replay"
 import Species from "./pages/Species"
 import Tag from "./pages/Tag"
+import TerraceFarmsSplat from "./pages/TerraceFarmsSplat"
 import Trade from "./pages/Trade"
 import Uses from "./pages/Uses"
 import UsesArbitrage from "./pages/UsesArbitrage"
@@ -61,6 +65,10 @@ const PAGES: Record<string, () => ReactElement> = {
   Map: MapPage,
   Species,
   Replay,
+  Cycle14Index,
+  CastleSplat,
+  BioDriveSplat,
+  TerraceFarmsSplat,
 }
 
 export interface RouteSpec {
