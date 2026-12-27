@@ -241,3 +241,63 @@ def test_the_item_pivot_carries_the_typical_cycle_sales(
         .json()
     )
     assert pivot["typicalCycleSales"] == 5
+
+
+def _trade_log(tmp: Path, lines: list[str]) -> Path:
+    path = tmp / "trades.jsonl"
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return path
+
+
+@respx.mock
+def test_the_trade_log_is_the_live_cycle_after_its_first_sale_and_the_file_fills_before(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    base = time.time() - 305000
+    monkeypatch.setattr(
+        item_prices,
+        "_bundled_data_path",
+        lambda _name: _history_file(tmp_path, {"14": [[base + 10, 0.4], [base + 5000, 7.7]]}),
+    )
+    log = _trade_log(
+        tmp_path,
+        [
+            json.dumps({"v": 1, "t": base + 100, "item": "IronBarItem", "p": 0.6, "q": 20}),
+            json.dumps({"v": 1, "t": base + 150, "item": "BeetItem", "p": 9.0, "q": 1}),
+            "not json",
+            json.dumps({"t": base + 160, "item": "IronBarItem"}),
+            json.dumps({"v": 1, "t": base + 4000, "item": "IronBarItem", "p": 0.9, "q": 5}),
+            '{"v": 1, "t": 1',
+        ],
+    )
+    monkeypatch.setenv(item_prices.TRADE_LOG_ENV, str(log))
+    item_prices.clear_cache()
+    _mock()
+    body = (
+        TestClient(create_app())
+        .get("/preview/item-prices.json", params={"server": BASE, "item": "IronBarItem"})
+        .json()
+    )
+    live, history = body["groups"]
+    # The ledger's 0.6 pairs with the log's 0.6 and the two ledger 1.0s have no twin. The
+    # history file's 0.4 is before the log began and kept, its 7.7 after, so the log speaks.
+    assert history["cycle"] == 14
+    assert history["prices"] == [0.9, 0.6, 0.4]
+    assert 7.7 not in history["prices"]
+    assert sorted(live["prices"]) == [1.0, 1.0]
+
+
+@respx.mock
+def test_a_missing_or_unset_trade_log_changes_nothing(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.setenv(item_prices.TRADE_LOG_ENV, str(tmp_path / "absent.jsonl"))
+    item_prices.clear_cache()
+    _mock()
+    body = (
+        TestClient(create_app())
+        .get("/preview/item-prices.json", params={"server": BASE, "item": "IronBarItem"})
+        .json()
+    )
+    assert [(g["source"], g["cycle"]) for g in body["groups"]] == [("live", 14)]
+    assert body["groups"][0]["prices"] == [0.6, 1.0, 1.0]

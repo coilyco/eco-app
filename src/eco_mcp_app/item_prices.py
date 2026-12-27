@@ -13,6 +13,10 @@ keeps few priced rows per item (older ones fold into rollups), so the file is th
 record of the current cycle. A ledger row is listed only when no file row pairs with it
 (same price, closest in time within `PAIR_WINDOW_S`), so a sale in both is listed once and
 a sale newer than the file still shows.
+
+A server-side trade log (`ECO_TRADE_LOG`, docs/trade-log.md) keeps every sale's price from
+now on, since the ledger folds most into unpriced rollups. When that file exists, its rows
+are the live cycle from its first sale on, and the history file fills the part before it.
 """
 
 from __future__ import annotations
@@ -40,6 +44,9 @@ _cache: TTLCache[str, dict[str, Any]] = TTLCache(maxsize=128, ttl=CACHE_TTL_S)
 
 # Unit prices are a currency amount over a count, so float division leaves noise past this.
 DECIMALS = 4
+
+# Read-only path to the server's priced trade log (JSON lines, one sale each), set by the operator.
+TRADE_LOG_ENV = "ECO_TRADE_LOG"
 
 # The ledger clock and the Discord post time drift apart by up to an hour, as measured.
 PAIR_WINDOW_S = 2 * 3600
@@ -88,6 +95,59 @@ def typical_cycle_sales(item: str, live_cycle: int | None) -> int | None:
     return round(statistics.median(counts)) if counts else None
 
 
+_LOG_CACHE: dict[tuple[str, int, int], tuple[float | None, dict[str, list[list[float]]]]] = {}
+
+
+def _read_trade_log() -> tuple[float | None, dict[str, list[list[float]]]]:
+    """The trade log as (first sale's epoch, {item id: [[epoch, unit price], ...] oldest first}).
+
+    Absent or unreadable, it is (None, {}) and the page behaves as without a log. A line that
+    does not parse, or lacks a time, item or price, is skipped, so a half-written last line
+    never fails the page."""
+    path = (os.environ.get(TRADE_LOG_ENV) or "").strip()
+    if not path:
+        return None, {}
+    try:
+        stat = os.stat(path)
+    except OSError:
+        return None, {}
+    key = (path, stat.st_mtime_ns, stat.st_size)
+    cached = _LOG_CACHE.get(key)
+    if cached is not None:
+        return cached
+    by_item: dict[str, list[list[float]]] = {}
+    first: float | None = None
+    try:
+        with open(path, encoding="utf-8") as fh:
+            for line in fh:
+                try:
+                    row = json.loads(line)
+                    when, item, price = float(row["t"]), str(row["item"]), float(row["p"])
+                except (ValueError, KeyError, TypeError):
+                    continue
+                by_item.setdefault(item, []).append([when, round(price, DECIMALS)])
+                first = when if first is None else min(first, when)
+    except OSError:
+        return None, {}
+    for rows in by_item.values():
+        rows.sort(key=lambda r: r[0])
+    _LOG_CACHE.clear()
+    _LOG_CACHE[key] = (first, by_item)
+    return first, by_item
+
+
+def _cycle_rows(item: str, cycle: str, live_cycle: int | None) -> list[list[float]]:
+    """One cycle's priced sales, oldest first. The live cycle's are the trade log's, plus
+    the history file's before the log's first sale."""
+    rows = _history_rows(item).get(cycle, [])
+    if live_cycle is None or cycle != str(live_cycle):
+        return rows
+    first, log = _read_trade_log()
+    if first is None:
+        return rows
+    return [r for r in rows if r[0] < first] + log.get(item, [])
+
+
 def _history_rows(item: str) -> dict[str, list[list[float]]]:
     data = _history()
     table = norms.load()
@@ -103,10 +163,14 @@ def history_groups(item: str, live_cycle: int | None) -> list[dict[str, Any]]:
     The live cycle's group is the file's own rows, and `unpaired_ledger` keeps the ledger from
     repeating them. A cycle newer than the live one is skipped."""
     groups = []
-    for cycle, rows in sorted(_history_rows(item).items(), key=lambda kv: -int(kv[0])):
+    cycles = set(_history_rows(item))
+    if live_cycle is not None and item in _read_trade_log()[1]:
+        cycles.add(str(live_cycle))
+    for cycle in sorted(cycles, key=lambda c: -int(c)):
         number = int(cycle)
         if live_cycle is not None and number > live_cycle:
             continue
+        rows = _cycle_rows(item, cycle, live_cycle)
         prices = [r[1] for r in reversed(rows)]
         if prices:
             groups.append(
@@ -121,7 +185,7 @@ def unpaired_ledger(
     """The ledger rows with no twin among the history file's rows for the live cycle.
 
     `clock_offset` is epoch seconds at world second 0. Without it only the price pairs."""
-    pool = [(r[0], round(r[1], DECIMALS)) for r in _history_rows(item).get(str(live_cycle), [])]
+    pool = [(r[0], round(r[1], DECIMALS)) for r in _cycle_rows(item, str(live_cycle), live_cycle)]
     kept = []
     for sale in sorted(sales, key=lambda t: t.time_s, reverse=True):
         if sale.unit_price is None:
@@ -167,7 +231,7 @@ async def fetch_item_prices(
         return cached
     fetch = await fetch_parsed_trades(base_url=base_url, api_key=api_key, client=client)
     sales = [t for t in fetch.parsed if not t.is_rollup and t.item == item]
-    if sales and str(cycle) in _history_rows(item):
+    if sales and _cycle_rows(item, str(cycle), cycle):
         offset = await _clock_offset(base_url, api_key, client)
         sales = unpaired_ledger(sales, item, cycle, offset)
     payload = build_payload(
@@ -198,3 +262,4 @@ async def _clock_offset(
 def clear_cache() -> None:
     _cache.clear()
     _history.cache_clear()
+    _LOG_CACHE.clear()
