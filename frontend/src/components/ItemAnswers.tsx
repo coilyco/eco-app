@@ -8,6 +8,7 @@ import { formatCount, formatMoney, prettifyEcoName } from "../lib/format"
 import { hasNoPastSales, isTypicalCycle, POOLED_CURRENCY, type PriceNorm } from "../lib/priceNorm"
 import type { PriceSuggestion } from "../lib/priceSuggestion"
 import type { Recipe, RecipeIndex } from "../lib/recipesApi"
+import type { VolumeClass } from "../lib/priceList"
 
 // The short answers under an item's name: what it sells for, where to buy it, who buys it, how to make it. Each jumps to the section that says why. docs/frontend/item-pages.md.
 
@@ -24,6 +25,8 @@ interface Props {
   makes: Recipe[]
   recipes: RecipeIndex | null | undefined
   recipesFailed: boolean
+  /** A low-volume item shows its last sale, never an average or an ask. */
+  volume: VolumeClass
 }
 
 // A shelf that is stocked now beats a price remembered from a past sale.
@@ -68,6 +71,7 @@ export default function ItemAnswers({
   makes,
   recipes,
   recipesFailed,
+  volume,
 }: Props) {
   const sell = pivot ? bestOffer(pivot.summary.supply.offers) : undefined
   const buy = pivot ? bestOffer(pivot.summary.demand.offers) : undefined
@@ -75,7 +79,18 @@ export default function ItemAnswers({
 
   const noHistory = pivot ? hasNoPastSales(pivot.norm) : false
   let price: ReactNode = none(noHistory ? "No price yet, and no past cycle sold it." : "No price yet.")
-  if (suggestion && pivot) {
+  const lastSale = pivot?.trades.find((t) => t.unitPrice !== null)?.unitPrice
+  if (volume === "low" && pivot) {
+    price =
+      lastSale != null ? (
+        <>
+          <span className="item-price__value">{formatMoney(lastSale)}</span>
+          <span className="item-answers-where">last sale, {formatCount(pivot.tradeCount)} this cycle</span>
+        </>
+      ) : (
+        none("No sale this cycle yet.")
+      )
+  } else if (suggestion && pivot) {
     price = (
       <>
         <ItemPrice price={suggestion.ask} norm={pivot.norm} currency={POOLED_CURRENCY} prefix="ask " suffix=" per unit" />
@@ -110,7 +125,7 @@ export default function ItemAnswers({
       )}
       {pivot && (
         <>
-          <Answer label="Price" to={hasPriceSection ? "price-suggestion" : undefined} testId="item-answer-price">
+          <Answer label="Price" to={volume === "low" ? "sale-prices" : hasPriceSection ? "price-suggestion" : undefined} testId="item-answer-price">
             {price}
           </Answer>
           <Answer label="Buy" to={hasShelfSections ? "where-to-buy" : undefined} testId="item-answer-buy">

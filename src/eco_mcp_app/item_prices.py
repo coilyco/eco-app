@@ -18,6 +18,7 @@ import gzip
 import hashlib
 import json
 import os
+import statistics
 import time
 from functools import cache
 from typing import Any
@@ -61,6 +62,24 @@ def _history() -> dict[str, Any] | None:
     if path is None:
         return None
     return json.loads(gzip.decompress(path.read_bytes()))
+
+
+def typical_cycle_sales(item: str, live_cycle: int | None) -> int | None:
+    """The item's usual sales in one past cycle: the median over the earlier cycles it sold in.
+
+    None when no earlier cycle sold it, or the history file is missing. The item page reads
+    it to pick which end of the price list to lead with (COI-5841)."""
+    data = _history()
+    table = norms.load()
+    name = table.key(item) if table else None
+    if data is None or name is None or name not in data["items"]:
+        return None
+    counts = [
+        len(rows)
+        for cycle, rows in data["items"][name].items()
+        if rows and (live_cycle is None or int(cycle) < live_cycle)
+    ]
+    return round(statistics.median(counts)) if counts else None
 
 
 def history_groups(

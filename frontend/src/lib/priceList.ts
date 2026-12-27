@@ -49,3 +49,15 @@ export function histogram(prices: number[], bins = HISTOGRAM_BINS): Bin[] {
 export function pagesFor(count: number, size = PRICE_PAGE_SIZE): number {
   return Math.max(1, Math.ceil(count / size))
 }
+
+export type VolumeClass = "low" | "middle" | "high"
+
+// How many sales an item usually has in one cycle decides which end of the page leads (COI-5841). The cut points come from the ledger's real spread: 1,437 of 1,666 items sell under 20 a cycle, 82 sell 50 or more.
+export const LOW_SALES_BELOW = 20
+export const HIGH_SALES_FROM = 50
+
+/** An item no earlier cycle sold (null) reads as low, since there is no history to lead with. */
+export function volumeClass(typicalCycleSales: number | null | undefined): VolumeClass {
+  if (typicalCycleSales == null || typicalCycleSales < LOW_SALES_BELOW) return "low"
+  return typicalCycleSales >= HIGH_SALES_FROM ? "high" : "middle"
+}

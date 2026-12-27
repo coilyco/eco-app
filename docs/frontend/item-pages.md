@@ -16,12 +16,26 @@ The price row and the Suggested price block show with no `show=` flag. That flag
 
 The list also holds every item a past cycle priced that this cycle has not touched yet, as a row with `pastOnly` and no trades (COI-5360), so a new cycle prices from it before anything sells. `norms.add_past_items` adds them, linking each by the baseline's id, then the recipe graph's, then the id spelled from its name. About 120 names no spelling reaches, mostly paint buckets, are left out.
 
+## Sections open on a click
+
+Every section after the short answers is a `components/Disclosure.tsx`: a title and one figure stay on screen, the body opens on a click (COI-5841). A link into a section opens it (`#how-to-make`, `#recipe-<name>`, the short answers' jumps), and a reader's own click wins over the default from then on. Numbers carry their meaning in their labels, so a section holds rows like "Sales this cycle 20, 0.14 to 0.4 each" and a line of prose only where a figure cannot say it.
+
+## Which end leads
+
+How many sales an item usually has in one cycle picks the layout. The server reads it as `typicalCycleSales` on `/preview/item.json`, the median over the earlier cycles that sold it (`item_prices.typical_cycle_sales`). `lib/priceList.ts` owns the cut points, measured from the 1,666 items in the norms file on 2026-12-27:
+
+* **Low, under 20.** 1,437 items, Skid Steer is 2. The plain price list leads and is open, and no aggregate shows: no suggested price, no typical price, no range. The Price answer reads the last sale. An item no earlier cycle sold reads as low.
+* **Middle, 20 to 49.** 147 items. Aggregates and the list are both open.
+* **High, 50 or more.** 82 items, Dirt is 59, Corn 65, Iron Bar 201. The suggested price and the histogram lead, and the list and timeline start closed.
+
+No item has thousands of sales in one cycle, the busiest item-cycle is about 500. Thousands are only totals across cycles, so every item's full list exists and is never dropped, only collapsed.
+
 ## Every sale price
 
-Under "Every sale price" (COI-5743, `components/ItemPriceList.tsx`) a reader loads every price the item has sold at, as bare numbers, newest first, 100 to a page, with a histogram of the same numbers. Nothing is sampled, deduped or capped, and no player, store or currency name rides along.
+Under "Every sale price" (COI-5841, `components/ItemPriceList.tsx`) a reader gets every price the item has sold at, as bare numbers, newest first, 100 to a page, and under "Price spread" a histogram of the same numbers. Nothing is sampled, deduped or capped, and no player, store or currency name rides along.
 
-* **Lazy.** `/preview/item-prices.json?item=<pivot id>` loads on the button, never with the page, so a first visit stays under the weight cap. A trade-heavy item runs to thousands of prices.
-* **Groups.** The reply holds one group per source and cycle, newest first (`item_prices.py`). The `live` group is the current cycle's trade ledger. Hourly rollup rows carry no item or price, so `rollupTrades` counts what they leave out. With more than one group the page offers a cycle filter that narrows list and chart together.
+* **Lazy.** `/preview/item-prices.json?item=<pivot id>` loads only once one of the two sections is open, never with the page, so a first visit stays under the weight cap.
+* **Groups.** The reply holds one group per source and cycle, newest first (`item_prices.py`). The `live` group is the current cycle's trade ledger. Hourly rollup rows carry no item or price, so `rollupTrades` counts what they leave out. With more than one group the sections offer a cycle filter that narrows list and chart together, each option carrying its count.
 * **History.** Each `history` group is one earlier cycle from `data/eco_trades_prices.json.gz`, every #eco-trades sale as an item, a price, a cycle and a time, with no name of any kind. `just trades-baseline prices RAW.jsonl... --latest-cycle N` builds it from the same dump and cycle boundaries as the norms. The live cycle's share of it stops where the ledger's detailed rows begin, found from the world clock, so a sale in both is listed once. With no world clock that share is left out.
 * **Plain numbers.** The list skips `ItemPrice` and its norm note on purpose, because Kai asked for plain numbers.
 

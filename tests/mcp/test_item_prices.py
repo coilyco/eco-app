@@ -189,3 +189,45 @@ def test_without_a_world_clock_the_live_cycles_history_is_left_out(
         .json()
     )
     assert [(g["source"], g["cycle"]) for g in body["groups"]] == [("live", 14), ("history", 12)]
+
+
+def test_typical_cycle_sales_is_the_median_of_earlier_cycles(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    rows = {
+        "10": [[1, 0.5]] * 4,
+        "11": [[1, 0.5]] * 60,
+        "12": [[1, 0.5]] * 10,
+        "13": [[1, 0.5]] * 500,  # the live cycle never counts toward its own typical
+    }
+    monkeypatch.setattr(
+        item_prices, "_bundled_data_path", lambda _name: _history_file(tmp_path, rows)
+    )
+    item_prices.clear_cache()
+    assert item_prices.typical_cycle_sales("IronBarItem", 13) == 10
+    assert item_prices.typical_cycle_sales("IronBarItem", None) == 35
+    assert item_prices.typical_cycle_sales("NopeItem", 13) is None
+
+
+@respx.mock
+def test_the_item_pivot_carries_the_typical_cycle_sales(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    rows = {"10": [[1, 0.5]] * 3, "11": [[1, 0.5]] * 5, "12": [[1, 0.5]] * 9}
+    monkeypatch.setattr(
+        item_prices, "_bundled_data_path", lambda _name: _history_file(tmp_path, rows)
+    )
+    item_prices.clear_cache()
+    _mock()
+    for url in (
+        f"{BASE}/api/v1/exporter/actions?actionName={a}"
+        for a in ("ItemCraftedAction", "HarvestOrHunt", "ChopTree", "DigOrMine")
+    ):
+        respx.get(url).mock(return_value=httpx.Response(200, text=""))
+    respx.get(f"{BASE}/api/v1/stores").mock(return_value=httpx.Response(404))
+    pivot = (
+        TestClient(create_app())
+        .get("/preview/item.json", params={"server": BASE, "item": "IronBarItem"})
+        .json()
+    )
+    assert pivot["typicalCycleSales"] == 5
