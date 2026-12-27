@@ -583,9 +583,20 @@ class Norms:
         Basis is Jev's pick on #8423: the cross-cycle stage median times the live
         cycle's basketIndex, the same basis as `referencePrice`. Sold and Bought
         lines pool, one observation per trade line."""
+        from . import tag_words
         from . import upgrade_words as uw
 
+        # A question names a thing ("wood log pricing"), and the thing may be a tag
+        # (COI-4522). The words as given are tried first, so a name holding an asking
+        # word still resolves whole.
+        asked = tag_words.strip_asking(word or "")
+        phrases = list(dict.fromkeys(p for p in (word or "", asked.text) if p))
+        tag = next((t for p in phrases if (t := tag_words.find_tag(p))), None)
         name, miss, qualifier = self.find_qualified(word, catalog, stage)
+        if name is None and not miss and asked.text and asked.text != word:
+            name, miss, qualifier = self.find_qualified(asked.text, catalog, stage)
+        if tag is not None and (asked.wants_tag or name is None):
+            return tag_words.tag_answer(self, tag, word, ctx)
         if name is None:
             missing: dict[str, Any] = {
                 "query": word,
@@ -609,6 +620,9 @@ class Norms:
             "traded": name in self.items,
             "stages": [],
         }
+        if tag is not None:
+            # The words name an item and a tag, and only the player knows which they meant.
+            out["alsoTag"] = {"tag": tag.tag, "name": tag.name}
         if qualifier is not None:
             out["stageQuery"] = qualifier
             out["stage"] = uw.parse_stage(qualifier)
@@ -1101,6 +1115,10 @@ def _stage_lead(payload: dict[str, Any]) -> str | None:
 
 def price_by_stage_markdown(payload: dict[str, Any]) -> str:
     """The readable block for `price_by_stage`: one line per stage, nothing else priced."""
+    if payload.get("kind") == "tag":
+        from .tag_words import tag_markdown
+
+        return tag_markdown(payload)
     if payload.get("resolved") is None or not payload.get("traded", True):
         return str(payload["reply"])
     head = f"**{payload['item']}**, median trade price per upgrade stage"

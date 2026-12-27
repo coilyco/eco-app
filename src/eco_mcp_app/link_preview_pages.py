@@ -617,6 +617,8 @@ async def _find(fetch: Fetch, params: Params) -> Preview | None:
         if tag.lower() == key:
             return await tag_preview(fetch, tag, params.get("show", ""))
     answer = await fetch(f"/preview/price_by_stage.json?item={quote(words)}")
+    if answer and answer.get("kind") == "tag":
+        return await tag_preview(fetch, answer["tag"], params.get("show", ""))
     if answer and answer.get("resolved"):
         item = answer.get("itemId") or re.sub(r"[^A-Za-z0-9]", "", answer["resolved"])
         return await item_preview(fetch, item, params.get("show", ""))

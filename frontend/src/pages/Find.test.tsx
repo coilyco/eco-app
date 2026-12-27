@@ -21,15 +21,21 @@ function renderFind(q: string) {
   )
 }
 
+// What price_by_stage answers for the words these tests send it.
+const ANSWERS: Record<string, unknown> = {
+  "wood log pricing": { resolved: null, kind: "tag", tag: "Wood", tagName: "Wood" },
+  "birch log": { resolved: "Birch Log", itemId: "BirchLogItem" },
+}
+
 beforeEach(() => {
   resetCatalog()
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (url: string) =>
-      url.startsWith("/preview/recipes.json")
-        ? new Response(JSON.stringify(SEARCH_INDEX))
-        : new Response(JSON.stringify({ resolved: null, candidates: [] })),
-    ),
+    vi.fn(async (url: string) => {
+      if (url.startsWith("/preview/recipes.json")) return new Response(JSON.stringify(SEARCH_INDEX))
+      const words = decodeURIComponent(url.split("item=")[1] ?? "")
+      return new Response(JSON.stringify(ANSWERS[words] ?? { resolved: null, candidates: [] }))
+    }),
   )
 })
 

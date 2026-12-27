@@ -209,6 +209,20 @@ def test_an_unknown_name_gets_no_preview(path: str, params: dict[str, str]) -> N
     assert build(path, **params) is None
 
 
+def test_find_lands_on_the_tag_price_by_stage_names() -> None:
+    """Only price_by_stage's answer takes "wood log pricing" to Wood (COI-4522)."""
+
+    async def fetch(url: str) -> Any:
+        if urlsplit(url).path == "/preview/price_by_stage.json":
+            return {"kind": "tag", "tag": "Wood", "resolved": None}
+        return await fake_fetch(url)
+
+    found = asyncio.run(link_preview_pages.build(fetch, "/find", {"q": "wood log pricing"}))
+    tag = asyncio.run(link_preview_pages.build(fake_fetch, "/tag", {"id": "Wood"}))
+    assert found is not None and tag is not None
+    assert (found.title, found.description) == (tag.title, tag.description)
+
+
 def test_unrecognized_query_words_never_reach_the_url() -> None:
     preview = build("/recipes", skill="Nonsense", ingredient="Wood", utm="x")
     assert preview is not None
