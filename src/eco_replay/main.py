@@ -119,8 +119,6 @@ def _fetch_from_file(
     citizen: str | None,
     type_: str | None,
     limit: int,
-    since: int | None = None,
-    before_id: int | None = None,
 ) -> list[dict]:
     newest: deque[dict[str, Any]] = deque(maxlen=max(1, min(limit, 1000)))
     for row in _iter_jsonl(file_path):
@@ -128,40 +126,18 @@ def _fetch_from_file(
             continue
         if type_ and row.get("type") != type_:
             continue
-        # The mod's own bounds: `since` keeps unixTime >= since, `beforeId` keeps id < beforeId.
-        if since is not None and not _at_least(row.get("unixTime"), since):
-            continue
-        if before_id is not None and row["id"] >= before_id:
-            continue
         newest.append(row)
     return list(reversed(newest))
-
-
-def _at_least(value: Any, bound: int) -> bool:
-    return isinstance(value, int) and not isinstance(value, bool) and value >= bound
-
-
-def _upstream_headers(api_key: str | None) -> dict[str, str]:
-    key = api_key or UPSTREAM_API_KEY
-    return {"X-API-Key": key} if key else {}
 
 
 async def fetch_events(
     citizen: str | None = None,
     type_: str | None = None,
     limit: int = 100,
-    since: int | None = None,
-    before_id: int | None = None,
-    api_key: str | None = None,
 ) -> list[dict]:
-    """Newest-first rows, from the JSONL file, the mod's HTTP endpoint, or the mock set.
-
-    `since` is Unix seconds, inclusive. `before_id` keeps rows with a smaller id, which
-    is how a caller pages back. `api_key` overrides `UPSTREAM_API_KEY` for the HTTP source.
-    """
     if ECO_REPLAY_FILE:
         try:
-            return _fetch_from_file(ECO_REPLAY_FILE, citizen, type_, limit, since, before_id)
+            return _fetch_from_file(ECO_REPLAY_FILE, citizen, type_, limit)
         except OSError as error:
             raise ReplayUpstreamUnavailableError from error
 
@@ -171,11 +147,7 @@ async def fetch_events(
             params["citizen"] = citizen
         if type_:
             params["type"] = type_
-        if since is not None:
-            params["since"] = since
-        if before_id is not None:
-            params["beforeId"] = before_id
-        headers = _upstream_headers(api_key)
+        headers = {"X-API-Key": UPSTREAM_API_KEY} if UPSTREAM_API_KEY else {}
         try:
             async with httpx.AsyncClient(timeout=5.0) as client:
                 resp = await client.get(ECO_REPLAY_UPSTREAM_URL, params=params, headers=headers)
@@ -192,10 +164,6 @@ async def fetch_events(
         rows = [r for r in rows if r["citizen"] == citizen]
     if type_:
         rows = [r for r in rows if r["type"] == type_]
-    if since is not None:
-        rows = [r for r in rows if _at_least(r["unixTime"], since)]
-    if before_id is not None:
-        rows = [r for r in rows if isinstance(r["id"], int) and r["id"] < before_id]
     return rows[:limit]
 
 
@@ -203,7 +171,7 @@ def _stats_from_file(file_path: str) -> dict:
     return {"ready": True, "total": sum(1 for _ in _iter_jsonl(file_path))}
 
 
-async def fetch_stats(api_key: str | None = None) -> dict:
+async def fetch_stats() -> dict:
     """Mirror the mod's `/api/v1/events/stats`: `{ ready, total }`."""
     if ECO_REPLAY_FILE:
         try:
@@ -212,7 +180,7 @@ async def fetch_stats(api_key: str | None = None) -> dict:
             raise ReplayUpstreamUnavailableError from error
 
     if ECO_REPLAY_UPSTREAM_URL:
-        headers = _upstream_headers(api_key)
+        headers = {"X-API-Key": UPSTREAM_API_KEY} if UPSTREAM_API_KEY else {}
         try:
             async with httpx.AsyncClient(timeout=5.0) as client:
                 resp = await client.get(f"{ECO_REPLAY_UPSTREAM_URL}/stats", headers=headers)
