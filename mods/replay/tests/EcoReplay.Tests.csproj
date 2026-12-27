@@ -17,6 +17,7 @@
     <Compile Include="../src/BodySerializer.cs" />
     <Compile Include="../src/CraftedIterationBody.cs" />
     <Compile Include="../src/EventStore.cs" />
+    <Compile Include="../src/TradeLog.cs" />
   </ItemGroup>
 
   <ItemGroup>
