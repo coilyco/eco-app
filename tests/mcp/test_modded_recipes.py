@@ -25,6 +25,7 @@ from eco_mcp_app import recipes as recipes_mod
 from eco_mcp_app.recipes import (
     MODDED_EXPORT_ENV,
     MODS_DIR_ENV,
+    SERVER_START_STAMP,
     SOURCE_KIND_MODDED_EXPORT,
     VANILLA_FALLBACK_NOTE,
     load_recipe_index,
@@ -226,6 +227,54 @@ def test_a_mod_change_after_the_export_makes_it_stale(
     assert result["serverSpecific"] is False
     assert VANILLA_FALLBACK_NOTE in result["warnings"]
     assert "before the installed mods last changed" in _refusal()
+
+
+def _staged_mods_with_stamp(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, started_at: datetime | str
+) -> Path:
+    """An hour-old export, a mod file changed just now, and the server's start stamp beside it."""
+    hour_ago = (datetime.now(UTC) - timedelta(hours=1)).isoformat()
+    path = _write(tmp_path, _export(ExportedAt=hour_ago))
+    mods = tmp_path / "Mods" / "UserCode" / "FishingReloaded"
+    mods.mkdir(parents=True)
+    (mods / "ProcessRawFish.cs").write_text("// staged by hand")
+    stamp = started_at if isinstance(started_at, str) else started_at.isoformat()
+    (tmp_path / SERVER_START_STAMP).write_text(stamp + "\n")
+    monkeypatch.setenv(MODDED_EXPORT_ENV, str(path))
+    monkeypatch.setenv(MODS_DIR_ENV, str(tmp_path / "Mods"))
+    return path
+
+
+def test_a_mod_staged_after_the_server_started_does_not_stale_the_export(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """COI-5840: a hand-staged file waits for the next restart, so the export still matches."""
+    _staged_mods_with_stamp(tmp_path, monkeypatch, datetime.now(UTC) - timedelta(minutes=30))
+
+    result = load_recipe_index().to_dict()
+
+    assert result["serverSpecific"] is True
+    assert VANILLA_FALLBACK_NOTE not in result["warnings"]
+
+
+def test_a_mod_installed_before_the_server_started_still_stales_an_older_export(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A restart that loaded changed mods leaves an export written before them behind."""
+    _staged_mods_with_stamp(tmp_path, monkeypatch, datetime.now(UTC) + timedelta(minutes=10))
+
+    result = load_recipe_index().to_dict()
+
+    assert result["serverSpecific"] is False
+    assert "before the installed mods last changed" in _refusal()
+
+
+def test_an_unreadable_start_stamp_keeps_the_older_rule(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _staged_mods_with_stamp(tmp_path, monkeypatch, "not a time")
+
+    assert load_recipe_index().to_dict()["serverSpecific"] is False
 
 
 def test_a_refusal_is_logged_once_and_stays_on_every_cached_answer(

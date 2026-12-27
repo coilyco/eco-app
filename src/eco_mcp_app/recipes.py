@@ -68,6 +68,12 @@ SOURCE_KIND_VANILLA_SEED = "vanilla-seed"
 # default: deploys without it serve the vanilla seed, labelled as such.
 MODDED_EXPORT_ENV = "ECO_MODDED_RECIPE_EXPORT"
 
+# Written by the host beside the export: the server's process start as an ISO-8601 UTC time.
+SERVER_START_STAMP = "server-started-at"
+# Eco compiles UserCode about 20 s after the process starts (kserv boot log, 12-26), so a change
+# inside this window after the stamp is still loaded.
+SERVER_COMPILE_GRACE_S = 120.0
+
 # Shown to players when the modded export is refused. Names no env var, path or age (COI-5743).
 VANILLA_FALLBACK_NOTE = (
     "These are the base game's recipes, not this server's modded set, "
@@ -584,25 +590,29 @@ def _load_modded_export() -> tuple[RecipeIndex | None, str | None]:
             _MODDED_CACHE[key] = parsed
     if parsed.early_refusal:
         return None, parsed.early_refusal
-    stale = _export_staleness(parsed.exported_at_iso) or _mods_changed_since(parsed.exported_at_iso)
+    stale = _export_staleness(parsed.exported_at_iso) or _mods_changed_since(
+        parsed.exported_at_iso, path.parent
+    )
     if stale is not None:
         return None, f"{MODDED_EXPORT_ENV}={configured} {stale}"
     return parsed.index, parsed.late_refusal
 
 
 # Newest change under the mods tree, as (computed_at_monotonic, ctime). One walk a minute at most.
-_MODS_CHANGED_CACHE: dict[str, tuple[float, float | None]] = {}
+_MODS_CHANGED_CACHE: dict[tuple[str, float | None], tuple[float, float | None]] = {}
 _MODS_WALK_CAP = 50_000
 
 
-def _newest_mod_change(root: str) -> float | None:
+def _newest_mod_change(root: str, loaded_by: float | None = None) -> float | None:
     """Newest ctime under the mods tree, or None when it cannot be read.
 
     ctime, not mtime: an install by unzip or `rsync -a` keeps the source mtimes, which can predate
-    the export, but nothing can backdate the ctime the install itself sets.
+    the export, but nothing can backdate the ctime the install itself sets. With `loaded_by`, a
+    change after that instant is skipped: it is on disk but the server has not compiled it yet.
     """
     now = time.monotonic()
-    cached = _MODS_CHANGED_CACHE.get(root)
+    cache_key = (root, loaded_by)
+    cached = _MODS_CHANGED_CACHE.get(cache_key)
     if cached is not None and now - cached[0] < 60:
         return cached[1]
     newest: float | None = None
@@ -614,24 +624,45 @@ def _newest_mod_change(root: str) -> float | None:
                 for entry in entries:
                     seen += 1
                     st = entry.stat(follow_symlinks=False)
-                    newest = st.st_ctime if newest is None else max(newest, st.st_ctime)
+                    if loaded_by is None or st.st_ctime <= loaded_by:
+                        newest = st.st_ctime if newest is None else max(newest, st.st_ctime)
                     if entry.is_dir(follow_symlinks=False):
                         stack.append(entry.path)
     except OSError:
         newest = None
-    _MODS_CHANGED_CACHE[root] = (now, newest)
+    _MODS_CHANGED_CACHE[cache_key] = (now, newest)
     return newest
 
 
-def _mods_changed_since(exported_at_iso: str | None) -> str | None:
+def _server_loaded_by(export_dir: Path) -> float | None:
+    """When the running server compiled its mods, from the stamp the host writes beside the export.
+
+    Eco compiles UserCode once, shortly after the process starts, so a file changed later waits
+    for the next restart. None when the stamp is absent or unreadable, which keeps the older rule
+    that any change on disk after the export makes it stale.
+    """
+    try:
+        text = (export_dir / SERVER_START_STAMP).read_text().strip()
+        started = datetime.fromisoformat(text.replace("Z", "+00:00"))
+    except (OSError, ValueError):
+        return None
+    if started.tzinfo is None:
+        started = started.replace(tzinfo=UTC)
+    return started.timestamp() + SERVER_COMPILE_GRACE_S
+
+
+def _mods_changed_since(exported_at_iso: str | None, export_dir: Path | None = None) -> str | None:
     """Say the export predates the installed mods, or None when it does not or nobody can tell.
 
     Needs the mods tree mounted at ECO_MODS_DIR (COI-764). Unmounted, only the age bound applies.
+    With a server-start stamp beside the export, only changes the server has loaded count, because
+    a hand-staged file that waits for the next restart does not change what the export describes.
     """
     root = (os.environ.get(MODS_DIR_ENV) or "").strip()
     if not root or not exported_at_iso:
         return None
-    newest = _newest_mod_change(root)
+    loaded_by = _server_loaded_by(export_dir) if export_dir is not None else None
+    newest = _newest_mod_change(root, loaded_by)
     if newest is None:
         return None
     try:
