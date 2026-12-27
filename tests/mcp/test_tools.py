@@ -56,7 +56,46 @@ def test_bound_rows_truncates_and_says_so() -> None:
     _bound_rows(payload, 50, "trades")
     assert payload["trades"] == list(range(50))
     assert any("showing 50 of 500 rows" in w for w in payload["warnings"])
-    assert any("limit=0" in w for w in payload["warnings"])
+    assert any("a larger limit shows more rows" in w for w in payload["warnings"])
+
+
+def test_truncation_hints_never_steer_model_callers_to_limit_zero() -> None:
+    """A model caller that follows a limit=0 hint pulls the whole population and
+    overruns its client's cap mid-JSON (COI-6074). Every hint narrows instead."""
+    from eco_mcp_app.server import (
+        _bound_nested_rows,
+        _bound_rows,
+        _bound_section_rows,
+        _fit_directory,
+        _shorten_directory_lists,
+        _thin_series,
+    )
+
+    rows: dict[str, Any] = {"trades": list(range(500))}
+    _bound_rows(rows, 50, "trades")
+    nested: dict[str, Any] = {"groups": [{"key": "a", "players": list(range(30))}]}
+    _bound_nested_rows(nested, 5, "groups", "players")
+    section: dict[str, Any] = {"players": {"onlineNames": list(range(30))}}
+    _bound_section_rows(section, 5, "players", "onlineNames")
+    series: dict[str, Any] = {"population": list(range(1000))}
+    _thin_series(series, 10, "population")
+    store = {"name": "s", "topItems": list(range(20)), "topCounterparties": list(range(20))}
+    directory: dict[str, Any] = {"stores": [dict(store) for _ in range(40)], "traders": []}
+    _shorten_directory_lists(directory, 3)
+    _fit_directory(directory, 500)
+
+    hints = {
+        "rows": (rows, "a larger limit shows more rows"),
+        "nested": (nested, "a larger limit shows more rows"),
+        "section": (section, "a larger limit shows more rows"),
+        "series": (series, "a larger limit keeps more samples"),
+        "directory": (directory, "pass store or item"),
+    }
+    for name, (payload, expected) in hints.items():
+        warnings = payload["warnings"]
+        assert warnings, name
+        assert all("limit=0" not in w for w in warnings), (name, warnings)
+        assert any(expected in w for w in warnings), (name, warnings)
 
 
 def test_bound_rows_leaves_short_lists_and_limit_zero_alone() -> None:

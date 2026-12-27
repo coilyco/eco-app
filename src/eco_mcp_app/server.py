@@ -1074,6 +1074,13 @@ def _resolve_limit(args: dict[str, Any], default: int = MCP_ROW_LIMIT) -> int:
     return max(value, 0)
 
 
+# Truncation hints never point a model caller at limit=0: a whole-population
+# response overruns client caps and arrives cut mid-JSON (COI-6074). The SPA
+# still passes limit=0 on its own.
+_MORE_ROWS_HINT = "a larger limit shows more rows"
+_MORE_SAMPLES_HINT = "a larger limit keeps more samples"
+
+
 _DIRECTORY_NESTED = {
     "stores": ("topItems", "topCounterparties"),
     "traders": ("topSells", "topBuys"),
@@ -1093,8 +1100,7 @@ def _shorten_directory_lists(payload: dict[str, Any], keep: int) -> None:
     if shortened:
         payload.setdefault("warnings", []).append(
             f"each row's {', '.join(f for fs in _DIRECTORY_NESTED.values() for f in fs)} "
-            f"is cut to its top {keep}; pass store or item for whole matching rows, or "
-            "limit=0 for everything"
+            f"is cut to its top {keep}; pass store or item for whole matching rows"
         )
 
 
@@ -1145,7 +1151,7 @@ def _fit_directory(payload: dict[str, Any], max_bytes: int) -> None:
     if dropped:
         payload.setdefault("warnings", []).append(
             f"dropped {dropped} more row(s) to fit the response under {max_bytes:,} bytes; "
-            "narrow store or item, or pass limit=0 for everything"
+            "pass store or item to read the rows that matter"
         )
 
 
@@ -1215,8 +1221,8 @@ def _bound_rows(payload: dict[str, Any], limit: int, *keys: str) -> None:
         total = len(rows)
         parent[leaf] = rows[:limit]
         payload.setdefault("warnings", []).append(
-            f"{key}: showing {limit:,} of {total:,} rows; pass limit=0 for all of them "
-            "(the summary fields above already cover every row)"
+            f"{key}: showing {limit:,} of {total:,} rows; the summary fields above "
+            f"already cover every row, and {_MORE_ROWS_HINT}"
         )
 
 
@@ -1272,7 +1278,7 @@ def _bound_nested_rows(payload: dict[str, Any], limit: int, key: str, inner: str
         group[inner] = rows[:limit]
         payload.setdefault("warnings", []).append(
             f"{key}.{group.get('key')}.{inner}: showing {limit:,} of {total:,} rows; "
-            "pass limit=0 for all of them"
+            f"{_MORE_ROWS_HINT}"
         )
 
 
@@ -1294,8 +1300,8 @@ def _bound_section_rows(payload: dict[str, Any], limit: int, section: str, key: 
     total = len(rows)
     inner[key] = rows[:limit]
     payload.setdefault("warnings", []).append(
-        f"{section}.{key}: showing {limit:,} of {total:,} rows; pass limit=0 for all of them "
-        "(the counts beside it already cover every row)"
+        f"{section}.{key}: showing {limit:,} of {total:,} rows; the counts beside it "
+        f"already cover every row, and {_MORE_ROWS_HINT}"
     )
 
 
@@ -1334,7 +1340,7 @@ def _thin_series(payload: dict[str, Any], limit: int, *keys: str) -> None:
         parent[leaf] = thinned
         payload.setdefault("warnings", []).append(
             f"{key}: thinned to {len(thinned):,} evenly-spaced samples of "
-            f"{len(points):,} (endpoints preserved); pass limit=0 for every sample"
+            f"{len(points):,} (endpoints preserved); {_MORE_SAMPLES_HINT}"
         )
 
 
@@ -2138,7 +2144,7 @@ def build_server(
                 species_payload["populationTotalSamples"] = len(samples)
                 species_payload.setdefault("warnings", []).append(
                     f"population: thinned to {len(thinned):,} evenly-spaced samples of "
-                    f"{len(samples):,} (endpoints preserved); pass limit=0 for every sample"
+                    f"{len(samples):,} (endpoints preserved); {_MORE_SAMPLES_HINT}"
                 )
             return CallToolResult(
                 content=[

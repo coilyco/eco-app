@@ -257,8 +257,8 @@ async def test_online_names_are_bounded_and_say_so(
     assert len(payload["players"]["onlineNames"]) == kept
     assert payload["players"]["online"] == total, "the count still covers every player"
     assert payload["warnings"] == [
-        f"players.onlineNames: showing {kept:,} of {total:,} rows; pass limit=0 for all of them "
-        "(the counts beside it already cover every row)"
+        f"players.onlineNames: showing {kept:,} of {total:,} rows; the counts beside it "
+        "already cover every row, and a larger limit shows more rows"
     ]
     assert list(payload)[:2] == ["view", "warnings"], "caveats lead the JSON (COI-757)"
 
@@ -315,8 +315,8 @@ async def test_government_settlements_and_titles_are_bounded_and_say_so(
     assert len(payload["titles"]) == kept
     assert payload["scope"] == "server", "scope was computed before the bound"
     assert sorted(payload["warnings"]) == sorted(
-        f"{key}: showing {kept:,} of 60 rows; pass limit=0 for all of them "
-        "(the summary fields above already cover every row)"
+        f"{key}: showing {kept:,} of 60 rows; the summary fields above already cover "
+        "every row, and a larger limit shows more rows"
         for key in ("settlements", "titles")
     )
     assert f"60 settlements, first {kept} shown" in markdown, "the header keeps the true count"
