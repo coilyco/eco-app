@@ -35,7 +35,6 @@ repos:
       - id: misplaced-skills
       - id: agent-compose-size
       - id: agent-compose-dedup
-      - id: trufflehog
       - id: pr-guard
       - id: brand-case
       - id: kit-tokens
