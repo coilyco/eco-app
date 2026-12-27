@@ -16,6 +16,14 @@ The price row and the Suggested price block show with no `show=` flag. That flag
 
 The list also holds every item a past cycle priced that this cycle has not touched yet, as a row with `pastOnly` and no trades (COI-5360), so a new cycle prices from it before anything sells. `norms.add_past_items` adds them, linking each by the baseline's id, then the recipe graph's, then the id spelled from its name. About 120 names no spelling reaches, mostly paint buckets, are left out.
 
+## Every sale price
+
+Under "Every sale price" (COI-5743, `components/ItemPriceList.tsx`) a reader loads every price the item has sold at, as bare numbers, newest first, 100 to a page, with a histogram of the same numbers. Nothing is sampled, deduped or capped, and no player, store or currency name rides along.
+
+* **Lazy.** `/preview/item-prices.json?item=<pivot id>` loads on the button, never with the page, so a first visit stays under the weight cap. A trade-heavy item runs to thousands of prices.
+* **Groups.** The reply holds one group per source and cycle, newest first. The live group is the current cycle's trade ledger (`item_prices.py`). Hourly rollup rows carry no item or price, so `rollupTrades` counts what they leave out. With more than one group the page offers a cycle filter that narrows list and chart together.
+* **Plain numbers.** The list skips `ItemPrice` and its norm note on purpose, because Kai asked for plain numbers.
+
 ## The id
 
 The key is the item id with its `Item` suffix dropped (`AcornPowderItem` becomes `AcornPowder`). `lib/itemPage.ts` owns the rule (`itemPageId`, `itemPageHref`) and `components/ItemLink.tsx` builds every item link through it.

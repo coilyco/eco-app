@@ -65,6 +65,7 @@ from .daily_keep import keep_forever
 from .dual_routes import DualRouteRegistry
 from .eco_info import fetch_eco_info_payload
 from .food import fetch_food_report
+from .item_prices import fetch_item_prices
 from .items import fetch_item_index, fetch_item_pivot
 from .labor_price import calorie_price
 from .laws import LAW_STATES, fetch_law_text
@@ -804,6 +805,25 @@ def create_app(route_registry: DualRouteRegistry | None = None) -> Starlette:
             return JSONResponse({"error": str(e)}, status_code=502)
         return JSONResponse(await _with_norms("/preview/item.json", pivot.to_dict(), server_arg))
 
+    async def preview_item_prices_json(request: Request) -> JSONResponse:
+        """`/preview/item-prices.json?item=<id>` - every sale price of one item (COI-5743).
+
+        Numbers only: no sampling, deduping or cap, and no player, store or currency
+        names. The item page loads it lazily, apart from `/preview/item.json`.
+        """
+        item = request.query_params.get("item", "").strip()
+        if not item:
+            return JSONResponse({"error": "item query param is required"}, status_code=400)
+        server_arg = request.query_params.get("server")
+        try:
+            ctx = await norms.live_context(server_arg)
+            payload = await fetch_item_prices(
+                item, ctx.cycle, base_url=server_arg, api_key=_resolve_admin_key()
+            )
+        except httpx.HTTPError as e:
+            return JSONResponse({"error": str(e)}, status_code=502)
+        return JSONResponse(payload)
+
     async def preview_price_history_json(request: Request) -> JSONResponse:
         """Current-cycle unit-price distribution and specialty unlock markers.
 
@@ -922,6 +942,7 @@ def create_app(route_registry: DualRouteRegistry | None = None) -> Starlette:
         Route("/preview/daily.json", daily_json, methods=["GET"]),
         Route("/preview/eco-info.json", preview_eco_info_json, methods=["GET"]),
         Route("/preview/item.json", preview_item_json, methods=["GET"]),
+        Route("/preview/item-prices.json", preview_item_prices_json, methods=["GET"]),
         Route("/preview/price-history.json", preview_price_history_json, methods=["GET"]),
         Route("/preview/tag-prices.json", preview_tag_prices_json, methods=["GET"]),
         Route("/preview/recipe-roi.json", preview_recipe_roi_json, methods=["GET"]),

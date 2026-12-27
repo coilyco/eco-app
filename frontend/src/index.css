@@ -2695,3 +2695,18 @@ section > .filter-row:not(:last-child) {
     gap: 0;
   }
 }
+
+/* Every sale price of an item: bare numbers in columns, one per row, so thousands scan as a list. */
+.price-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(9rem, 100%), 1fr));
+  gap: var(--k-s-1) var(--k-s-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.price-list-number {
+  font-weight: 600;
+}
