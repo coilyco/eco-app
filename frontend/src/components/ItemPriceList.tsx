@@ -71,7 +71,7 @@ function CycleSelect({ data, value, onChange }: { data: ItemPrices; value: strin
   return (
     <div className="filter-row">
       <select
-        className="filter-select"
+        className="k-select filter-select"
         value={value}
         onChange={(e) => onChange(e.target.value)}
         aria-label="Cycle"
@@ -109,7 +109,7 @@ export default function ItemPriceList({ item, label, volume }: { item: string; l
   }
   const waiting = (
     <>
-      {!data && !plane.error && <Card as="p" className="empty-note">Loading…</Card>}
+      {!data && !plane.error && <Card as="p" className="k-empty empty-note">Loading…</Card>}
       {plane.error && (
         <Card as="p" className="empty-note" data-testid="item-prices-error">
           The prices can't load right now. Try again in a minute.

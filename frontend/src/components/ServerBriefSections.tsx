@@ -124,7 +124,7 @@ export function NotesSection({ brief }: { brief: ServerBrief }) {
       <SectionHeading id="home-notes" title="Good to know" />
       <ul className="k-card-grid" data-testid="home-notes">
         {brief.gameplayNotes.map((note) => (
-          <Card as="li" key={note.title} className="k-card">
+          <Card as="li" key={note.title}>
             <h3 className="k-card__name">{note.title}</h3>
             <p className="k-card__claim">{note.body}</p>
           </Card>

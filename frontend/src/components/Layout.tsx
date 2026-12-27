@@ -62,7 +62,7 @@ export default function Layout({ children, fetchedAtISO, planes = [] }: LayoutPr
           <Offline onRetry={() => planes.forEach((plane) => plane.refresh())} />
         ) : (
           <>
-            <Card className="search-card">
+            <Card>
               <ItemSearch />
             </Card>
             {children}

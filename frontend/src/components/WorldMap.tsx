@@ -109,14 +109,14 @@ function TownList({ layer, picked, onPick }: { layer: Layer; picked: Homestead |
   return (
     <div className="town-list" data-testid="town-list">
       {layer.homesteads.length === 0 ? (
-        <Card as="p" className="empty-note" data-testid="town-empty">
+        <Card as="p" className="k-empty empty-note" data-testid="town-empty">
           No homesteads yet. Once one is placed, it shows here the next time this page loads.
         </Card>
       ) : (
         <>
           <h3 className="subsection-title">Where a town can be founded now</h3>
           {zones.length === 0 ? (
-            <Card as="p" className="empty-note" data-testid="town-none">
+            <Card as="p" className="k-empty empty-note" data-testid="town-none">
               No spot has three homesteads in reach yet.
             </Card>
           ) : (
@@ -153,7 +153,7 @@ function TownList({ layer, picked, onPick }: { layer: Layer; picked: Homestead |
               <ul>
                 {g.homes.map((h) => (
                   <li key={h.owner}>
-                    <button type="button" className="button" aria-pressed={h === picked} onClick={() => onPick(h)}>
+                    <button type="button" className="k-btn" aria-pressed={h === picked} onClick={() => onPick(h)}>
                       {h.owner}
                     </button>
                   </li>
@@ -220,17 +220,17 @@ export default function WorldMap({ map, hoveredBiome }: { map: MapPayload; hover
   return (
     <div className="map-figure">
       <div className="map-controls">
-        <button type="button" className="button" aria-pressed={on} onClick={toggle}>
+        <button type="button" className="k-btn" aria-pressed={on} onClick={toggle}>
           Town layer
         </button>
         {layer && (
-          <button type="button" className="button" aria-pressed={whole} onClick={() => setWhole((w) => !w)}>
+          <button type="button" className="k-btn" aria-pressed={whole} onClick={() => setWhole((w) => !w)}>
             Whole world
           </button>
         )}
       </div>
       {on && !deeds && (
-        <Card as="p" className="empty-note" data-testid="town-unavailable">
+        <Card as="p" className="k-empty empty-note" data-testid="town-unavailable">
           The town layer can't be drawn right now, because the game server didn't send its deeds. Reload to try again.
         </Card>
       )}

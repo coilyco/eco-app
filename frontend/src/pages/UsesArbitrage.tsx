@@ -60,7 +60,7 @@ export default function UsesArbitrage() {
       </section>
 
       {!loaded && (
-        <Card as="p" className="empty-note" data-testid="arb-loading">
+        <Card as="p" className="k-empty empty-note" data-testid="arb-loading">
           Loading store prices…
         </Card>
       )}
@@ -119,7 +119,7 @@ export default function UsesArbitrage() {
 
       {loaded && (
         <section className="k-card-grid k-card-grid--condensed dir-cards">
-          <Card as={Link} className="k-card dir-card" to="/trade" data-testid="link-trade">
+          <Card as={Link} className="dir-card" to="/trade" data-testid="link-trade">
             <h2>Trade &amp; logistics →</h2>
             <p>The whole market: movers, price history, stores, and the full ledger.</p>
           </Card>

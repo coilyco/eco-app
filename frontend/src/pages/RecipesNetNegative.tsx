@@ -72,11 +72,11 @@ export default function RecipesNetNegative() {
       </section>
 
       {plane.error && !data && (
-        <Card as="p" className="empty-note" data-testid="roi-error">
+        <Card as="p" className="k-empty empty-note" data-testid="roi-error">
           The recipe returns can't load right now. Try again in a minute.
         </Card>
       )}
-      {!data && !plane.error && <Card as="p" className="empty-note">Pricing every recipe…</Card>}
+      {!data && !plane.error && <Card as="p" className="k-empty empty-note">Pricing every recipe…</Card>}
 
       {data && (
         <section aria-labelledby="roi-coverage" data-testid="roi-coverage">
@@ -110,7 +110,7 @@ export default function RecipesNetNegative() {
               <label>
                 Price per 1,000 calories{" "}
                 <input
-                  className="filter-input"
+                  className="k-input filter-input"
                   inputMode="decimal"
                   value={cal}
                   onChange={(e) => setCal(e.target.value)}
@@ -121,7 +121,7 @@ export default function RecipesNetNegative() {
               <label>
                 Price per craft minute{" "}
                 <input
-                  className="filter-input"
+                  className="k-input filter-input"
                   inputMode="decimal"
                   value={min}
                   onChange={(e) => setMin(e.target.value)}
@@ -129,7 +129,7 @@ export default function RecipesNetNegative() {
                   data-testid="roi-minute-price"
                 />
               </label>{" "}
-              <button className="button" type="submit">
+              <button className="k-btn" type="submit">
                 Reprice
               </button>
             </form>

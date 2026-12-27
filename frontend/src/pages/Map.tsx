@@ -106,7 +106,7 @@ function DriftColumn({
     <div className="eco-drift-col">
       <h3 className={`eco-drift-head eco-drift-${tone}`}>{title}</h3>
       {rows.length === 0 ? (
-        <Card as="p" className="empty-note">No species {tone === "add" ? "trending up" : "trending down"}.</Card>
+        <Card as="p" className="k-empty empty-note">No species {tone === "add" ? "trending up" : "trending down"}.</Card>
       ) : (
         <ul className="rank-rows">
           {rows.map((d) => (
@@ -167,14 +167,14 @@ function observationWindow(seconds: number | null, samples: number): string {
 function SpeciesRiskSection({ risk }: { risk: SpeciesRisk }) {
   if (risk.sourceState === "unavailable") {
     return (
-      <Card as="p" className="empty-note" data-testid="species-risk-unavailable">
+      <Card as="p" className="k-empty empty-note" data-testid="species-risk-unavailable">
         Species at risk can't be shown. It needs species counts from the server's admin data, which isn't connected, so this page doesn't guess.
       </Card>
     )
   }
   if (risk.species.length === 0) {
     return (
-      <Card as="p" className="empty-note" data-testid="species-risk-insufficient">
+      <Card as="p" className="k-empty empty-note" data-testid="species-risk-insufficient">
         There aren't enough species counts yet to tell which species are at risk.
       </Card>
     )
@@ -534,7 +534,7 @@ export default function MapPage() {
           ) : (
             <section>
               <h2 className="section-title">World map</h2>
-              <Card as="p" className="empty-note" data-testid="map-unavailable">
+              <Card as="p" className="k-empty empty-note" data-testid="map-unavailable">
                 The world map picture isn't available right now.
               </Card>
             </section>
@@ -602,12 +602,12 @@ export default function MapPage() {
                 <SpeciesRiskSection risk={snap.speciesRisk} />
                 <h3 className="subsection-title">Change this cycle</h3>
                 {!snap.adminAvailable ? (
-                  <Card as="p" className="empty-note" data-testid="eco-drift-admin">
+                  <Card as="p" className="k-empty empty-note" data-testid="eco-drift-admin">
                     Species changes need the server's admin data. Once a site admin sets the API key,
                     this shows which species are booming and which are crashing.
                   </Card>
                 ) : snap.drift.speciesWithDrift === 0 ? (
-                  <Card as="p" className="empty-note" data-testid="eco-drift-minimal">
+                  <Card as="p" className="k-empty empty-note" data-testid="eco-drift-minimal">
                     Little change so far. {snap.drift.speciesSeen} species watched, and none is up or
                     down overall yet this cycle.
                   </Card>

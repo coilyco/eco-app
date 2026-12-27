@@ -71,9 +71,9 @@ export default function UsesFood() {
           />
         </Card>
       </section>
-      {!loaded && <Card as="p" className="empty-note">Loading food in shops and what people have made…</Card>}
-      {loaded && !report && <Card as="p" className="empty-note" data-testid="food-unavailable">Food data is not available right now.</Card>}
-      {report && rows.length === 0 && <Card as="p" className="empty-note" data-testid="food-empty">None of the known foods have been listed in shops or sold yet.</Card>}
+      {!loaded && <Card as="p" className="k-empty empty-note">Loading food in shops and what people have made…</Card>}
+      {loaded && !report && <Card as="p" className="k-empty empty-note" data-testid="food-unavailable">Food data is not available right now.</Card>}
+      {report && rows.length === 0 && <Card as="p" className="k-empty empty-note" data-testid="food-empty">None of the known foods have been listed in shops or sold yet.</Card>}
       {rows.length > 0 && (
         <section data-testid="food-list">
           <h2 className="section-title">Food to check </h2>

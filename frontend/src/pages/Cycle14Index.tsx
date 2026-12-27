@@ -41,7 +41,7 @@ export default function Cycle14Index({ specs = splatSpecs() }: { specs?: SplatSp
           {specs.map((s) => {
             const still = stillFor(s)
             return (
-              <Card as={Link} className="k-card dir-card cycle-card" to={s.path} key={s.path} data-testid={`cycle-14-${s.path.slice(PREFIX.length)}`}>
+              <Card as={Link} className="dir-card cycle-card" to={s.path} key={s.path} data-testid={`cycle-14-${s.path.slice(PREFIX.length)}`}>
                 {still ? <img className="cycle-card__still" src={still} width={1200} height={630} alt="" loading="lazy" /> : null}
                 <h2>{s.title} →</h2>
                 <p>{s.description}</p>

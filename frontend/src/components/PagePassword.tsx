@@ -113,7 +113,7 @@ export default function PagePassword({
         </p>
         {discord && (
           <p>
-            <a className="button button-primary" href="/auth/discord/login" data-testid="discord-login">
+            <a className="k-btn k-btn--primary" href="/auth/discord/login" data-testid="discord-login">
               Log in with Discord
             </a>
           </p>
@@ -125,7 +125,7 @@ export default function PagePassword({
         )}
         <form className="gate-form" onSubmit={onSubmit}>
           <input
-            className="filter-input gate-input"
+            className="k-input filter-input gate-input"
             type="password"
             autoFocus
             value={password}
@@ -135,7 +135,7 @@ export default function PagePassword({
             data-testid="gate-input"
           />
           <button
-            className="button button-primary"
+            className="k-btn k-btn--primary"
             type="submit"
             disabled={submitting || password.length === 0}
             data-testid="gate-submit"

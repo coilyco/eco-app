@@ -436,7 +436,7 @@ export default function UsesPrice() {
                 ? `estimated profit ${formatMoney(opportunityContext.margin)} each`
                 : "estimated profit unknown"}
             </p>
-            <Card as="p" className="empty-note" data-testid="opportunity-confidence">
+            <Card as="p" className="k-empty empty-note" data-testid="opportunity-confidence">
               {opportunityContext.confidence === "complete"
                 ? "Every ingredient had a price, so the profit estimate is complete."
                 : "Rough guess: some ingredients have no price, so buyers want it but the profit is unknown."}{" "}
@@ -447,7 +447,7 @@ export default function UsesPrice() {
       )}
 
       {!loaded && (
-        <Card as="p" className="empty-note" data-testid="price-loading">
+        <Card as="p" className="k-empty empty-note" data-testid="price-loading">
           Loading prices and shop listings…
         </Card>
       )}
@@ -455,7 +455,7 @@ export default function UsesPrice() {
       {loaded && options.length > 0 && !item && (
         <Card as="section">
           <div className="filter-row">
-            <button className="button" onClick={() => pickItem("")} disabled>
+            <button className="k-btn" onClick={() => pickItem("")} disabled>
               Select an item below
             </button>
           </div>
@@ -496,7 +496,7 @@ export default function UsesPrice() {
 
       {loaded && options.length === 0 && !item && (
         <section>
-          <Card as="p" className="empty-note" data-testid="price-no-options">
+          <Card as="p" className="k-empty empty-note" data-testid="price-no-options">
             No items have prices yet. Once sales data loads, you can pick one here.
           </Card>
         </section>
@@ -506,14 +506,14 @@ export default function UsesPrice() {
         <>
           {!selectedCurrency ? (
             <section>
-              <Card as="p" className="empty-note" data-testid="price-history-no-currency">
+              <Card as="p" className="k-empty empty-note" data-testid="price-history-no-currency">
                 We don't know which currency this item sells for yet, so its price history can't be
                 shown.
               </Card>
             </section>
           ) : !priceHistoryReady ? (
             <section>
-              <Card as="p" className="empty-note" data-testid="price-history-loading">
+              <Card as="p" className="k-empty empty-note" data-testid="price-history-loading">
                 Loading this cycle's prices and specialty unlocks…
               </Card>
             </section>
@@ -521,7 +521,7 @@ export default function UsesPrice() {
             <PriceHistoryPanel history={currentPriceHistory} />
           ) : (
             <section>
-              <Card as="p" className="empty-note" data-testid="price-history-unavailable">
+              <Card as="p" className="k-empty empty-note" data-testid="price-history-unavailable">
                 This cycle's price history is not available right now. The prices and costs below
                 still work.
               </Card>
@@ -538,7 +538,7 @@ export default function UsesPrice() {
                   The middle price, give or take its usual daily swing
                 </p>
                 {!marketRow ? (
-                  <Card as="p" className="empty-note" data-testid="price-market-empty">
+                  <Card as="p" className="k-empty empty-note" data-testid="price-market-empty">
                     Past sales for this item are not available right now.
                   </Card>
                 ) : (
@@ -591,7 +591,7 @@ export default function UsesPrice() {
                   Cheapest to buy from, best to sell to, and price trend
                 </p>
                 {!cheapest && !resale ? (
-                  <Card as="p" className="empty-note" data-testid="price-comparison-empty">
+                  <Card as="p" className="k-empty empty-note" data-testid="price-comparison-empty">
                     Shop prices are not available right now.
                   </Card>
                 ) : (
@@ -664,15 +664,15 @@ export default function UsesPrice() {
                   Every ingredient down the chain, plus labor
                 </p>
                 {!detailReady ? (
-                  <Card as="p" className="empty-note" data-testid="price-cost-loading">
+                  <Card as="p" className="k-empty empty-note" data-testid="price-cost-loading">
                     Loading craft costs…
                   </Card>
                 ) : !currentRecipes ? (
-                  <Card as="p" className="empty-note" data-testid="price-cost-pending">
+                  <Card as="p" className="k-empty empty-note" data-testid="price-cost-pending">
                     Craft costs are not available yet. They will show here once recipe data loads.
                   </Card>
                 ) : !bestRecipe ? (
-                  <Card as="p" className="empty-note" data-testid="price-no-recipe">
+                  <Card as="p" className="k-empty empty-note" data-testid="price-no-recipe">
                     We have no recipe for this item yet.
                   </Card>
                 ) : (
@@ -774,7 +774,7 @@ export default function UsesPrice() {
                   Craft cost plus a markup when we know it, otherwise the middle price
                 </p>
                 {suggestedAsk === null || !marketRow ? (
-                  <Card as="p" className="empty-note" data-testid="price-suggestion-empty">
+                  <Card as="p" className="k-empty empty-note" data-testid="price-suggestion-empty">
                     No middle price yet, so there is no fair price to suggest.
                   </Card>
                 ) : (

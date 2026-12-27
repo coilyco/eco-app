@@ -142,7 +142,7 @@ export default function Recipes() {
 
       {index && total === 0 && (
         <Card as="section">
-          <Card as="p" className="empty-note" data-testid="recipes-empty">
+          <Card as="p" className="k-empty empty-note" data-testid="recipes-empty">
             No recipes to show. The recipe list is built into the site, so if this keeps happening,
             the site was built without it.
           </Card>
@@ -160,7 +160,7 @@ export default function Recipes() {
         <>
           <Card as="section" className="filter-row">
             <input
-              className="filter-input"
+              className="k-input filter-input"
               type="search"
               placeholder="Filter by product or ingredient name…"
               value={q}
@@ -168,7 +168,7 @@ export default function Recipes() {
               data-testid="recipes-filter"
             />
             <select
-              className="filter-select"
+              className="k-select filter-select"
               value={skill}
               onChange={(e) => update({ skill: e.target.value })}
               data-testid="recipes-skill-filter"
@@ -182,7 +182,7 @@ export default function Recipes() {
               ))}
             </select>
             <select
-              className="filter-select"
+              className="k-select filter-select"
               value={station}
               onChange={(e) => update({ station: e.target.value })}
               data-testid="recipes-station-filter"
@@ -197,7 +197,7 @@ export default function Recipes() {
             </select>
             {anyFilter && (
               <button
-                className="button"
+                className="k-btn"
                 onClick={() => setParams({}, { replace: false })}
                 data-testid="recipes-clear"
               >
@@ -209,7 +209,7 @@ export default function Recipes() {
           {ingredient && (
             <Card as="section" className="controls-row" data-testid="recipes-ingredient-pill">
               <button
-                className="chip chip-active"
+                className="k-btn k-btn--primary"
                 aria-label={`Clear ingredient filter: ${spelled.name ?? prettifyEcoName(ingredient)}`}
                 onClick={() => update({ ingredient: "" })}
               >
@@ -228,7 +228,7 @@ export default function Recipes() {
                 {total > visible ? ` of ${formatCount(total)}` : ""}
               </p>
               {visible === 0 ? (
-                <Card as="p" className="empty-note" data-testid="recipes-no-match">
+                <Card as="p" className="k-empty empty-note" data-testid="recipes-no-match">
                   No recipes match these filters.
                 </Card>
               ) : (
@@ -274,11 +274,11 @@ export default function Recipes() {
           )}
 
           <section className="k-card-grid k-card-grid--condensed dir-cards">
-            <Card as={Link} className="k-card dir-card" to="/items" data-testid="link-items">
+            <Card as={Link} className="dir-card" to="/items" data-testid="link-items">
               <h2>Item directory →</h2>
               <p>Every item's market history: trades, prices, who makes it, and who sells it.</p>
             </Card>
-            <Card as={Link} className="k-card dir-card" to="/crafting" data-testid="link-crafting">
+            <Card as={Link} className="dir-card" to="/crafting" data-testid="link-crafting">
               <h2>Crafting atlas →</h2>
               <p>What the world is actually making: the top items and stations.</p>
             </Card>

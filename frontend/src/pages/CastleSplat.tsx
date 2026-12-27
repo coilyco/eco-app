@@ -70,7 +70,7 @@ function Flythrough({ n, seconds, megabytes }: { n: number; seconds: number; meg
         <div className="castle-video__frame castle-note k-stack k-stack--3" role="alert" data-testid={`castle-video-failed-${n}`}>
           <p>{name} did not load. The file may be unavailable right now.</p>
           <div className="k-btn-row">
-            <button type="button" className="k-btn k-btn--quiet" onClick={() => setPhase("playing")}>
+            <button type="button" className="k-btn" onClick={() => setPhase("playing")}>
               Try again
             </button>
           </div>
@@ -190,7 +190,7 @@ export default function CastleSplat() {
               <div className="castle-note k-stack k-stack--3" role="alert" data-testid="castle-failed">
                 <p>The castle did not load. The file may be unavailable right now.</p>
                 <div className="k-btn-row">
-                  <button type="button" className="k-btn k-btn--quiet" onClick={() => {
+                  <button type="button" className="k-btn" onClick={() => {
                     setPhase("loading")
                     setAttempt((n) => n + 1)
                   }}>
@@ -202,10 +202,10 @@ export default function CastleSplat() {
           </div>
           {live ? (
             <div className="k-btn-row" role="group" aria-label="View controls">
-              <button type="button" className="k-btn k-btn--quiet" onClick={() => setPlaying((p) => !p)}>
+              <button type="button" className="k-btn" onClick={() => setPlaying((p) => !p)}>
                 {playing ? "Pause orbit" : "Play orbit"}
               </button>
-              <button type="button" className="k-btn k-btn--quiet" onClick={() => viewerRef.current?.reset()}>
+              <button type="button" className="k-btn" onClick={() => viewerRef.current?.reset()}>
                 Reset view
               </button>
             </div>

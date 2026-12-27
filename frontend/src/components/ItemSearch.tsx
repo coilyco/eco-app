@@ -80,7 +80,7 @@ export default function ItemSearch() {
           <div className="item-search__field">
             <input
               id={inputId}
-              className="filter-input"
+              className="k-input filter-input"
               type="search"
               role="combobox"
               aria-autocomplete="list"
@@ -119,7 +119,7 @@ export default function ItemSearch() {
               ))}
             </ul>
           </div>
-          <button className="button button-primary" type="submit">
+          <button className="k-btn k-btn--primary" type="submit">
             Find
           </button>
         </div>

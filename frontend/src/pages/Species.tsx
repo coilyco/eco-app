@@ -12,7 +12,7 @@ import { Unreachable } from "../lib/reach"
 
 function PopulationCurve({ samples }: { samples: SpeciesPopulationSample[] }) {
   if (samples.length < 2) {
-    return <Card as="p" className="empty-note">Not enough population samples to draw a curve.</Card>
+    return <Card as="p" className="k-empty empty-note">Not enough population samples to draw a curve.</Card>
   }
   const width = 720
   const height = 220
@@ -97,7 +97,7 @@ export default function Species() {
 
       {!loaded && <Loading label="Reading the population curve…" />}
       {loaded && !profile && (
-        <Card as="p" className="empty-note" data-testid="species-unavailable">
+        <Card as="p" className="k-empty empty-note" data-testid="species-unavailable">
           {name ? "Species profile unavailable right now." : "Choose a species from the World biodiversity table."}
         </Card>
       )}
@@ -106,7 +106,7 @@ export default function Species() {
           <h2 className="section-title">Population curve</h2>
           <Card>
             <PopulationCurve samples={profile.population} />
-            {profile.error && <Card as="p" className="empty-note">{profile.error}</Card>}
+            {profile.error && <Card as="p" className="k-empty empty-note">{profile.error}</Card>}
           </Card>
         </section>
       )}

@@ -8,7 +8,7 @@ interface LoadingProps {
 
 export default function Loading({ label = "Loading…", testid = "loading" }: LoadingProps) {
   return (
-    <Card as="p" className="loading" role="status" aria-live="polite" data-testid={testid}>
+    <Card as="p" className="k-empty loading" role="status" aria-live="polite" data-testid={testid}>
       <span className="loading-spinner" aria-hidden="true" />
       {label}
     </Card>

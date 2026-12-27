@@ -28,7 +28,7 @@ function DayNav({ day, today }: { day: number; today: number }) {
         {days.map((d) => (
           <li key={d}>
             <Link
-              className={d === day ? "chip chip-active" : "chip"}
+              className={d === day ? "k-btn k-btn--primary" : "k-btn"}
               aria-current={d === day ? "page" : undefined}
               to={`/daily?day=${d}`}
             >
@@ -144,7 +144,7 @@ function Traded({ report }: { report: DailyReport }) {
   if (!trades || report.source === "aged-out") return null
   if (trades.count === 0) {
     return (
-      <Card as="p" className="empty-note" data-testid="daily-no-trades">
+      <Card as="p" className="k-empty empty-note" data-testid="daily-no-trades">
         Nothing has traded on day {report.day} yet.
       </Card>
     )
@@ -177,7 +177,7 @@ function Traded({ report }: { report: DailyReport }) {
             </p>
           )}
           {moves.rows.length === 0 ? (
-            <Card as="p" className="empty-note" data-testid="daily-no-moves">
+            <Card as="p" className="k-empty empty-note" data-testid="daily-no-moves">
               No item has traded twice with a typical price to compare against.
             </Card>
           ) : (
@@ -208,7 +208,7 @@ function Made({ crafted }: { crafted: DailyReport["crafted"] }) {
       <h2 className="section-title">Most crafted</h2>
       <Card>
         {crafted.items.length === 0 ? (
-          <Card as="p" className="empty-note" data-testid="daily-no-crafts">
+          <Card as="p" className="k-empty empty-note" data-testid="daily-no-crafts">
             Nothing crafted is on record for this day.
           </Card>
         ) : (
@@ -251,13 +251,13 @@ function Wanted({ report }: { report: DailyReport }) {
       <h2 className="section-title">Wanted, nobody selling</h2>
       <Card>
         {report.wanted === null ? (
-          <Card as="p" className="empty-note" data-testid="daily-wanted-unread">
+          <Card as="p" className="k-empty empty-note" data-testid="daily-wanted-unread">
             {past
               ? "Buy orders are only read live, so this list shows on today's page."
               : "Buy orders could not be read just now."}
           </Card>
         ) : report.wanted.length === 0 ? (
-          <Card as="p" className="empty-note" data-testid="daily-wanted-empty">
+          <Card as="p" className="k-empty empty-note" data-testid="daily-wanted-empty">
             Every open buy order has a seller.
           </Card>
         ) : (
@@ -312,14 +312,14 @@ function Day({ day }: { day: number | null }) {
         </Card>
       </section>
 
-      {plane.loading && !report && <Card as="p" className="empty-note">Reading the day's trades and crafting…</Card>}
+      {plane.loading && !report && <Card as="p" className="k-empty empty-note">Reading the day's trades and crafting…</Card>}
       {plane.error && !answer && (
-        <Card as="p" className="empty-note" data-testid="daily-unavailable">
+        <Card as="p" className="k-empty empty-note" data-testid="daily-unavailable">
           This day's numbers could not be read from the game server. Try Refresh in a minute.
         </Card>
       )}
       {answer?.kind === "no-such-day" && (
-        <Card as="p" className="empty-note" data-testid="daily-no-such-day">
+        <Card as="p" className="k-empty empty-note" data-testid="daily-no-such-day">
           Day {day} isn't part of this cycle yet. <Link to="/daily">See today</Link>.
         </Card>
       )}
@@ -335,13 +335,13 @@ function Day({ day }: { day: number | null }) {
             </ul>
           )}
           {report.source === "aged-out" && (
-            <Card as="p" className="empty-note" data-testid="daily-aged-out">
+            <Card as="p" className="k-empty empty-note" data-testid="daily-aged-out">
               The game server has merged this day's trades into hourly totals. Items, players and
               shops are gone, and only the totals are left.
             </Card>
           )}
           {report.source === "partial" && (
-            <Card as="p" className="empty-note" data-testid="daily-partial">
+            <Card as="p" className="k-empty empty-note" data-testid="daily-partial">
               The game server has merged some of this day's trades, so the lists below cover only
               the rest.
             </Card>
@@ -370,7 +370,7 @@ export default function Daily() {
             Daily <span className="accent">trade and craft</span>
           </h1>
         </section>
-        <Card as="p" className="empty-note" data-testid="daily-bad-day">
+        <Card as="p" className="k-empty empty-note" data-testid="daily-bad-day">
           A day is a number, such as 1. <Link to="/daily">See today</Link>.
         </Card>
       </Layout>

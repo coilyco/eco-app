@@ -152,7 +152,7 @@ function CoverageGaps({ gaps }: { gaps: SpecialtyStat[] }) {
           Specialties someone has taken that fewer than two Active or Long Term players cover
         </p>
         {gaps.length === 0 ? (
-          <Card as="p" className="empty-note" data-testid="jobs-gaps-empty">
+          <Card as="p" className="k-empty empty-note" data-testid="jobs-gaps-empty">
             No gaps right now. Every specialty someone has taken has two or more Active or Long Term players.
           </Card>
         ) : (
@@ -229,9 +229,9 @@ function ProfessionCard({
               ))}
             </ul>
           ) : stat.players.length > 0 ? (
-            <Card as="p" className="empty-note">Only players in the Active or Long Term group are shown.</Card>
+            <Card as="p" className="k-empty empty-note">Only players in the Active or Long Term group are shown.</Card>
           ) : (
-            <Card as="p" className="empty-note">No players have a specialty in this profession yet.</Card>
+            <Card as="p" className="k-empty empty-note">No players have a specialty in this profession yet.</Card>
           )}
         </div>
       )}
@@ -308,7 +308,7 @@ function RankList({
   const valueFor = (row: ValueRow) => row.score
   const max = Math.max(...top.map(valueFor), 1)
   if (top.length === 0) {
-    return <Card as="p" className="empty-note">{emptyNote}</Card>
+    return <Card as="p" className="k-empty empty-note">{emptyNote}</Card>
   }
   return (
     <ul className="rank-rows">
@@ -521,15 +521,15 @@ export default function Jobs() {
                 Profit × how many people want it
               </p>
               {!valueLoaded ? (
-                <Card as="p" className="empty-note" data-testid="jobs-value-loading">
+                <Card as="p" className="k-empty empty-note" data-testid="jobs-value-loading">
                   adding up craft profits…
                 </Card>
               ) : valueBoards === null ? (
-                <Card as="p" className="empty-note" data-testid="jobs-value-empty">
+                <Card as="p" className="k-empty empty-note" data-testid="jobs-value-empty">
                   No ranking right now. It needs recipes, middle prices, the list of wanted items, and past trades, and one of them did not load.
                 </Card>
               ) : valueBoards.length === 0 ? (
-                <Card as="p" className="empty-note" data-testid="jobs-value-empty">
+                <Card as="p" className="k-empty empty-note" data-testid="jobs-value-empty">
                   Nothing here yet. A craft shows up when its item is wanted, hard to buy, and already sells well.
                 </Card>
               ) : (

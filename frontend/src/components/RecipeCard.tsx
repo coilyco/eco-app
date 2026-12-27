@@ -114,7 +114,7 @@ export default function RecipeCard({
         <div>
           <h4 className="section-title-sm">Ingredients</h4>
           {recipe.ingredients.length === 0 ? (
-            <Card as="p" className="empty-note">No ingredients needed.</Card>
+            <Card as="p" className="k-empty empty-note">No ingredients needed.</Card>
           ) : (
             <ul className="recipe-list" data-testid="recipe-ingredients">
               {recipe.ingredients.map((c) => (

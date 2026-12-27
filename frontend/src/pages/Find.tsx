@@ -51,13 +51,13 @@ export default function Find() {
 
       {!q && (
         <section>
-          <Card as="div" className="empty-note" data-testid="find-blank">
+          <Card as="div" className="k-empty empty-note" data-testid="find-blank">
             Type an item or a tag in the box above, or try one of these.
             <nav className="tag-links" aria-label="Example searches" data-testid="find-examples">
               <ul>
                 {EXAMPLES.map((word) => (
                   <li key={word}>
-                    <Link className="chip" to={`/find?q=${encodeURIComponent(word)}`}>
+                    <Link className="k-btn" to={`/find?q=${encodeURIComponent(word)}`}>
                       {word}
                     </Link>
                   </li>
@@ -71,12 +71,12 @@ export default function Find() {
       {found && (
         <Card as="section" aria-live="polite">
           {found.note && (
-            <Card as="p" className="empty-note" data-testid="find-note">
+            <Card as="p" className="k-empty empty-note" data-testid="find-note">
               {found.note}
             </Card>
           )}
           {down && (
-            <Card as="p" className="empty-note" data-testid="find-degraded">
+            <Card as="p" className="k-empty empty-note" data-testid="find-degraded">
               Part of the search can't load right now, so this list may be short. Try again in a minute.
             </Card>
           )}
@@ -88,7 +88,7 @@ export default function Find() {
             </ul>
           ) : (
             !down && (
-              <Card as="p" className="empty-note" data-testid="find-none">
+              <Card as="p" className="k-empty empty-note" data-testid="find-none">
                 No item or tag is called “{found.words}”. Try fewer words, or browse the{" "}
                 <Link className="linklike" to="/items">
                   item directory

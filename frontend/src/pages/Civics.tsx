@@ -53,7 +53,7 @@ export default function Civics() {
 
       {report && !report.adminAvailable && (
         <section>
-          <Card as="p" className="empty-note" data-testid="civics-unmeasured">
+          <Card as="p" className="k-empty empty-note" data-testid="civics-unmeasured">
             This site couldn't read the server's civics data, so nothing here was counted. That
             doesn't mean nothing happened. The numbers are unknown, not zero.
           </Card>
@@ -62,7 +62,7 @@ export default function Civics() {
 
       {report && report.adminAvailable && report.totalEvents === 0 && (
         <section>
-          <Card as="p" className="empty-note" data-testid="civics-empty">
+          <Card as="p" className="k-empty empty-note" data-testid="civics-empty">
             No civic events recorded on this server yet. Early in a cycle this is normal.
             Elections, citizenships, and settlements show up here as they happen.
           </Card>

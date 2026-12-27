@@ -45,7 +45,7 @@ export default function Recipe() {
 
       {!id && (
         <section>
-          <Card as="p" className="empty-note" data-testid="recipe-missing">
+          <Card as="p" className="k-empty empty-note" data-testid="recipe-missing">
             No recipe picked. Choose one from the{" "}
             <Link className="linklike" to="/recipes">
               recipe directory
@@ -57,7 +57,7 @@ export default function Recipe() {
 
       {id && index && (
         <section>
-          <Card as="p" className="empty-note" data-testid="recipe-not-found">
+          <Card as="p" className="k-empty empty-note" data-testid="recipe-not-found">
             There's no recipe called “{id}”. It may have been renamed. Search the{" "}
             <Link className="linklike" to="/recipes">
               recipe directory

@@ -39,26 +39,19 @@ h2 {
   font-family: var(--k-font-display);
 }
 
-/* The one raised surface, --card, worn by components/Card. No display here, so a layout class on the same element still wins. */
+/* components/Card wears the kit's .k-card, which owns padding, border, radius and gap. This adds only eco's fill and the shrink guard. */
 .surface-card {
   min-width: 0;
-  padding: var(--k-s-4);
-  border: 1px solid var(--card-border);
-  border-radius: var(--k-r-2);
+  border-color: var(--card-border);
   background: var(--card);
-  --k-content: var(--k-ground);
 }
 
 .surface-card:empty {
   display: none;
 }
 
-.surface-card > :first-child {
-  margin-top: 0;
-}
-
-.surface-card > :last-child {
-  margin-bottom: 0;
+.surface-card > * {
+  margin-block: 0;
 }
 
 .hero-title + .surface-card,
@@ -99,12 +92,8 @@ h2 {
   font-weight: 700;
 }
 
-.content section > .surface-card + * {
+.content section:not(.k-card-grid) > .surface-card + * {
   margin-top: var(--k-s-3);
-}
-
-.search-card {
-  padding: var(--k-s-3);
 }
 
 /* Pin link states to the leaf accent: unstyled links fall back to browser blue and an unreadable visited purple. Components with their own link colour set a higher-specificity rule. */
@@ -176,9 +165,9 @@ a.k-card:visited {
 
 .hero-title {
   margin: 0;
-  font-size: var(--k-t-display);
-  line-height: 1.08;
-  letter-spacing: -0.025em;
+  font-size: var(--k-t-h1);
+  line-height: 1.15;
+  letter-spacing: 0.01em;
   font-weight: 700;
 }
 
@@ -202,7 +191,7 @@ a.k-card:visited {
   gap: var(--k-s-2);
   margin: var(--k-s-5) 0 0;
   padding: var(--k-s-2) var(--k-s-4);
-  border-radius: var(--k-r-1);
+  border-radius: var(--k-r-control);
   border: 1px solid var(--card-border);
   background: var(--k-content, var(--card));
   font-size: var(--k-t-body);
@@ -236,11 +225,8 @@ a.k-card:visited {
 }
 
 .loading {
-  display: flex;
-  align-items: center;
-  gap: var(--k-s-2);
-  color: var(--ink-faint);
-  font-size: 1rem;
+  flex-direction: row;
+  justify-content: center;
 }
 
 .loading-spinner {
@@ -269,7 +255,7 @@ a.k-card:visited {
   max-width: 26rem;
   margin: var(--k-s-7) auto;
   padding: var(--k-s-6);
-  border-radius: var(--k-r-1);
+  border-radius: var(--k-r-card);
   border: 1px solid var(--card-border);
   background: var(--card);
   backdrop-filter: blur(6px);
@@ -278,8 +264,9 @@ a.k-card:visited {
 
 .gate-title {
   margin: 0 0 var(--k-s-2);
-  font-size: 1.4rem;
-  font-weight: 700;
+  font-size: var(--k-t-h3);
+  font-weight: 600;
+  line-height: 1.25;
   color: var(--leaf);
 }
 
@@ -309,10 +296,6 @@ a.k-card:visited {
 
 .gate-error + .gate-form {
   margin-top: var(--k-s-4);
-}
-
-.hero-compact .hero-title {
-  font-size: clamp(2rem, 5vw, 2.9rem);
 }
 
 .dir-card p {
@@ -351,7 +334,7 @@ a.k-card:visited {
 
 .stat {
   padding: var(--k-s-4) var(--k-s-5);
-  border-radius: var(--k-r-1);
+  border-radius: var(--k-r-card);
   border: 1px solid var(--card-border);
   background: var(--card);
   backdrop-filter: blur(6px);
@@ -399,7 +382,7 @@ a.k-card:visited {
   margin: 0;
   padding: var(--k-s-4) var(--k-s-5) var(--k-s-4) var(--k-s-5);
   list-style: none;
-  border-radius: var(--k-r-1);
+  border-radius: var(--k-r-card);
   border: 1px solid var(--card-border);
   border-left: 3px solid var(--leaf);
   background: var(--card);
@@ -428,7 +411,7 @@ a.k-card:visited {
 
 .mock-banner {
   padding: var(--k-s-3) var(--k-s-4);
-  border-radius: var(--k-r-1);
+  border-radius: var(--k-r-card);
   text-align: center;
   font-size: var(--k-t-body);
   font-weight: 600;
@@ -477,7 +460,7 @@ a.k-card:visited {
 
 .card {
   padding: var(--k-s-4) var(--k-s-4);
-  border-radius: var(--k-r-1);
+  border-radius: var(--k-r-card);
   border: 1px solid var(--card-border);
   background: var(--card);
   backdrop-filter: blur(6px);
@@ -500,8 +483,10 @@ a.k-card:visited {
   align-items: center;
   justify-content: space-between;
   gap: var(--k-s-2);
-  font-size: 1.05rem;
+  font-family: var(--k-font-display);
+  font-size: var(--k-t-h3);
   font-weight: 600;
+  line-height: 1.25;
 }
 
 .count {
@@ -596,28 +581,12 @@ a.k-card:visited {
 }
 
 .empty-note {
-  position: relative;
-  box-sizing: border-box;
   width: 100%;
   margin: 0;
-  /* The left side clears the icon: 32px for it plus 4px of air. */
-  padding: var(--k-s-2) var(--k-s-3) var(--k-s-2) calc(var(--k-s-6) + var(--k-s-1));
-  border: 1px solid var(--card-border);
-  border-left: 3px solid var(--leaf-dim);
-  border-radius: var(--k-r-1);
-  background: var(--k-content);
-  font-size: var(--k-t-body);
-  line-height: 1.45;
-  color: var(--ink-soft);
-}
-
-.empty-note::before {
-  content: "ⓘ";
-  position: absolute;
-  left: 0.75rem;
-  top: 0.52rem;
-  color: var(--leaf);
-  font-weight: 700;
+  color: var(--k-dim);
+  font-size: var(--k-t-small);
+  font-weight: 400;
+  line-height: 1.4;
 }
 
 .skill-tree-grid {
@@ -746,6 +715,7 @@ a.k-card:visited {
 
 .filter-row {
   display: flex;
+  flex-direction: row;
   flex-wrap: wrap;
   gap: var(--k-s-3);
   align-items: center;
@@ -763,18 +733,6 @@ a.k-card:visited {
 .filter-input {
   flex: 1;
   max-width: 28rem;
-  padding: var(--k-s-3) var(--k-s-4);
-  border-radius: var(--k-r-1);
-  border: 1px solid var(--card-border);
-  background: var(--k-content);
-  color: var(--ink);
-  font: inherit;
-  font-size: var(--k-t-body);
-}
-
-.filter-input:focus {
-  outline: none;
-  border-color: var(--leaf-dim);
 }
 
 .atlas-columns {
@@ -827,7 +785,7 @@ a.k-card:visited {
   overflow-y: auto;
   background: var(--k-content, var(--card));
   border: 1px solid var(--card-border);
-  border-radius: var(--k-r-2);
+  border-radius: var(--k-r-card);
 }
 
 .item-search__list[hidden] {
@@ -839,7 +797,7 @@ a.k-card:visited {
   justify-content: space-between;
   gap: var(--k-s-3);
   padding: var(--k-s-2) var(--k-s-3);
-  border-radius: var(--k-r-1);
+  border-radius: var(--k-r-control);
   cursor: pointer;
 }
 
@@ -925,7 +883,7 @@ a.k-card:visited {
   width: 100%;
   padding: var(--k-s-2) var(--k-s-3);
   border: 1px solid transparent;
-  border-radius: var(--k-r-1);
+  border-radius: var(--k-r-control);
   background: transparent;
   color: var(--ink);
   font: inherit;
@@ -991,7 +949,7 @@ a.k-card:visited {
 .gap-row {
   padding: var(--k-s-2) var(--k-s-3);
   border: 1px solid var(--leaf-dim);
-  border-radius: var(--k-r-1);
+  border-radius: var(--k-r-control);
   background: var(--leaf-wash);
 }
 
@@ -1049,42 +1007,15 @@ a.k-card:visited {
   flex-wrap: wrap;
 }
 
-.button {
-  padding: var(--k-s-3) var(--k-s-5);
-  border-radius: var(--k-r-1);
-  border: 1px solid var(--leaf-dim);
-  /* A <button> otherwise keeps the browser's grey fill and system font. */
-  background: transparent;
-  font: inherit;
-  color: var(--leaf);
-  text-decoration: none;
-  font-weight: 600;
-  transition: background 120ms ease;
-}
-
-.button:hover {
-  background: var(--leaf-wash);
-}
-
-.button-primary {
-  background: var(--leaf);
-  color: var(--bg-deep);
-  border-color: var(--leaf);
-}
-
-.button-primary:hover {
-  background: color-mix(in srgb, var(--leaf) 75%, var(--ink));
-}
-
-/* Discord CTA. The :visited rule is load-bearing: the global a:visited outranks a bare .button-primary and would repaint the link leaf-green on its leaf fill. */
-.button-discord,
-.button-discord:visited {
+/* Discord CTA, brand colours only. The :visited rule is load-bearing: the global a:visited would repaint the link leaf-green on its fill. */
+.k-btn.button-discord,
+.k-btn.button-discord:visited {
   background: #5865f2;
   border-color: #5865f2;
   color: #fff;
 }
 
-.button-discord:hover {
+.k-btn.button-discord:hover {
   background: #4a56d6;
 }
 
@@ -1203,7 +1134,7 @@ a.k-card:visited {
   max-width: 640px;
   height: auto;
   border: 1px solid var(--card-border);
-  border-radius: var(--k-r-1);
+  border-radius: var(--k-r-card);
   background: var(--k-content);
   padding: var(--k-s-2);
 }
@@ -1219,7 +1150,7 @@ a.k-card:visited {
   height: auto;
   padding: var(--k-s-2);
   border: 1px solid var(--card-border);
-  border-radius: var(--k-r-1);
+  border-radius: var(--k-r-card);
   background: var(--k-content);
 }
 
@@ -1271,7 +1202,7 @@ a.k-card:visited {
   height: 220px;
   padding: var(--k-s-3) var(--k-s-2);
   border: 1px solid var(--card-border);
-  border-radius: var(--k-r-1);
+  border-radius: var(--k-r-card);
   background: var(--k-content);
 }
 
@@ -1308,7 +1239,7 @@ a.k-card:visited {
   max-width: 760px;
   height: auto;
   border: 1px solid var(--card-border);
-  border-radius: var(--k-r-1);
+  border-radius: var(--k-r-card);
   background: var(--k-ground);
   padding: var(--k-s-2);
 }
@@ -1367,7 +1298,7 @@ a.k-card:visited {
   padding: var(--k-s-2) var(--k-s-3);
   border: 1px solid var(--card-border);
   border-left: 3px solid var(--meteor-deep);
-  border-radius: var(--k-r-1);
+  border-radius: var(--k-r-control);
   background: var(--k-content, var(--card));
   line-height: 1.45;
   overflow-wrap: anywhere;
@@ -1405,7 +1336,10 @@ a.k-card:visited {
 
 .subsection-title {
   margin: var(--k-s-5) 0 var(--k-s-2);
-  font-size: 1.02rem;
+  font-family: var(--k-font-display);
+  font-size: var(--k-t-h3);
+  font-weight: 600;
+  line-height: 1.25;
   color: var(--ink-soft);
 }
 
@@ -1556,7 +1490,7 @@ a.k-card:visited {
   width: 100%;
   max-width: 720px;
   margin: 0 auto;
-  border-radius: var(--k-r-1);
+  border-radius: var(--k-r-card);
   border: 1px solid var(--card-border);
   overflow: hidden;
   background: var(--k-content);
@@ -1611,12 +1545,6 @@ a.k-card:visited {
   justify-content: center;
   gap: var(--k-s-3);
   margin-bottom: var(--k-s-3);
-}
-
-.button[aria-pressed="true"] {
-  background: var(--leaf);
-  border-color: var(--leaf);
-  color: var(--bg-deep);
 }
 
 .map-towns {
@@ -1759,7 +1687,7 @@ a.k-card:visited {
 
 .eco-legend-hoverable {
   cursor: pointer;
-  border-radius: var(--k-r-1);
+  border-radius: var(--k-r-control);
   transition: background 120ms ease;
 }
 
@@ -1783,23 +1711,13 @@ a.k-card:visited {
 }
 
 .filter-select {
-  padding: var(--k-s-3) var(--k-s-4);
-  border-radius: var(--k-r-1);
-  border: 1px solid var(--card-border);
-  background: var(--k-content);
-  color: var(--ink);
-  font: inherit;
-  font-size: var(--k-t-body);
+  width: auto;
   max-width: 14rem;
-}
-
-.filter-select:focus {
-  outline: none;
-  border-color: var(--leaf-dim);
 }
 
 .controls-row {
   display: flex;
+  flex-direction: row;
   flex-wrap: wrap;
   gap: var(--k-s-4) var(--k-s-5);
   align-items: center;
@@ -1817,29 +1735,6 @@ a.k-card:visited {
   color: var(--ink-faint);
   font-size: var(--k-t-body);
   margin-right: var(--k-s-1);
-}
-
-.chip {
-  padding: var(--k-s-2) var(--k-s-3);
-  border-radius: var(--k-r-1);
-  border: 1px solid var(--card-border);
-  background: transparent;
-  color: var(--ink);
-  font: inherit;
-  font-size: var(--k-t-body);
-  cursor: pointer;
-  transition: background 120ms ease, border-color 120ms ease;
-}
-
-.chip:hover {
-  border-color: var(--leaf-dim);
-}
-
-.chip-active {
-  background: var(--leaf-wash);
-  border-color: var(--leaf-dim);
-  color: var(--leaf);
-  font-weight: 600;
 }
 
 .fact-link {
@@ -1886,11 +1781,6 @@ a.k-card:visited {
   font-variant-numeric: tabular-nums;
 }
 
-.pager .button[disabled] {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
 .recipe-facts {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
@@ -1904,7 +1794,7 @@ a.k-card:visited {
   gap: var(--k-s-1);
   padding: var(--k-s-3) var(--k-s-4);
   border: 1px solid var(--card-border);
-  border-radius: var(--k-r-1);
+  border-radius: var(--k-r-card);
   background: var(--k-content);
 }
 
@@ -1971,7 +1861,7 @@ a.k-card:visited {
 .recipe-card {
   padding: var(--k-s-4) var(--k-s-4);
   border: 1px solid var(--card-border);
-  border-radius: var(--k-r-1);
+  border-radius: var(--k-r-card);
   scroll-margin-top: 1rem;
 }
 
@@ -2127,7 +2017,7 @@ a.k-card:visited {
 .home-tree {
   padding: var(--k-s-4);
   border: var(--k-edge-w) solid var(--k-line-quiet);
-  border-radius: var(--k-r-1);
+  border-radius: var(--k-r-card);
   background: var(--k-surface);
 }
 
@@ -2291,6 +2181,7 @@ html {
 @media (max-width: 600px) {
   .k-nav {
     position: static;
+    padding-top: var(--k-s-2);
   }
 
   .k-nav-stub {
@@ -2527,6 +2418,7 @@ section > .filter-row:not(:last-child) {
 
 .tag-links {
   display: flex;
+  flex-direction: row;
   align-items: baseline;
   gap: var(--k-s-3);
   margin-top: var(--k-s-3);
@@ -2541,11 +2433,6 @@ section > .filter-row:not(:last-child) {
   list-style: none;
 }
 
-.tag-links .chip {
-  display: inline-block;
-  text-decoration: none;
-}
-
 .tag-summary {
   grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
 }
@@ -2556,7 +2443,7 @@ section > .filter-row:not(:last-child) {
   padding: 0;
   list-style: none;
   border: 1px solid var(--card-border);
-  border-radius: var(--k-r-1);
+  border-radius: var(--k-r-card);
   background: var(--k-surface);
 }
 
@@ -2675,7 +2562,7 @@ section > .filter-row:not(:last-child) {
   overflow-wrap: anywhere;
   background: var(--bg-mid);
   padding: 0.75rem;
-  border-radius: 6px;
+  border-radius: var(--k-r-card);
 }
 .law-card {
   margin: 0.75rem 0 0;

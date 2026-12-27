@@ -37,7 +37,7 @@ function PriceTimeline({ history }: { history: ItemPriceHistory }) {
     ...observedMarkers.map((marker) => marker.day as number),
   ]
   if (history.daily.length === 0) {
-    return <Card as="p" className="empty-note">No priced sales yet, so there is no price chart.</Card>
+    return <Card as="p" className="k-empty empty-note">No priced sales yet, so there is no price chart.</Card>
   }
 
   const width = 720
@@ -122,7 +122,7 @@ function PriceTimeline({ history }: { history: ItemPriceHistory }) {
 function Distribution({ history }: { history: ItemPriceHistory }) {
   const distribution = history.distribution
   if (distribution.sampleCount === 0) {
-    return <Card as="p" className="empty-note">No sale prices yet this cycle.</Card>
+    return <Card as="p" className="k-empty empty-note">No sale prices yet this cycle.</Card>
   }
   const maxCount = Math.max(...distribution.histogram.map((bucket) => bucket.count), 1)
   return (
@@ -199,7 +199,7 @@ export default function PriceHistoryPanel({ history }: { history: ItemPriceHisto
         <p className="section-sub">
           What it sold for, and when players could craft it
         </p>
-        <Card as="p" className="empty-note" data-testid="price-history-scope">
+        <Card as="p" className="k-empty empty-note" data-testid="price-history-scope">
           {history.scope.label}. Older cycles are excluded because their star and skill rules
           may be different ({history.scope.progressionRulesVersion}).
         </Card>
@@ -219,7 +219,7 @@ export default function PriceHistoryPanel({ history }: { history: ItemPriceHisto
             <h3 className="subsection-title">Price by day, amount sold, and specialties learned</h3>
             <PriceTimeline history={history} />
             {history.specialtyUnlocks.length === 0 ? (
-              <Card as="p" className="empty-note" data-testid="price-unlocks-empty">
+              <Card as="p" className="k-empty empty-note" data-testid="price-unlocks-empty">
                 No needed specialties found in the known recipes.
               </Card>
             ) : (
