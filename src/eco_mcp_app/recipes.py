@@ -843,6 +843,16 @@ def resolve_tag(word: str | None) -> tuple[str, list[str]] | None:
     return None
 
 
+def item_tags(item_id: str) -> set[str]:
+    """Every tag, from the loaded graph or the vanilla seed, that lists this item id."""
+    return {
+        name
+        for tags in (load_recipe_index().tags, _seed_tags())
+        for name, members in tags.items()
+        if item_id in members
+    }
+
+
 def _match_options(index: RecipeIndex, axis: str) -> dict[str, str]:
     """Map every accepted spelling on one filter axis to its canonical id."""
     options: dict[str, str] = {}

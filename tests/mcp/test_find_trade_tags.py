@@ -92,12 +92,12 @@ async def test_item_food_returns_edible_items_and_says_it_read_the_tag(
 ) -> None:
     payload, markdown, seen = await _find_trade(monkeypatch, {"item": "food"})
 
-    assert _items(payload) == {"Beet", "Bread", "Baked Roast"}
+    assert {row["item"] for row in payload["forSale"]} == {"Beet", "Bread", "Baked Roast"}
     assert seen["item_ids"] and "SpoiledFoodItem" not in seen["item_ids"]
     item_filter = payload["itemFilter"]
     assert item_filter["matchedBy"] == "tag"
     assert item_filter["tag"] == "Food"
-    assert item_filter["itemsOnShelves"] == ["Baked Roast", "Beet", "Bread"]
+    assert item_filter["forSale"] == {"items": 3, "stores": 2}
     assert "_ids" not in item_filter
     assert payload["warnings"][0].startswith("item filter: item='food' read as the Eco tag Food")
     assert "read as the Eco tag Food" in markdown

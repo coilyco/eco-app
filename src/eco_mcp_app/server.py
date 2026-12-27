@@ -1228,21 +1228,135 @@ def _trade_item_filter(word: str | None) -> dict[str, Any] | None:
     }
 
 
+# A tag result is a count and a short list, never every board: item=food came back at
+# 20 KB and a caller cut it mid-JSON (COI-6095). Exact item names keep full rows.
+TAG_VIEW_FOR_SALE_ROWS = 15
+TAG_VIEW_WANTED_ROWS = 8
+TAG_VIEW_BUDGET_BYTES = 12_000
+# Kinds a tag's members are counted under, first match wins. Tags that most items carry
+# (Product, Ingredient) say nothing about what the item is, so they are not kinds.
+_TAG_VIEW_KINDS = (
+    ("seeds", {"Seeds", "Crop Seed"}),
+    ("raw crops and foraged food", {"Raw Food", "Crop", "Harvestable", "Vegetable", "Fruit"}),
+)
+_TAG_VIEW_OTHER_KIND = "prepared and other"
+
+
+def _tag_kind(item_id: str) -> str:
+    from .recipes import item_tags
+
+    tags = item_tags(item_id)
+    return next((kind for kind, names in _TAG_VIEW_KINDS if tags & names), _TAG_VIEW_OTHER_KIND)
+
+
+def _tag_trade_view(report: Any, item_filter: dict[str, Any]) -> tuple[dict[str, Any], str]:
+    """find_trade's answer for an item word that named an Eco tag (COI-6095).
+
+    For sale and wanted are counted and listed apart, so a store's buy price never reads as
+    something on sale. For sale is a sell line with stock above 0, wanted a buy line with a
+    quantity above 0.
+    """
+    sell: dict[str, dict[str, Any]] = {}
+    want: dict[str, dict[str, Any]] = {}
+    for o in report.kept_offers:
+        if o.quantity <= 0:
+            continue
+        rows = sell if o.side == "sell" else want
+        row = rows.setdefault(
+            o.item,
+            {"item": o.item_display or o.item, "_stores": set(), "qty": 0.0, "_best": None},
+        )
+        row["_stores"].add(o.store_key)
+        row["qty"] += o.quantity
+        best = row["_best"]
+        cheaper = best is not None and o.price < best.price
+        better = best is None or (cheaper if o.side == "sell" else o.price > best.price)
+        if better:
+            row["_best"] = o
+
+    def _rows(rows: dict[str, dict[str, Any]], side: str, n: int) -> list[dict[str, Any]]:
+        ordered = sorted(rows.values(), key=lambda r: (-r["qty"], r["item"]))[:n]
+        out = []
+        for r in ordered:
+            best = r["_best"]
+            out.append(
+                {
+                    "item": r["item"],
+                    "side": side,
+                    "price": round(best.price, 4),
+                    "currency": best.currency,
+                    "atStore": best.store_label,
+                    "quantity": round(r["qty"], 2),
+                    "stores": len(r["_stores"]),
+                }
+            )
+        return out
+
+    sell_stores = {k for r in sell.values() for k in r["_stores"]}
+    want_stores = {k for r in want.values() for k in r["_stores"]}
+    kinds: dict[str, int] = {}
+    for item_id in sell:
+        kind = _tag_kind(item_id)
+        kinds[kind] = kinds.get(kind, 0) + 1
+    tag, query = item_filter["tag"], item_filter["query"]
+    item_filter = {
+        "query": query,
+        "matchedBy": "tag",
+        "tag": tag,
+        "tagMembers": item_filter["tagMembers"],
+        "forSale": {"items": len(sell), "stores": len(sell_stores)},
+        "wanted": {"items": len(want), "stores": len(want_stores)},
+        "forSaleByKind": dict(sorted(kinds.items(), key=lambda kv: -kv[1])),
+    }
+    for_sale = _rows(sell, "for sale", TAG_VIEW_FOR_SALE_ROWS)
+    wanted = _rows(want, "store buying", TAG_VIEW_WANTED_ROWS)
+    line = (
+        f"item={query!r} read as the Eco tag {tag} ({item_filter['tagMembers']:,} items). "
+        f"For sale now: {len(sell):,} items at {len(sell_stores):,} stores. "
+        f"Wanted (stores buying, not selling): {len(want):,} items at {len(want_stores):,} stores."
+    )
+    narrower = (
+        f"These lists are the {TAG_VIEW_FOR_SALE_ROWS} for-sale and {TAG_VIEW_WANTED_ROWS} wanted "
+        "items with the most quantity. Ask find_trade item=<one item name> for every store and "
+        "price of that item, or store=<store> for one shelf."
+    )
+    payload: dict[str, Any] = {
+        "view": "logistics",
+        "fetchedAtISO": report.fetched_at_iso,
+        "sourceBaseUrl": report.source_base_url,
+        "live": report.live,
+        "itemFilter": item_filter,
+        "forSale": for_sale,
+        "wanted": wanted,
+        "next": narrower,
+        "warnings": [f"item filter: {line}", *report.warnings],
+    }
+    md = [f"**Item filter.** {line}", ""]
+    if kinds:
+        by_kind = ", ".join(f"{k} {v}" for k, v in item_filter["forSaleByKind"].items())
+        md.append(f"For sale by kind: {by_kind}.")
+        md.append("")
+    md.append("**For sale now** (price is the cheapest asking price):")
+    md += [
+        f"- {r['item']}: {r['quantity']:,g} in stock at {r['stores']} store(s), from "
+        f"{r['price']:g} {r['currency']} at {r['atStore']}"
+        for r in for_sale
+    ] or ["- nothing with stock on a shelf"]
+    md += ["", "**Wanted, stores buying** (price is what the store pays, not a sale price):"]
+    md += [
+        f"- {r['item']}: {r['stores']} store(s) buying {r['quantity']:,g}, best pay "
+        f"{r['price']:g} {r['currency']} at {r['atStore']}"
+        for r in wanted
+    ] or ["- no store is buying"]
+    md += ["", narrower]
+    return payload, "\n".join(md)
+
+
 def _apply_trade_item_filter(
     payload: dict[str, Any], item_filter: dict[str, Any], markdown: str
 ) -> str:
-    """Put what the item filter matched on the payload and atop the markdown."""
-    if item_filter["matchedBy"] == "tag":
-        rows = payload.get("marketSummaries") or []
-        shelf = sorted({row.get("itemPretty") or row.get("item") for row in rows} - {None})
-        item_filter["itemsOnShelves"] = shelf
-        line = (
-            f"item={item_filter['query']!r} read as the Eco tag {item_filter['tag']} "
-            f"({item_filter['tagMembers']:,} items). {len(shelf):,} of them have offers"
-            + (f": {', '.join(shelf[:12])}" + (", ..." if len(shelf) > 12 else "") if shelf else "")
-        )
-    else:
-        line = item_filter["note"]
+    """Put a name-match filter's note on the payload and atop the markdown."""
+    line = item_filter["note"]
     payload["itemFilter"] = item_filter
     payload.setdefault("warnings", []).insert(0, f"item filter: {line}")
     return f"**Item filter.** {line}\n\n{markdown}"
@@ -2368,8 +2482,22 @@ def build_server(
                 )
             except httpx.HTTPError as e:
                 return _unreachable_result("Eco exporter", e)
+            if item_filter and item_filter["matchedBy"] == "tag" and not store_arg:
+                tag_payload, tag_md = _tag_trade_view(report, item_filter)
+                return CallToolResult(
+                    content=[
+                        TextContent(type="text", text=tag_md),
+                        TextContent(type="text", text=json.dumps(tag_payload, default=str)),
+                    ],
+                )
             logistics_payload = report.to_dict()
             logistics_md = logistics_markdown(report)
+            if item_filter and item_filter["matchedBy"] == "tag":
+                # One store's shelf, narrowed to a tag, keeps its full rows.
+                item_filter["note"] = (
+                    f"item={item_filter['query']!r} read as the Eco tag {item_filter['tag']} "
+                    f"({item_filter['tagMembers']:,} items)"
+                )
             if item_filter:
                 logistics_md = _apply_trade_item_filter(
                     logistics_payload, item_filter, logistics_md
