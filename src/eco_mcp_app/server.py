@@ -33,9 +33,9 @@ from . import currency as currency_mod
 from . import ecoregion as ecoregion_mod
 from . import market as market_mod
 from . import norms as norms_mod
+from . import replay_query, wave1_routes, wave2_routes, wave3_routes, wave4_routes
 from . import species as species_mod
 from . import vocab as vocab_mod
-from . import wave1_routes, wave2_routes, wave3_routes, wave4_routes
 from .caveats import reorder_result
 from .civics import civics_markdown, fetch_civics
 from .crafting import CraftingAtlas, atlas_markdown, fetch_atlas
@@ -2385,6 +2385,9 @@ def build_server(
     wave2_routes.register_wave2_routes(dual_routes, _dispatch_call_tool)
     wave3_routes.register_wave3_routes(dual_routes, _dispatch_call_tool)
     wave4_routes.register_wave4_routes(dual_routes, _dispatch_call_tool)
+    replay_query.register_replay_route(
+        dual_routes, resolve_key=_resolve_recipe_admin_key, bound_rows=_bound_rows
+    )
 
     @server.call_tool()
     async def call_tool(name: str, arguments: dict[str, Any]) -> CallToolResult:
