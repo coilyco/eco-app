@@ -1126,6 +1126,13 @@ a.k-card:visited {
   .ledger-table {
     display: block;
     overflow-x: auto;
+    /* Edge shadows show only on a side with more to scroll to: the local
+       layers are surface-coloured covers that move with the content. */
+    background:
+      linear-gradient(to right, var(--card) 30%, transparent) 0 0 / 2rem 100% no-repeat local,
+      linear-gradient(to left, var(--card) 30%, transparent) 100% 0 / 2rem 100% no-repeat local,
+      linear-gradient(to right, rgb(0 0 0 / 0.55), transparent) 0 0 / 0.9rem 100% no-repeat scroll,
+      linear-gradient(to left, rgb(0 0 0 / 0.55), transparent) 100% 0 / 0.9rem 100% no-repeat scroll;
   }
 }
 
