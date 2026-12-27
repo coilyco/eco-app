@@ -133,4 +133,16 @@ describe("PagePassword", () => {
     await waitFor(() => expect(screen.getByTestId("protected")).toBeInTheDocument())
     expect(screen.queryByTestId("page-gate")).not.toBeInTheDocument()
   })
+
+  it("keeps one level 1 heading when the page brings its own intro", async () => {
+    stubFetch({ required: true })
+    const { container, unmount } = renderGate("/replay", "front door")
+    await screen.findByTestId("page-gate")
+    expect(screen.getByRole("heading", { level: 2, name: "Password required" })).toBeInTheDocument()
+    expect(container.querySelectorAll("h1")).toHaveLength(0)
+    unmount()
+
+    renderGate("/replay")
+    expect(await screen.findByRole("heading", { level: 1, name: "Password required" })).toBeInTheDocument()
+  })
 })
