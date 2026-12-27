@@ -98,12 +98,14 @@ export default function PagePassword({
   }
 
   const signinError = SIGNIN_ERRORS[params.get("signin") ?? ""]
+  // A page that brings its own heading keeps the one level 1.
+  const Title = intro ? "h2" : "h1"
 
   return (
     <Layout>
       {intro}
       <Card as="section" className="gate" data-testid="page-gate">
-        <h1 className="gate-title">{discord ? "Staff sign-in" : "Password required"}</h1>
+        <Title className="gate-title">{discord ? "Staff sign-in" : "Password required"}</Title>
         <p className="gate-note">
           {discord
             ? "Trusted staff sign in with Discord. The page password works too."
