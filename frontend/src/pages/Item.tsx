@@ -6,6 +6,7 @@ import EcoRichText from "../components/EcoRichText"
 import FreshnessNote from "../components/FreshnessNote"
 import ItemAnswers from "../components/ItemAnswers"
 import ItemPrice from "../components/ItemPrice"
+import ItemPriceList from "../components/ItemPriceList"
 import Layout from "../components/Layout"
 import RecipeCard from "../components/RecipeCard"
 import { RoiCompare } from "../components/RecipeRoi"
@@ -567,6 +568,8 @@ export default function Item() {
           </div>
         </section>
       )}
+
+      {pivot && <ItemPriceList item={item} label={pretty} />}
 
       {id && (
         <section aria-labelledby="how-to-make" data-testid="item-recipes">

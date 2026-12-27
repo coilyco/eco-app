@@ -1,0 +1,124 @@
+"""`/preview/item-prices.json`: every sale price of one item, as numbers only (COI-5743)."""
+
+from __future__ import annotations
+
+import tempfile
+from collections.abc import Iterator
+
+import httpx
+import pytest
+import respx
+from fastapi.testclient import TestClient
+
+from eco_mcp_app import item_prices, norms
+from eco_mcp_app import trades as trades_mod
+from eco_mcp_app.http_app import create_app
+
+BASE = "http://eco.example.com:3001"
+CURRENCY_URL = f"{BASE}/api/v1/exporter/actions?actionName=CurrencyTrade"
+BARTER_URL = f"{BASE}/api/v1/exporter/actions?actionName=BarterTrade"
+CITIZENS_URL = f"{BASE}/api/v1/citizens"
+
+_HEADER = (
+    "BankAccount,Currency,CurrencyAmount,NumberOfItems,BoughtOrSold,ShopOwner,"
+    "Buyer,Seller,WorldObjectItem,ItemUsed,Citizen,ActionLocation,Count,Time\n"
+)
+
+
+def _row(amount: float, qty: int, item: str, time_s: int, count: int = 1) -> str:
+    return (
+        f'"acct",PersonalCredit,{amount},{qty},33,129312,130409,129312,StoreItem,'
+        f'{item},129312,"1,2,3",{count},{time_s}\n'
+    )
+
+
+# Three iron sales in one price repeated twice (kept, never deduped), one beet sale, and an
+# hourly rollup that must not become a price.
+_CURRENCY_CSV = (
+    _HEADER
+    + _row(20.0, 20, "IronBarItem", 100)
+    + _row(24.0, 40, "IronBarItem", 300)
+    + _row(20.0, 20, "IronBarItem", 200)
+    + _row(20.0, 2, "BeetItem", 150)
+    + _row(900.0, 90, "IronBarItem", 400, count=4)
+)
+
+
+@pytest.fixture(autouse=True)
+def _isolated(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    with tempfile.TemporaryDirectory() as tmp:
+        monkeypatch.setenv("ECO_CACHE_DIR", tmp)
+        trades_mod._trades_cache.clear()
+        item_prices.clear_cache()
+        yield
+        trades_mod._trades_cache.clear()
+        item_prices.clear_cache()
+
+
+def _mock(currency_csv: str = _CURRENCY_CSV) -> None:
+    respx.get(CURRENCY_URL).mock(return_value=httpx.Response(200, text=currency_csv))
+    respx.get(BARTER_URL).mock(
+        return_value=httpx.Response(200, text="Buyer,Seller,ItemUsed,NumberOfItems,Count,Time\n")
+    )
+    respx.get(CITIZENS_URL).mock(
+        return_value=httpx.Response(200, json=[{"id": 129312, "name": "someplayer"}])
+    )
+
+
+@respx.mock
+def test_every_sale_price_is_listed_newest_first_with_nothing_deduped() -> None:
+    _mock()
+    r = TestClient(create_app()).get(
+        "/preview/item-prices.json", params={"server": BASE, "item": "IronBarItem"}
+    )
+    assert r.status_code == 200
+    body = r.json()
+    (group,) = body["groups"]
+    assert group["source"] == "live"
+    assert group["cycle"] == 14  # pinned by tests/conftest.py
+    assert group["prices"] == [0.6, 1.0, 1.0]
+    assert group["tradeCount"] == 3
+    assert body["total"] == 3
+    # The rollup is counted as left out, never priced.
+    assert body["rollupTrades"] == 4
+
+
+@respx.mock
+def test_the_reply_carries_no_player_store_or_currency_name() -> None:
+    _mock()
+    r = TestClient(create_app()).get(
+        "/preview/item-prices.json", params={"server": BASE, "item": "IronBarItem"}
+    )
+    for word in ("someplayer", "PersonalCredit", "StoreItem", "Citizen #"):
+        assert word not in r.text
+
+
+@respx.mock
+def test_an_unsold_item_has_an_empty_group_not_an_error() -> None:
+    _mock()
+    r = TestClient(create_app()).get(
+        "/preview/item-prices.json", params={"server": BASE, "item": "NopeItem"}
+    )
+    assert r.status_code == 200
+    assert r.json()["groups"][0]["prices"] == []
+    assert r.json()["total"] == 0
+
+
+def test_an_item_is_required() -> None:
+    assert TestClient(create_app()).get("/preview/item-prices.json").status_code == 400
+
+
+def test_the_live_cycle_comes_from_the_norms_context(monkeypatch: pytest.MonkeyPatch) -> None:
+    async def fixed(server: str | None, **_: object) -> norms.LiveContext:
+        return norms.LiveContext(stage=None, cycle=16, home=True)
+
+    monkeypatch.setattr(norms, "live_context", fixed)
+    with respx.mock:
+        _mock()
+        body = (
+            TestClient(create_app())
+            .get("/preview/item-prices.json", params={"server": BASE, "item": "BeetItem"})
+            .json()
+        )
+    assert body["groups"][0]["cycle"] == 16
+    assert body["groups"][0]["prices"] == [10.0]
