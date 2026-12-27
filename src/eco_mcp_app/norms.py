@@ -891,6 +891,7 @@ NO_PRICE_TOOLS = frozenset(
         "get_progression",
         "get_world",
         "get_mods",
+        "get_replay",
         "get_species",
         "explain_item",
         "get_crafting_atlas",

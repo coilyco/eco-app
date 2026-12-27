@@ -41,6 +41,7 @@ LIMIT_BEARING = {
     "get_market",
     "get_mods",
     "get_recipes",
+    "get_replay",
     "get_server_status",
     "get_species",
     "get_stores",
@@ -58,14 +59,14 @@ async def _advertised_tools() -> list[mt.Tool]:
 
 
 @pytest.mark.asyncio
-async def test_the_surface_is_still_nineteen_tools() -> None:
+async def test_the_surface_is_still_twenty_tools() -> None:
     """#6076 audited "all 25 MCP tools". trade_watchers left in #8404, price_by_stage
     joined in #8423 (its stages array is bounded by the 13 upgrade stages), get_map
     left in COI-2092, list_public_servers in COI-2091, get_skills in COI-2089,
     fair_price in COI-2087, get_economy in COI-2088, get_milestones in COI-2090, and
     get_mods joined in COI-763 (its list is bounded by `limit`), and get_social left in
-    COI-5417."""
-    assert len(await _advertised_tools()) == 19
+    COI-5417, and get_replay joined in COI-2828 (its events are bounded by `limit`)."""
+    assert len(await _advertised_tools()) == 20
 
 
 @pytest.mark.asyncio
