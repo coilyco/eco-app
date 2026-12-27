@@ -40,7 +40,6 @@ Every `GameAction` through `ActionUtil.ActionPerformed`. Each row has `id` (mono
 
 * Mod: `GET /api/v1/events` (`citizen`, `type`, `limit` up to 1,000, `since` in Unix seconds, exclusive `beforeId`) and `/api/v1/events/stats` (`{ ready, total }`).
 * API: `GET /replay/api/v1/events` (`citizen`, `type`, `limit`), `/events/stats`, and `/meta` (`{ mockData }`).
-* MCP: `get_replay` (`citizen`, `type`, `since`, `beforeId`, `limit`) reads the same source through `eco_replay.main.fetch_events`, with the admin key (`ECO_ADMIN_API_KEY` or the SSM admin token), so the caller passes none. It scans the newest 1,000 matching events and returns counts by citizen, type and position, then the newest `limit` rows (default 50) as id, time, type, citizen and position, never a body. `nextBeforeId` pages back. Example: who harvested a claimed plot is `type=<harvest action>` plus `since`, then the `position` rows compared with the claim.
 
 ## Validation
 

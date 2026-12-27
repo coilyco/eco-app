@@ -42,8 +42,6 @@ async def test_list_tools_advertises_all_tools() -> None:
         "price_recipe",
         # Per-stage median price for one item.
         "price_by_stage",
-        # Summarised replay events behind the admin key.
-        "get_replay",
     }
 
 
