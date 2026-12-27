@@ -35,6 +35,8 @@ Kai's decision, teable:coilyco/eco-app#8368. `norms.py` owns the lookup and the 
 `price_by_stage(item, stage?)` returns one median per upgrade stage (teable:coilyco/eco-app#8423). It is in `NO_PRICE_TOOLS` because its stages already are the norm.
 
 - **Resolution** is exact, never fuzzy. A miss returns `resolved: null`, with `candidates` only when 2 to 5 names hold the word.
+- **A tag** answers too (COI-4522). Words that name a tag, such as `Wood`, "wood log" or "wood log pricing", return `kind: "tag"`, `tag`, `tagName`, `median` and `range` of the members' usual prices, and `members` (item, `itemId`, `price`, `n`), cheapest first, unpriced last, capped at 100 with `memberCount` as the whole. `resolved` stays null, since it names an item. A trailing "tag" picks the tag over a same-named item, and without it the item answers with `alsoTag`. Code: `tag_words.py`.
+- **Asking words** ("how much is a ... worth") come off the two ends once the words as given fail to match.
 - **Floor** is `firstTradedStage`. No row sits below it.
 - **Estimates** fill the floor to Modern 4. Stages under `MIN_N` get `estimated: true`. Between real stages, linear on the stage index. Past the outermost, flat carry.
 - **`reply`** is one line within the 280-character cap, `~` marking estimates. `item` fills from `eco://vocab/priced-items`.

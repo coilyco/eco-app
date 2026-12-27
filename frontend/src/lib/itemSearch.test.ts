@@ -1,20 +1,26 @@
 import { describe, expect, it, vi } from "vitest"
-import { lookUp, type Resolver } from "./itemLookup"
-import { buildCatalog, findTag, stripAsking, suggest } from "./itemSearch"
+import { lookUp, type Resolved, type Resolver } from "./itemLookup"
+import { buildCatalog, stripAsking, suggest } from "./itemSearch"
 import type { RecipeIndex } from "./recipesApi"
 import { SEARCH_INDEX } from "../test/searchIndex"
 
 const catalog = buildCatalog(SEARCH_INDEX as unknown as RecipeIndex)
 
-// What price_by_stage answers for the words these tests send it.
+// What price_by_stage answers for the words these tests send it, tags included.
 const resolver: Resolver = async (words) => {
-  const known: Record<string, { resolved: string; itemId: string }> = {
+  const key = words.toLowerCase().replace(/ (pricing|tag)$/, "")
+  const wantsTag = / tag$/i.test(words)
+  const wood = { resolved: null, kind: "tag" as const, tag: "Wood", tagName: "Wood" }
+  const hewn = { resolved: "Hewn Log", itemId: "HewnLogItem", alsoTag: { tag: "HewnLog", name: "Hewn Log" } }
+  const known: Record<string, Resolved> = {
+    "wood log": wood,
     "birch log": { resolved: "Birch Log", itemId: "BirchLogItem" },
-    "hewn log": { resolved: "Hewn Log", itemId: "HewnLogItem" },
     "birch logs": { resolved: "Birch Log", itemId: "BirchLogItem" },
+    "price of birch log": { resolved: "Birch Log", itemId: "BirchLogItem" },
+    "hewn log": wantsTag ? { resolved: null, kind: "tag", tag: "HewnLog", tagName: "Hewn Log" } : hewn,
     iron: { resolved: "Iron Bar", itemId: "IronBarItem" },
   }
-  return known[words.toLowerCase()] ?? { resolved: null, candidates: [] }
+  return known[key] ?? { resolved: null, candidates: [] }
 }
 
 const look = (q: string) => lookUp(q, catalog, resolver)
@@ -27,14 +33,6 @@ describe("buildCatalog", () => {
     // Placed objects and stacked blocks have no price, so they are not offered.
     expect(ids).not.toContain("WoodShelfObject")
     expect(ids).not.toContain("BirchLogStacked1Block")
-  })
-
-  it("names a tag as players do, from what its members are", () => {
-    expect(findTag(catalog, "wood log")?.tag).toBe("Wood")
-    expect(findTag(catalog, "wood logs")?.tag).toBe("Wood")
-    expect(findTag(catalog, "wood")?.tag).toBe("Wood")
-    expect(findTag(catalog, "hewn log")?.tag).toBe("HewnLog")
-    expect(findTag(catalog, "log")).toBeNull()
   })
 })
 
@@ -81,22 +79,25 @@ describe("lookUp", () => {
     expect((await look("zzzz")).choices).toEqual([])
   })
 
-  it("asks the resolver only when the words are not an item's own name", async () => {
+  it("asks the resolver with the words as typed, and reads no tag itself", async () => {
     const spy = vi.fn(resolver)
-    await lookUp("Birch Log", catalog, spy)
-    expect(spy).not.toHaveBeenCalled()
-    await lookUp("iron", catalog, spy)
-    expect(spy).toHaveBeenCalled()
+    await lookUp("  wood log pricing ", catalog, spy)
+    expect(spy).toHaveBeenCalledWith("wood log pricing", undefined)
   })
 
-  it("still finds tags and exact names when the resolver is down", async () => {
+  it("says the resolver is down, and offers the names it can filter", async () => {
     const down: Resolver = async () => {
       throw new Error("502")
     }
-    expect((await lookUp("wood log", catalog, down)).go?.kind).toBe("tag")
-    const lost = await lookUp("iron", catalog, down)
+    const lost = await lookUp("wood log", catalog, down)
     expect(lost.resolverDown).toBe(true)
     expect(lost.go).toBeNull()
+    expect(lost.choices.length).toBeGreaterThan(0)
+  })
+
+  it("still names a tag when the catalog did not load", async () => {
+    const found = await lookUp("wood log", null, resolver)
+    expect(found.go).toEqual({ kind: "tag", tag: { tag: "Wood", name: "Wood", aliases: [], members: [] } })
   })
 
   it("still resolves item words when the catalog did not load", async () => {

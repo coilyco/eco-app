@@ -75,6 +75,7 @@ class PriceByStageInput(BaseModel):
         description=(
             "One Eco item as the player said it: a display name, an Eco id, a plural, "
             'or a bare metal word, such as "Hewn Log", IronBarItem, "hewn logs", or iron. '
+            'A tag works too, as "wood log" or "Wood tag", and answers with its members. '
             "Nothing is fuzzy-matched, so an unknown word returns no item rather than a guess."
         )
     )
@@ -199,10 +200,12 @@ def register_wave2_routes(registry: DualRouteRegistry, invoke: ToolInvoker) -> N
             "trade count behind each, in the live cycle's currency, and marked estimates where "
             "trades are thin. A shorthand upgrade token by itself names the item to price: "
             "au3 is Advanced Upgrade 3, sbu4 is Scholars Basic Upgrade 4, and mu0 means there "
-            "is no Modern upgrade. Answers 'how much for an au3', 'price check AU 3', 'how "
+            'is no Modern upgrade. A tag such as Wood, or "wood log", answers with each member '
+            "and the price it usually sells for. "
+            "Answers 'how much for an au3', 'price check AU 3', 'how "
             "much should I sell X for', 'what should I pay for X', 'how much should I buy X "
             "for', 'what's a good price for X', 'what is X worth', and 'what does X go for at "
-            "au3'. An item it cannot match returns no price. For which store to buy from or "
+            "au3'. An item or tag it cannot match returns no price. For which store to buy from or "
             "sell to right now use find_trade."
         ),
         rest_path=WAVE2_PATHS["price_by_stage"],

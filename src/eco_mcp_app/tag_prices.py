@@ -16,10 +16,33 @@ from cachetools import TTLCache
 
 from .crafting import _normalize_admin_base, prettify_eco_name
 from .logistics import ShelfOffer, _fetch_live_offers
-from .recipes import load_recipe_index
+from .recipes import RecipeIndex, load_recipe_index
 from .trades import DEFAULT_CACHE_TTL_S
 
 _shelf_cache: TTLCache[str, list[ShelfOffer]] = TTLCache(maxsize=16, ttl=DEFAULT_CACHE_TTL_S)
+
+
+def recipe_parts(index: RecipeIndex) -> set[str]:
+    """Every item a recipe names as a part, skills and tag slots left out."""
+    return {
+        part.item
+        for recipe in index.recipes
+        for part in (recipe.product, *recipe.byproducts, *recipe.ingredients)
+        if not part.is_tag and not part.item.endswith("Skill")
+    }
+
+
+def tag_items(index: RecipeIndex, parts: set[str], name: str) -> dict[str, str]:
+    """The tag's priced items by id, named as the page's catalog names them."""
+    # The page's rule (lib/itemSearch.ts): a member is a recipe part or ends in Item.
+    # A tag can list a world object beside its item, and that has no price.
+    return {
+        i: prettify_eco_name(i)
+        if i in parts
+        else re.sub(r"(?<=[a-z0-9])(?=[A-Z])", " ", i.removesuffix("Item"))
+        for i in index.tags[name]
+        if i in parts or i.endswith("Item")
+    }
 
 
 def members_of(tag: str) -> tuple[str, dict[str, str]] | None:
@@ -29,22 +52,7 @@ def members_of(tag: str) -> tuple[str, dict[str, str]] | None:
     name = name or next((t for t in index.tags if t.lower() == tag.lower()), None)
     if name is None:
         return None
-    # The page's rule (lib/itemSearch.ts): a member is a recipe part or ends in Item.
-    # A tag can list a world object beside its item, and that has no price.
-    parts = {
-        part.item
-        for recipe in index.recipes
-        for part in (recipe.product, *recipe.byproducts, *recipe.ingredients)
-        if not part.is_tag and not part.item.endswith("Skill")
-    }
-    # Named as the page's catalog names them.
-    items = {
-        i: prettify_eco_name(i)
-        if i in parts
-        else re.sub(r"(?<=[a-z0-9])(?=[A-Z])", " ", i.removesuffix("Item"))
-        for i in index.tags[name]
-        if i in parts or i.endswith("Item")
-    }
+    items = tag_items(index, recipe_parts(index), name)
     return (name, items) if items else None
 
 

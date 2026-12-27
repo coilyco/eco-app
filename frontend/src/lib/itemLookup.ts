@@ -1,8 +1,9 @@
-// Turns a search box's words into a destination. Item words are
-// resolved by price_by_stage, the same resolver the MCP tool uses, so the site
-// and a Discord answer cannot disagree about what "au3" or "iron" means.
+// Turns a search box's words into a destination. The words are resolved by
+// price_by_stage, the same resolver the MCP tool uses, so the site and a Discord
+// answer cannot disagree about what "au3", "iron" or "wood log" means. Items, tags
+// and asking words are all its business (COI-4522).
 
-import { buildCatalog, findItem, findTag, stripAsking, suggest, type Catalog, type CatalogItem, type SearchHit } from "./itemSearch"
+import { buildCatalog, findItem, stripAsking, suggest, tagById, type Catalog, type CatalogItem, type CatalogTag, type SearchHit } from "./itemSearch"
 import { fetchRecipeIndex } from "./recipesApi"
 import { request } from "./reach"
 
@@ -11,6 +12,12 @@ export interface Resolved {
   itemId?: string | null
   candidates?: string[]
   note?: string | null
+  /** The words name a tag. Its members and prices ride on the same answer. */
+  kind?: "tag"
+  tag?: string
+  tagName?: string
+  /** The words name an item and also a tag, so only the player knows which they meant. */
+  alsoTag?: { tag: string; name: string }
 }
 
 export type Resolver = (words: string, signal?: AbortSignal) => Promise<Resolved>
@@ -52,6 +59,11 @@ function asItem(catalog: Catalog | null, name: string, id?: string | null): Cata
   return (catalog && findItem(catalog, name)) ?? { id: id ?? `${name.replace(/[^A-Za-z0-9]/g, "")}Item`, name }
 }
 
+// The catalog holds the members, so a tag the answer names is read from it when it loaded.
+function asTag(catalog: Catalog | null, tag: string, name: string): CatalogTag {
+  return (catalog && tagById(catalog, tag)) ?? { tag, name, aliases: [], members: [] }
+}
+
 export async function lookUp(
   query: string,
   catalog: Catalog | null,
@@ -59,46 +71,34 @@ export async function lookUp(
   signal?: AbortSignal,
 ): Promise<Lookup> {
   const raw = query.trim()
-  const { text, wantsTag } = stripAsking(raw)
-  const words = text || raw
-  const phrases = [...new Set([raw, words])].filter(Boolean)
-  const tag = catalog ? (phrases.map((p) => findTag(catalog, p)).find(Boolean) ?? null) : null
+  // Only the typed-ahead suggestions still read the words themselves.
+  const words = stripAsking(raw).text || raw
+  const done = (go: SearchHit | null, choices: SearchHit[] = [], note: string | null = null, resolverDown = false): Lookup => ({
+    words,
+    go,
+    choices,
+    note,
+    resolverDown,
+  })
 
-  let item: CatalogItem | null = catalog ? (phrases.map((p) => findItem(catalog, p)).find(Boolean) ?? null) : null
-  let note: string | null = null
-  let named: string[] = []
-  let resolverDown = false
-  if (!item) {
-    try {
-      for (const phrase of phrases) {
-        const answer = await resolver(phrase, signal)
-        if (answer.resolved) {
-          item = asItem(catalog, answer.resolved, answer.itemId)
-          note = null
-          named = []
-          break
-        }
-        note = answer.note ?? note
-        named = answer.candidates?.length ? answer.candidates : named
-      }
-    } catch (err) {
-      if (signal?.aborted) throw err
-      resolverDown = true
-    }
+  let answer: Resolved
+  try {
+    answer = await resolver(raw, signal)
+  } catch (err) {
+    if (signal?.aborted) throw err
+    return done(null, catalog ? suggest(catalog, words, 24) : [], null, true)
   }
 
-  const done = (go: SearchHit | null, choices: SearchHit[] = []): Lookup => ({ words, go, choices, note, resolverDown })
-
-  if (tag && (wantsTag || !item)) return done({ kind: "tag", tag })
-  // "hewn log" is an item and a tag, and only the player knows which they meant.
-  if (tag && item) {
-    return done(null, [
-      { kind: "item", item },
-      { kind: "tag", tag },
-    ])
+  if (answer.kind === "tag" && answer.tag) {
+    return done({ kind: "tag", tag: asTag(catalog, answer.tag, answer.tagName ?? answer.tag) })
   }
-  if (item) return done({ kind: "item", item })
+  if (answer.resolved) {
+    const item: SearchHit = { kind: "item", item: asItem(catalog, answer.resolved, answer.itemId) }
+    if (!answer.alsoTag) return done(item)
+    // "hewn log" is an item and a tag, and only the player knows which they meant.
+    return done(null, [item, { kind: "tag", tag: asTag(catalog, answer.alsoTag.tag, answer.alsoTag.name) }])
+  }
 
-  const fromResolver: SearchHit[] = named.map((name) => ({ kind: "item", item: asItem(catalog, name) }))
-  return done(null, fromResolver.length ? fromResolver : catalog ? suggest(catalog, words, 24) : [])
+  const named: SearchHit[] = (answer.candidates ?? []).map((name) => ({ kind: "item", item: asItem(catalog, name) }))
+  return done(null, named.length ? named : catalog ? suggest(catalog, words, 24) : [], answer.note ?? null)
 }
