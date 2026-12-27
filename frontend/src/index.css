@@ -951,6 +951,17 @@ a.k-card:visited {
   font-weight: 600;
 }
 
+/* A store picker row: the count keeps one line and the name gives way, however long an owner's name is. */
+.rank-row--pick .rank-count {
+  flex: none;
+  white-space: nowrap;
+}
+
+.rank-row--pick .rank-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .rank-bar {
   position: absolute;
   inset: 0 auto 0 0;
