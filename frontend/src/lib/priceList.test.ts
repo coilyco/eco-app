@@ -3,7 +3,7 @@ import type { PriceGroup } from "./itemPricesApi"
 import { cycleLabel, histogram, pagesFor, priceRows } from "./priceList"
 
 const live: PriceGroup = { cycle: 16, source: "live", tradeCount: 3, prices: [0.6, 1, 1] }
-const past: PriceGroup = { cycle: 15, source: "past", tradeCount: 2, prices: [0.7, 0.75] }
+const past: PriceGroup = { cycle: 15, source: "history", tradeCount: 2, prices: [0.7, 0.75] }
 
 describe("priceRows", () => {
   it("keeps every price of every group, repeats included", () => {
@@ -13,7 +13,7 @@ describe("priceRows", () => {
   })
 
   it("narrows to one group by its key", () => {
-    expect(priceRows([live, past], "past-15").map((r) => r.price)).toEqual([0.7, 0.75])
+    expect(priceRows([live, past], "history-15").map((r) => r.price)).toEqual([0.7, 0.75])
   })
 })
 

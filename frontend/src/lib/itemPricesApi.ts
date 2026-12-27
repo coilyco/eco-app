@@ -5,8 +5,8 @@ import { request } from "./reach"
 export interface PriceGroup {
   /** The cycle number, or null when the server could not name it. */
   cycle: number | null
-  /** `live` is this cycle's trade ledger. */
-  source: "live" | "past"
+  /** `live` is the current cycle's trade ledger, `history` the #eco-trades record of earlier sales. */
+  source: "live" | "history"
   /** Trades the source holds for the item, priced or not. */
   tradeCount: number
   /** Unit prices, newest first. */

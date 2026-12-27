@@ -35,6 +35,7 @@ from collections import defaultdict
 from pathlib import Path
 
 from scripts.trades_norms import norms
+from scripts.trades_prices import prices
 
 CHANNEL_ID = "1300205194386079866"
 # Hosts register the Discord MCP under different mcporter names.
@@ -42,6 +43,7 @@ DISCORD_SERVER = os.environ.get("ECO_TRADES_DISCORD_SERVER", "tailnet_coilyco_di
 REPO = Path(__file__).resolve().parent.parent
 DEFAULT_OUT = REPO / "data" / "eco_trades_baseline.json.gz"
 NORMS_OUT = REPO / "data" / "eco_trades_norms.json.gz"
+PRICES_OUT = REPO / "data" / "eco_trades_prices.json.gz"
 AUTOGEN = REPO / "data" / "eco_autogen_data.json.gz"
 
 LINE = re.compile(
@@ -268,12 +270,19 @@ def main() -> None:
     n.add_argument("raw", type=Path, nargs="+")
     n.add_argument("--latest-cycle", type=int, required=True)
     n.add_argument("--output", type=Path, default=NORMS_OUT)
+    p = sub.add_parser("prices", help="every sale price per item and cycle, names stripped")
+    p.add_argument("raw", type=Path, nargs="+")
+    p.add_argument("--latest-cycle", type=int, required=True)
+    p.add_argument("--output", type=Path, default=PRICES_OUT)
     args = ap.parse_args()
     if args.cmd == "fetch":
         fetch(args.raw)
         return
     if args.cmd == "norms":
         _write(args.output, build_norms(args.raw, args.latest_cycle))
+        return
+    if args.cmd == "prices":
+        _write(args.output, build_prices(args.raw, args.latest_cycle))
         return
     out, bad = build(args.raw)
     _write(args.output, out)
@@ -288,6 +297,30 @@ def _write(path: Path, out: dict) -> None:
         body = gzip.compress(body, compresslevel=9, mtime=0)
     path.write_bytes(body)
     print(json.dumps(out["source"], indent=1))
+
+
+def build_prices(raws: list[Path], latest_cycle: int) -> dict:
+    obs, counts, bad = parse(*raws)
+    result = prices(obs, latest_cycle)
+    stamps = [o["ts"] for o in obs]
+    return {
+        "_comment": (
+            "Every sale price per item and cycle from the full #eco-trades history, as "
+            "[epoch seconds, unit price]. Generated, not authored: see "
+            "docs/frontend/item-pages.md. No player, store or currency names."
+        ),
+        "source": {
+            "channel": "#eco-trades (Sirens Discord)",
+            "messages": counts["messages"],
+            "observations": len(obs),
+            "unparsedLines": len(bad),
+            "firstTrade": min(stamps)[:10] if stamps else None,
+            "lastTrade": max(stamps)[:10] if stamps else None,
+            "latestCycleAnchor": latest_cycle,
+        },
+        "cycles": result["cycles"],
+        "items": result["items"],
+    }
 
 
 def build_norms(raws: list[Path], latest_cycle: int) -> dict:
