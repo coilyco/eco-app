@@ -1197,6 +1197,57 @@ def _filter_trades_by_item(
     return info
 
 
+def _trade_item_filter(word: str | None) -> dict[str, Any] | None:
+    """How find_trade reads `item` (COI-6095). An exact item name is unchanged. A word naming
+    an Eco tag ("food") becomes that tag's member items, so it means what the game calls
+    food rather than every item whose name contains the word. Anything else still matches
+    by name, and says so. None when there is no item filter or it names one item."""
+    from .logistics import _norm_item
+    from .recipes import resolve_tag
+
+    if not word or not word.strip():
+        return None
+    query = word.strip()
+    key = _norm_item(query)
+    for entry in _recipe_items():
+        if key in {_norm_item(entry["name"]), *(_norm_item(a) for a in entry["aliases"])}:
+            return None
+    if tag := resolve_tag(query):
+        name, members = tag
+        return {
+            "query": query,
+            "matchedBy": "tag",
+            "tag": name,
+            "tagMembers": len(members),
+            "_ids": members,
+        }
+    return {
+        "query": query,
+        "matchedBy": "name",
+        "note": f"no Eco tag is named {query!r}, so the filter matched item names containing it",
+    }
+
+
+def _apply_trade_item_filter(
+    payload: dict[str, Any], item_filter: dict[str, Any], markdown: str
+) -> str:
+    """Put what the item filter matched on the payload and atop the markdown."""
+    if item_filter["matchedBy"] == "tag":
+        rows = payload.get("marketSummaries") or []
+        shelf = sorted({row.get("itemPretty") or row.get("item") for row in rows} - {None})
+        item_filter["itemsOnShelves"] = shelf
+        line = (
+            f"item={item_filter['query']!r} read as the Eco tag {item_filter['tag']} "
+            f"({item_filter['tagMembers']:,} items). {len(shelf):,} of them have offers"
+            + (f": {', '.join(shelf[:12])}" + (", ..." if len(shelf) > 12 else "") if shelf else "")
+        )
+    else:
+        line = item_filter["note"]
+    payload["itemFilter"] = item_filter
+    payload.setdefault("warnings", []).insert(0, f"item filter: {line}")
+    return f"**Item filter.** {line}\n\n{markdown}"
+
+
 def _item_filter_line(info: dict[str, Any]) -> str:
     if info["resolved"] is None:
         return f"- Item filter: `{info['query']}` could not be matched to one Eco item."
@@ -2302,12 +2353,14 @@ def build_server(
             item_arg = (arguments.get("item") if arguments else None) or None
             currency_arg = (arguments.get("currency") if arguments else None) or None
             store_arg = (arguments.get("store") if arguments else None) or None
+            item_filter = _trade_item_filter(item_arg)
             api_key = os.environ.get(ADMIN_API_KEY_ENV) or _get_admin_token()
             try:
                 report = await fetch_logistics(
                     base_url=server_arg,
                     api_key=api_key,
                     item=item_arg,
+                    item_ids=item_filter.pop("_ids", None) if item_filter else None,
                     currency=currency_arg,
                     store=store_arg,
                     # A model asking what is for sale gets shelves, not past trade prices.
@@ -2317,6 +2370,10 @@ def build_server(
                 return _unreachable_result("Eco exporter", e)
             logistics_payload = report.to_dict()
             logistics_md = logistics_markdown(report)
+            if item_filter:
+                logistics_md = _apply_trade_item_filter(
+                    logistics_payload, item_filter, logistics_md
+                )
             overview = not store_arg and MODEL_CALL.get()
             limit = _resolve_limit(arguments or {}, OVERVIEW_ROWS if overview else MCP_ROW_LIMIT)
             if overview:

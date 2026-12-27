@@ -778,6 +778,8 @@ def _clear_cache() -> None:
     _INDEX_CACHE.clear()
     _MODDED_CACHE.clear()
     _MODS_CHANGED_CACHE.clear()
+    global _SEED_TAGS
+    _SEED_TAGS = None
     _LAST_REFUSAL_LOG.clear()
 
 
@@ -794,6 +796,51 @@ def _norm_key(value: str) -> str:
             text = text[: -len(suffix)]
             break
     return "".join(ch for ch in text if ch.isalnum())
+
+
+_SEED_TAGS: dict[str, list[str]] | None = None
+
+
+def _seed_tags() -> dict[str, list[str]]:
+    """The vanilla seed's tags. The AutoGen graph keeps only tags a recipe names, so
+    `Food` (every edible item) exists only here when no modded export is loaded."""
+    global _SEED_TAGS
+    if _SEED_TAGS is None:
+        path = _bundled_data_path()
+        try:
+            raw = json.loads(path.read_text()) if path else {}
+        except (OSError, ValueError):
+            raw = {}
+        _SEED_TAGS = {
+            t["Name"]: list(t.get("AssociatedItems") or [])
+            for t in raw.get("Tags") or []
+            if t.get("Name")
+        }
+    return _SEED_TAGS
+
+
+def resolve_tag(word: str | None) -> tuple[str, list[str]] | None:
+    """Eco's own tag a word names, with its member item ids, or None.
+
+    `food`, `Raw Food`, `rawfood` and `vegetables` all resolve. The loaded graph's tags
+    win over the vanilla seed's, so a modded server's tag carries its modded members.
+    """
+    key = _norm_key(word or "")
+    if not key:
+        return None
+    forms = [key]
+    if key.endswith("ies"):
+        forms.append(key[:-3] + "y")
+    if key.endswith("es"):
+        forms.append(key[:-2])
+    if key.endswith("s"):
+        forms.append(key[:-1])
+    for tags in (load_recipe_index().tags, _seed_tags()):
+        by_key = {_norm_key(name): name for name, members in tags.items() if members}
+        for form in forms:
+            if name := by_key.get(form):
+                return name, list(tags[name])
+    return None
 
 
 def _match_options(index: RecipeIndex, axis: str) -> dict[str, str]:

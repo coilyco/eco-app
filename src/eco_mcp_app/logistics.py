@@ -261,13 +261,18 @@ def _passes_filters(
     want_store: str | None = None,
     want_keys: set[str] | None = None,
     exact_item: bool = False,
+    want_items: frozenset[str] | None = None,
 ) -> bool:
     if want_keys is not None:
         if offer.store_key not in want_keys:
             return False
     elif want_store is not None and not _store_matches(offer, want_store):
         return False
-    if want_item is not None:
+    if want_items is not None:
+        # A tag's members, whole: "food" must not take Spoiled Food by its name (COI-6095).
+        if not ({_norm_item(offer.item), _norm_item(offer.item_display)} & want_items):
+            return False
+    elif want_item is not None:
         # A typed search matches part of a name. An item id names one item, so
         # Corn must not take Charred Corn with it.
         if exact_item:
@@ -297,6 +302,7 @@ def build_logistics(
     gap_max_sellers: int = SUPPLY_GAP_MAX_SELLERS,
     overpriced_pct: float = OVERPRICED_PCT,
     exact_item: bool = False,
+    item_ids: Iterable[str] | None = None,
 ) -> LogisticsReport:
     """Fold normalized shelf offers into the four logistics boards.
 
@@ -308,6 +314,7 @@ def build_logistics(
     store's label or its owner handle and also fills the `stores` shelf board.
     """
     want_item = _norm_item(item) if item else None
+    want_items = frozenset(_norm_item(i) for i in item_ids) if item_ids is not None else None
     want_store = _norm_store(store) if store else None
     want_store = want_store or None
     want_currency = currency.strip().lower() if currency else None
@@ -321,7 +328,7 @@ def build_logistics(
     # then retried item spellings until its step budget ran out (COI-5347). Any
     # item hit keeps the item reading, so "Corn" never turns into a store.
     item_read_as_store: str | None = None
-    if want_item and want_store is None and not exact_item:
+    if want_item and want_store is None and not exact_item and want_items is None:
         named = _norm_store(item or "")
         if (
             named
@@ -352,12 +359,16 @@ def build_logistics(
     kept = [
         o
         for o in priced
-        if _passes_filters(o, want_item, want_currency, want_store, near_keys, exact_item)
+        if _passes_filters(
+            o, want_item, want_currency, want_store, near_keys, exact_item, want_items
+        )
     ]
     kept_shelf = [
         o
         for o in everything
-        if _passes_filters(o, want_item, want_currency, want_store, near_keys, exact_item)
+        if _passes_filters(
+            o, want_item, want_currency, want_store, near_keys, exact_item, want_items
+        )
     ]
 
     markets: dict[tuple[str, str], dict[str, list[ShelfOffer]]] = defaultdict(
@@ -585,7 +596,12 @@ def build_logistics(
         # the first when the second was true is what let a Discord agent tell a
         # member, fluently and wrongly, that zero wooden hull planks existed on
         # a server with 913 of them on one shelf.
-        if want_item is not None and total_before_filter > 0:
+        if want_items is not None and total_before_filter > 0:
+            report.warnings.append(
+                f"no store offers any of the {len(want_items):,} items item={item!r} covers. "
+                f"{total_before_filter:,} offer(s) exist for other items."
+            )
+        elif want_item is not None and total_before_filter > 0:
             report.warnings.append(
                 f"no offers matched item={item!r} — the item name was not recognized. "
                 f"{total_before_filter:,} offer(s) exist across the market unfiltered, so "
@@ -1097,6 +1113,7 @@ async def fetch_logistics(
     store: str | None = None,
     live_only: bool = False,
     exact_item: bool = False,
+    item_ids: Iterable[str] | None = None,
     client: httpx.AsyncClient | None = None,
 ) -> LogisticsReport:
     """Assemble the shelf (history + best-effort live) and fold it into the boards.
@@ -1136,6 +1153,7 @@ async def fetch_logistics(
         store=store,
         unlisted=unlisted,
         exact_item=exact_item,
+        item_ids=item_ids,
     )
     report.fetched_at_iso = _now_iso()
     report.source_base_url = normalized
