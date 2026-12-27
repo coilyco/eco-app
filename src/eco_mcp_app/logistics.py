@@ -230,6 +230,9 @@ class LogisticsReport:
     store_resolved_from: str | None = None
     store_suggestions: list[dict[str, Any]] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
+    # The paid lines every filter kept, for a caller that summarizes them its own way
+    # (find_trade's tag view, COI-6095). Never serialized.
+    kept_offers: list[ShelfOffer] = field(default_factory=list, repr=False)
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -381,6 +384,7 @@ def build_logistics(
 
     report = LogisticsReport(fetched_at_iso="", source_base_url="")
     report.total_offers = len(kept)
+    report.kept_offers = kept
     report.total_stores = len(all_stores)
 
     cheapest: list[dict[str, Any]] = []
