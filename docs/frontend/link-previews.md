@@ -31,7 +31,7 @@ The fact named leads `og:title` and is the large figure on the image. The others
 
 ## Image
 
-`/og/fact.png?page=<route>&...&v=<digest>` draws the same facts at 1200x630 with Pillow. The background and fonts come from `frontend/scripts/og-cards.mjs` at build. `v` changes when the facts do, so Discord fetches the new picture. The footer says when the facts were read, since Discord keeps a preview long after.
+`/og/fact.png?page=<route>&...&v=<digest>` draws the same facts at 1200x630 with Pillow, in the same rounded frame and 600 title as the build-time cards ([og-cards](og-cards.md)). The background and fonts come from `frontend/scripts/og-cards.mjs` at build. `v` changes when the facts do, so Discord fetches the new picture. The footer says when the facts were read, since Discord keeps a preview long after.
 
 ## Caching and speed
 
