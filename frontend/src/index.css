@@ -1301,6 +1301,7 @@ a.k-card:visited {
   border-radius: var(--k-r-control);
   background: var(--k-content, var(--card));
   line-height: 1.45;
+  overflow-wrap: anywhere;
 }
 
 /* One single-hue panel per event kind, so the grid needs no categorical palette. */
@@ -2580,4 +2581,78 @@ section > .filter-row:not(:last-child) {
     grid-template-columns: 1fr;
     gap: 0;
   }
+}
+
+/* Every sale price of an item: bare numbers in columns, one per row, so thousands scan as a list. */
+.price-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(9rem, 100%), 1fr));
+  gap: var(--k-s-1) var(--k-s-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.price-list-number {
+  font-weight: 600;
+}
+
+/* A collapsible item-page section: title and count stay in view, the body opens on a click. */
+.disclosure {
+  display: grid;
+  gap: var(--k-s-3);
+}
+
+.disclosure-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--k-s-1) var(--k-s-4);
+  cursor: pointer;
+  list-style: none;
+}
+
+.disclosure-summary::-webkit-details-marker {
+  display: none;
+}
+
+.disclosure-summary::before {
+  content: "▸";
+  color: var(--k-dim);
+}
+
+.disclosure[open] > .disclosure-summary::before {
+  content: "▾";
+}
+
+.disclosure-title {
+  margin: 0;
+  font-family: var(--k-font-display);
+  font-size: var(--k-t-h3, 1.25rem);
+  font-weight: 700;
+  color: var(--k-text);
+}
+
+.disclosure-meta {
+  color: var(--k-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+.disclosure-body {
+  display: grid;
+  gap: var(--k-s-3);
+}
+
+/* A card that is the section's whole body would be a box in a box. */
+.disclosure-body > .surface-card:only-child {
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.disclosure-stack {
+  display: grid;
+  gap: var(--k-s-4);
 }

@@ -36,6 +36,8 @@ Every `GameAction` through `ActionUtil.ActionPerformed`. Each row has `id` (mono
 
 `Storage/EcoReplay.jsonl` is append-only. A background writer owns a bounded 4,096-row channel and batches writes, so the game thread never does disk I/O, and a saturated queue sheds new rows. The newest 2,000,000 valid rows are kept, compacted by streaming into a temp sibling and atomically replacing the file. Queries stream and skip malformed rows and a partial final line. The legacy `Storage/EcoReplay.db` is never read or imported. Importing it is a separate operator-approved task.
 
+The same mod writes `Storage/TradeLog/TradeLog.jsonl`, in a directory it creates at startup so it can be mounted on its own, one line per `CurrencyTrade` with only item, unit price and quantity, in the format `docs/trade-log.md` sets out (eco-app PR 140, COI-5841). Its own writer holds an 8,192-line channel, so a sale is dropped only when that fills. A nonzero dropped count is logged at most once a minute, and a write error is logged once.
+
 ## Endpoints
 
 * Mod: `GET /api/v1/events` (`citizen`, `type`, `limit` up to 1,000, `since` in Unix seconds, exclusive `beforeId`) and `/api/v1/events/stats` (`{ ready, total }`).

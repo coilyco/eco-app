@@ -11,7 +11,9 @@ the worst way, because it looks authoritative.
 
 ## The failure mode is the point
 
-Any refusal falls back **and says why**, on the payload's `warnings`. Refusals
+Any refusal falls back and says so on the payload's `warnings`, in words a player can read
+(`VANILLA_FALLBACK_NOTE`), with no env var, path or age. The reason goes to the pod log as
+`modded recipe export refused`, once per kind per 10 minutes, which is where an operator reads it. Refusals
 are an unreadable file, invalid JSON, a payload that is not DataExporter-shaped
 (no `Recipes[]`), an unparseable `ExportedAt`, a parse error, fewer than half the
 recipes parsing (a changed layout), or an export past the freshness bound. A

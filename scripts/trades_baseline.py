@@ -35,6 +35,7 @@ from collections import defaultdict
 from pathlib import Path
 
 from scripts.trades_norms import norms
+from scripts.trades_prices import merge, prices
 
 CHANNEL_ID = "1300205194386079866"
 # Hosts register the Discord MCP under different mcporter names.
@@ -42,6 +43,7 @@ DISCORD_SERVER = os.environ.get("ECO_TRADES_DISCORD_SERVER", "tailnet_coilyco_di
 REPO = Path(__file__).resolve().parent.parent
 DEFAULT_OUT = REPO / "data" / "eco_trades_baseline.json.gz"
 NORMS_OUT = REPO / "data" / "eco_trades_norms.json.gz"
+PRICES_OUT = REPO / "data" / "eco_trades_prices.json.gz"
 AUTOGEN = REPO / "data" / "eco_autogen_data.json.gz"
 
 LINE = re.compile(
@@ -88,13 +90,32 @@ def _page(before: str | None) -> list[dict]:
     raise SystemExit(f"gave up at before={before}")
 
 
-def fetch(out: Path) -> None:
+def _anonymous(m: dict) -> dict:
+    """The message with every name out of it: no title, and the Result line's payer and
+    currency (personal currencies are named after players) become blanks. What the price
+    builders read, the Sold and Bought lines and the amount, stays."""
+    fields = []
+    for e in m.get("embeds") or []:
+        for f in e.get("fields") or []:
+            value = f["value"]
+            if f["name"] == "Result":
+                value = RESULT.sub(
+                    lambda r: r[0].replace(r["who"], "_").replace(r["cur"], "_"), value
+                )
+            fields.append({"name": f["name"], "value": value})
+    return {"id": m["id"], "timestamp": m["timestamp"], "embeds": [{"fields": fields}]}
+
+
+def fetch(out: Path, since: str | None = None) -> None:
+    """Page the channel newest first into `out`. With `since` (an ISO time), stop there and
+    write names-free messages, the input of `prices-merge`."""
     before, total, pages = None, 0, 0
     with out.open("w") as fh:
         while msgs := _page(before):
-            for m in msgs:
-                fh.write(json.dumps(m) + "\n")
-            total += len(msgs)
+            keep = [m for m in msgs if since is None or m["timestamp"] >= since]
+            for m in keep:
+                fh.write(json.dumps(m if since is None else _anonymous(m)) + "\n")
+            total += len(keep)
             pages += 1
             before = min(msgs, key=lambda m: int(m["id"]))["id"]
             print(
@@ -102,6 +123,8 @@ def fetch(out: Path) -> None:
                 file=sys.stderr,
                 flush=True,
             )
+            if len(keep) < len(msgs):
+                break
             time.sleep(1)
     print(json.dumps({"messages": total, "pages": pages}))
 
@@ -261,6 +284,9 @@ def main() -> None:
     sub = ap.add_subparsers(dest="cmd", required=True)
     f = sub.add_parser("fetch", help="page the channel into a raw JSONL dump")
     f.add_argument("raw", type=Path)
+    f.add_argument(
+        "--since", help="ISO time to stop at, writing names-free messages (prices-merge)"
+    )
     b = sub.add_parser("build", help="aggregate a raw dump into the baseline file")
     b.add_argument("raw", type=Path)
     b.add_argument("--output", type=Path, default=DEFAULT_OUT)
@@ -268,12 +294,25 @@ def main() -> None:
     n.add_argument("raw", type=Path, nargs="+")
     n.add_argument("--latest-cycle", type=int, required=True)
     n.add_argument("--output", type=Path, default=NORMS_OUT)
+    p = sub.add_parser("prices", help="every sale price per item and cycle, names stripped")
+    p.add_argument("raw", type=Path, nargs="+")
+    p.add_argument("--latest-cycle", type=int, required=True)
+    p.add_argument("--output", type=Path, default=PRICES_OUT)
+    m = sub.add_parser("prices-merge", help="append newer sales to the prices file, in place")
+    m.add_argument("raw", type=Path, nargs="+")
+    m.add_argument("--output", type=Path, default=PRICES_OUT)
     args = ap.parse_args()
     if args.cmd == "fetch":
-        fetch(args.raw)
+        fetch(args.raw, args.since)
+        return
+    if args.cmd == "prices-merge":
+        _write(args.output, merge_prices(args.output, args.raw))
         return
     if args.cmd == "norms":
         _write(args.output, build_norms(args.raw, args.latest_cycle))
+        return
+    if args.cmd == "prices":
+        _write(args.output, build_prices(args.raw, args.latest_cycle))
         return
     out, bad = build(args.raw)
     _write(args.output, out)
@@ -288,6 +327,52 @@ def _write(path: Path, out: dict) -> None:
         body = gzip.compress(body, compresslevel=9, mtime=0)
     path.write_bytes(body)
     print(json.dumps(out["source"], indent=1))
+
+
+def build_prices(raws: list[Path], latest_cycle: int) -> dict:
+    obs, counts, bad = parse(*raws)
+    result = prices(obs, latest_cycle)
+    stamps = [o["ts"] for o in obs]
+    return {
+        "_comment": (
+            "Every sale price per item and cycle from the full #eco-trades history, as "
+            "[epoch seconds, unit price]. Generated, not authored: see "
+            "docs/frontend/item-pages.md. No player, store or currency names."
+        ),
+        "source": {
+            "channel": "#eco-trades (Sirens Discord)",
+            "messages": counts["messages"],
+            "observations": len(obs),
+            "unparsedLines": len(bad),
+            "firstTrade": min(stamps)[:10] if stamps else None,
+            "lastTrade": max(stamps)[:10] if stamps else None,
+            "latestCycleAnchor": latest_cycle,
+        },
+        "cycles": result["cycles"],
+        "items": result["items"],
+    }
+
+
+def merge_prices(path: Path, raws: list[Path]) -> dict:
+    existing = json.loads(gzip.decompress(path.read_bytes()))
+    obs, counts, bad = parse(*raws)
+    merged, added = merge(existing, obs)
+    stamps = [o["ts"] for o in obs]
+    before = existing["source"]["observations"]
+    merged["source"] = {
+        **existing["source"],
+        "observations": before + added,
+        "lastTrade": max([existing["source"]["lastTrade"] or "", *(t[:10] for t in stamps)]),
+        "mergedThrough": max(stamps) if stamps else existing["source"].get("mergedThrough"),
+        "unparsedLines": existing["source"]["unparsedLines"] + len(bad),
+    }
+    print(
+        json.dumps(
+            {"fetchedMessages": counts["messages"], "added": added, "total": before + added}
+        ),
+        file=sys.stderr,
+    )
+    return merged
 
 
 def build_norms(raws: list[Path], latest_cycle: int) -> dict:

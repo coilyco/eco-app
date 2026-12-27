@@ -43,7 +43,7 @@ join-watch *ARGS:
 autogen-refresh *ARGS:
     @uv run python scripts/autogen_refresh.py "$@"
 
-# Regenerate data/eco_trades_baseline.json.gz and eco_trades_norms.json.gz from #eco-trades. Native args - fetch RAW.jsonl (needs the tailnet discord MCP) | build RAW.jsonl | norms RAW.jsonl... --latest-cycle N.
+# Regenerate data/eco_trades_baseline.json.gz, eco_trades_norms.json.gz and eco_trades_prices.json.gz from #eco-trades. Native args - fetch RAW.jsonl (needs the tailnet discord MCP) | build RAW.jsonl | norms RAW.jsonl... --latest-cycle N | prices RAW.jsonl... --latest-cycle N | fetch RAW.jsonl --since ISO then prices-merge RAW.jsonl (append newer sales to the prices file, names dropped at fetch).
 trades-baseline *ARGS:
     @uv run python -m scripts.trades_baseline "$@"
 

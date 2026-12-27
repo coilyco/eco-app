@@ -2,10 +2,12 @@ import Card from "../components/Card"
 import { useEffect, useState } from "react"
 import { Link, Navigate, useLocation, useSearchParams } from "react-router-dom"
 import CopyFactLink from "../components/CopyFactLink"
+import Disclosure from "../components/Disclosure"
 import EcoRichText from "../components/EcoRichText"
 import FreshnessNote from "../components/FreshnessNote"
 import ItemAnswers from "../components/ItemAnswers"
 import ItemPrice from "../components/ItemPrice"
+import ItemPriceList from "../components/ItemPriceList"
 import Layout from "../components/Layout"
 import RecipeCard from "../components/RecipeCard"
 import { RoiCompare } from "../components/RecipeRoi"
@@ -18,6 +20,7 @@ import { fetchRecipeIndex, fetchRecipesForProduct, type Recipe } from "../lib/re
 import { fetchRecipeRoi, type RecipeRoi } from "../lib/recipeRoiApi"
 import { formatCount, formatDuration, formatMoney, formatRelative, prettifyEcoName } from "../lib/format"
 import { hasNoPastSales, isTypicalCycle, POOLED_CURRENCY, typicalSpan, type PriceNorm } from "../lib/priceNorm"
+import { volumeClass } from "../lib/priceList"
 import { suggestPrice } from "../lib/priceSuggestion"
 import { useFreshData } from "../lib/useFreshData"
 
@@ -109,7 +112,7 @@ function RecipeLinks({ recipes, testId, via }: { recipes: Recipe[]; testId: stri
 
 // Keyed ?id=<item id minus "Item">. Search / actor / type filters and the page are deep-linkable (?q= ?actor= ?type= ?page=), and /recipe?id= lands on its card here by anchor.
 // The day-0 suggestion: what the item went for in past cycles, since this cycle's own sales are not there yet.
-function ReferencePrice({ norm, item, sales: thisCycle, besideSuggestion = false }: { norm: PriceNorm; item: string; sales: number; besideSuggestion?: boolean }) {
+function ReferencePrice({ norm, sales: thisCycle, besideSuggestion = false }: { norm: PriceNorm; sales: number; besideSuggestion?: boolean }) {
   const price = norm.referencePrice as number
   const typical = isTypicalCycle(norm)
   const span = typical ? typicalSpan(norm) : null
@@ -117,39 +120,23 @@ function ReferencePrice({ norm, item, sales: thisCycle, besideSuggestion = false
   const priceShownAbove = besideSuggestion && typical && norm.basis !== null && norm.n !== 0
   const stage = norm.basis === "stage" && norm.stage ? ` at ${norm.stage}` : ""
   const unit = typical ? "credits" : (norm.referenceCurrency ?? "credits")
-  const sales = `${formatCount(norm.n)} sale${norm.n === 1 ? "" : "s"}${norm.cycles ? ` over ${formatCount(norm.cycles)} cycles` : ""}`
+  const row = (name: string, value: string, testId: string) => (
+    <li>
+      <div className="rank-row">
+        <span className="rank-name">{name}</span>
+        <span className="rank-count" data-testid={testId}>
+          {value}
+        </span>
+      </div>
+    </li>
+  )
   return (
-    <>
-      {(!priceShownAbove || span) && (
-        <ul className="rank-rows" data-testid="item-reference-list">
-          {!priceShownAbove && (
-            <li>
-              <div className="rank-row">
-                <span className="rank-name">{typical ? "Typical past price" : "Usual price"}</span>
-                <span className="rank-count" data-testid="item-reference-price">
-                  {formatMoney(price)} {unit} per unit
-                </span>
-              </div>
-            </li>
-          )}
-          {span && (
-            <li>
-              <div className="rank-row">
-                <span className="rank-name">Range across past cycles</span>
-                <span className="rank-count" data-testid="item-reference-range">
-                  {formatMoney(span[0])} to {formatMoney(span[1])} credits
-                </span>
-              </div>
-            </li>
-          )}
-        </ul>
-      )}
-      <Card as="p" className="k-empty empty-note" data-testid="item-reference-basis">
-        {typical
-          ? `${thisCycle === 0 ? "Nothing has sold this cycle yet" : `Only ${formatCount(thisCycle)} sale${thisCycle === 1 ? "" : "s"} this cycle so far`}, so this is what ${item} went for${stage} in a typical past cycle, from ${sales}. Each cycle's credits run higher or lower than a typical one, so it is relative to past cycles' credits, not today's. Start near it and move toward what other stores ask.`
-          : `${thisCycle === 0 ? `No sale of ${item} this cycle yet` : `Only ${formatCount(thisCycle)} sale${thisCycle === 1 ? "" : "s"} of ${item} this cycle so far`}, so this is its usual price${stage} in ${unit}, the currency most of this cycle trades in, from ${sales}.`}
-      </Card>
-    </>
+    <ul className="rank-rows" data-testid="item-reference-list">
+      {!priceShownAbove && row(`${typical ? "Typical past price" : "Usual price"}${stage}`, `${formatMoney(price)} ${unit} per unit`, "item-reference-price")}
+      {span && row("Range across past cycles", `${formatMoney(span[0])} to ${formatMoney(span[1])} credits`, "item-reference-range")}
+      {row("Past sales", `${formatCount(norm.n)}${norm.cycles ? ` over ${formatCount(norm.cycles)} cycles` : ""}`, "item-reference-basis")}
+      {row("Sales this cycle", formatCount(thisCycle), "item-reference-now")}
+    </ul>
   )
 }
 
@@ -248,6 +235,8 @@ export default function Item() {
   }
 
   const summary = pivot?.summary
+  const volume = volumeClass(pivot?.typicalCycleSales)
+  const anchor = hash.slice(1)
   const suggestion = pivot ? suggestPrice(pivot.trades) : null
   // Too few sales this cycle to trust: past cycles' reference stands in, or sits
   // beside a suggestion one sale could set.
@@ -342,6 +331,7 @@ export default function Item() {
               makes={makes}
               recipes={makesIndex}
               recipesFailed={!!makesPlane.error}
+              volume={volume}
             />
           )}
           {tags.length > 0 && (
@@ -396,202 +386,220 @@ export default function Item() {
         </section>
       )}
 
+      {/* Low volume leads with the plain numbers and keeps every aggregate (ask, bid, typical price) off the page. */}
+      {pivot && volume === "low" && <ItemPriceList item={item} label={pretty} volume={volume} />}
+
       {/* What to ask and bid, from the sales this page holds. Credits are not converted. */}
-      {pivot && hasPriceSection && (
-        <section aria-labelledby="price-suggestion" data-testid="item-suggestion">
-          <h2 className="section-title" id="price-suggestion" tabIndex={-1}>
-            Suggested price
-          </h2>
-          <Card>
-            <p className="section-sub">
-              {reference && !suggestion ? "From past cycles" : "From what it sold for here"}
-            </p>
-            <CopyFactLink path="/item" params={{ id }} show="price" about="the suggested price" />
-            {reference && !suggestion ? (
-              <ReferencePrice norm={reference} item={pretty} sales={0} />
-            ) : !suggestion ? (
-              <Card as="p" className="k-empty empty-note" data-testid="item-suggestion-empty">
-                No sale of {pretty} has a price yet, so there is nothing to suggest.
-              </Card>
-            ) : (
-              <>
-                <ul className="rank-rows" data-testid="item-suggestion-list">
+      {pivot && hasPriceSection && volume !== "low" && (
+        <Disclosure
+          id="price-suggestion"
+          title="Suggested price"
+          meta={suggestion ? `ask ${formatMoney(suggestion.ask)}` : undefined}
+          defaultOpen
+          forced={anchor === "price-suggestion"}
+          testId="item-suggestion"
+        >
+          <CopyFactLink path="/item" params={{ id }} show="price" about="the suggested price" />
+          {reference && !suggestion ? (
+            <ReferencePrice norm={reference} sales={0} />
+          ) : !suggestion ? (
+            <Card as="p" className="k-empty empty-note" data-testid="item-suggestion-empty">
+              No sale of {pretty} has a price yet.
+            </Card>
+          ) : (
+            <>
+              <ul className="rank-rows" data-testid="item-suggestion-list">
+                <li>
+                  <div className="rank-row">
+                    <span className="rank-name">Price to ask</span>
+                    <span className="rank-count">
+                      <ItemPrice price={suggestion.ask} norm={pivot.norm} currency={POOLED_CURRENCY} suffix=" per unit" data-testid="item-suggestion-ask" />
+                    </span>
+                  </div>
+                </li>
+                <li>
+                  <div className="rank-row">
+                    <span className="rank-name">Price to bid</span>
+                    <span className="rank-count">
+                      <ItemPrice price={suggestion.bid} norm={pivot.norm} currency={POOLED_CURRENCY} suffix=" per unit" data-testid="item-suggestion-bid" />
+                    </span>
+                  </div>
+                </li>
+                <li>
+                  <div className="rank-row">
+                    <span className="rank-name">Sales this cycle</span>
+                    <span className="rank-count" data-testid="item-suggestion-basis">
+                      {formatCount(suggestion.sales)}
+                      {suggestion.low === suggestion.high ? `, all at ${formatMoney(suggestion.low)}` : `, ${formatMoney(suggestion.low)} to ${formatMoney(suggestion.high)} each`}
+                    </span>
+                  </div>
+                </li>
+                {suggestion.currencies > 1 && (
                   <li>
                     <div className="rank-row">
-                      <span className="rank-name">Price to ask</span>
-                      <span className="rank-count">
-                        <ItemPrice price={suggestion.ask} norm={pivot.norm} currency={POOLED_CURRENCY} suffix=" per unit" data-testid="item-suggestion-ask" />
+                      <span className="rank-name">Shop credits, taken at face value</span>
+                      <span className="rank-count" data-testid="item-suggestion-credits">
+                        {formatCount(suggestion.currencies)}
                       </span>
                     </div>
                   </li>
-                  <li>
-                    <div className="rank-row">
-                      <span className="rank-name">Price to bid</span>
-                      <span className="rank-count">
-                        <ItemPrice price={suggestion.bid} norm={pivot.norm} currency={POOLED_CURRENCY} suffix=" per unit" data-testid="item-suggestion-bid" />
-                      </span>
-                    </div>
-                  </li>
-                </ul>
-                <Card as="p" className="k-empty empty-note" data-testid="item-suggestion-basis">
-                  Ask is the middle sale price. A quarter of the sales went for less than the bid.{" "}
-                  Based on {formatCount(suggestion.sales)} sale{suggestion.sales === 1 ? "" : "s"} in{" "}
-                  {suggestion.currencies === 1 ? "one shop credit" : `${formatCount(suggestion.currencies)} shop credits`},
-                  {suggestion.low === suggestion.high ? ` all at ${formatMoney(suggestion.low)}` : ` from ${formatMoney(suggestion.low)} to ${formatMoney(suggestion.high)} each`}.
-                  {suggestion.currencies > 1 &&
-                    " Each store prices in its own credit and the server has no exchange rate between them, so they are taken at face value."}
-                  {suggestion.sales < 5 && " That is few sales, so treat it as a guess."}
-                </Card>
-                {reference && <ReferencePrice norm={reference} item={pretty} sales={suggestion.sales} besideSuggestion />}
-                {hasNoPastSales(pivot.norm) && (
-                  <Card as="p" className="k-empty empty-note" data-testid="item-no-history">
-                    No past cycle sold {pretty}, so there is no price history to set this against. Only this cycle's sales stand behind it.
-                  </Card>
                 )}
-              </>
-            )}
-          </Card>
-        </section>
+              </ul>
+              {suggestion.sales < 5 && (
+                <p className="section-sub" data-testid="item-suggestion-few">
+                  Few sales, a guess.
+                </p>
+              )}
+              {reference && <ReferencePrice norm={reference} sales={suggestion.sales} besideSuggestion />}
+              {hasNoPastSales(pivot.norm) && (
+                <p className="section-sub" data-testid="item-no-history">
+                  No past cycle sold {pretty}.
+                </p>
+              )}
+            </>
+          )}
+        </Disclosure>
       )}
 
-      {/* Actionable summary — should I craft it, where do I buy it, who buys it. */}
+      {pivot && volume !== "low" && <ItemPriceList item={item} label={pretty} volume={volume} />}
+
+      {/* Actionable summary: where to buy it, who buys it, who can make it. */}
       {pivot && summary && hasShelfSections && (
-        <section className="summary-cols" data-testid="item-summary">
-          <div>
-            <h2 className="section-title">Who can make it</h2>
-            <Card>
-              {summary.crafters.length === 0 ? (
-                <Card as="p" className="k-empty empty-note">Nobody has been seen crafting it yet.</Card>
-              ) : (
-                <ul className="rank-rows" data-testid="item-crafters">
-                  {summary.crafters.map((c) => {
-                    const max = Math.max(...summary.crafters.map((x) => x.quantity), 1)
-                    return (
-                      <li key={c.name}>
-                        <button className="rank-row" onClick={() => update({ actor: c.name, type: "craft" })}>
-                          <span className="rank-name">{c.name}</span>
-                          <span className="rank-count">
-                            {/* Confirmed floor - older history rolls up server-side
-                              without item detail (eco-app#131). */}
-                            crafted {formatCount(c.quantity)}+ time{c.quantity === 1 ? "" : "s"} ·{" "}
-                            {formatCount(c.events)} logged craft
-                            {c.events === 1 ? "" : "s"}
-                          </span>
-                          <span className="rank-bar" style={{ width: `${(c.quantity / max) * 100}%` }} />
-                        </button>
-                      </li>
-                    )
-                  })}
+        <div className="disclosure-stack" data-testid="item-summary">
+          <Disclosure
+            id="where-to-buy"
+            title="Where to buy it"
+            meta={summary.supply.offers.length ? `${formatCount(summary.supply.storeCount)} store${summary.supply.storeCount === 1 ? "" : "s"}` : "none"}
+            defaultOpen
+            forced={anchor === "where-to-buy"}
+          >
+            <p className="section-sub">{summary.live ? "On sale now" : "From past sales"}</p>
+            <CopyFactLink path="/item" params={{ id }} show="sale" about="what is on sale" />
+            {summary.supply.offers.length === 0 ? (
+              <Card as="p" className="k-empty empty-note">Nobody is selling it right now.</Card>
+            ) : (
+              <>
+                <p className="hero-pill" data-testid="item-supply-total">
+                  {formatCount(summary.supply.totalQuantity)}
+                  {summary.supply.capped ? "+" : ""} in stock across{" "}
+                  {formatCount(summary.supply.storeCount)} store
+                  {summary.supply.storeCount === 1 ? "" : "s"}
+                </p>
+                <ul className="rank-rows" data-testid="item-supply">
+                  {summary.supply.offers.map((o, i) => (
+                    <li key={`${o.store}-${i}`}>
+                      <div className="rank-row">
+                        <span className="rank-name"><EcoRichText text={o.store} /></span>
+                        <span className="rank-count">
+                          <ItemPrice
+                            price={o.price}
+                            norm={o.norm ?? pivot?.norm}
+                            currency={o.currency}
+                            showCurrency
+                            suffix={o.quantity !== null ? `, ${formatCount(o.quantity)} in stock` : ""}
+                          />
+                        </span>
+                      </div>
+                    </li>
+                  ))}
                 </ul>
-              )}
-            </Card>
-          </div>
-          <div>
-            <h2 className="section-title" id="where-to-buy" tabIndex={-1}>
-              Where to buy it
-            </h2>
-            <Card>
-              <p className="section-sub">
-                {summary.live ? "On sale now" : "From past sales"}
-              </p>
-              <CopyFactLink path="/item" params={{ id }} show="sale" about="what is on sale" />
-              {summary.supply.offers.length === 0 ? (
-                <Card as="p" className="k-empty empty-note">Nobody is selling it right now.</Card>
-              ) : (
-                <>
-                  <p className="hero-pill" data-testid="item-supply-total">
-                    {formatCount(summary.supply.totalQuantity)}
-                    {summary.supply.capped ? "+" : ""} in stock across{" "}
-                    {formatCount(summary.supply.storeCount)} store
-                    {summary.supply.storeCount === 1 ? "" : "s"}
-                  </p>
-                  <ul className="rank-rows" data-testid="item-supply">
-                    {summary.supply.offers.map((o, i) => (
-                      <li key={`${o.store}-${i}`}>
-                        <div className="rank-row">
-                          <span className="rank-name"><EcoRichText text={o.store} /></span>
-                          <span className="rank-count">
-                            <ItemPrice
-                              price={o.price}
-                              norm={o.norm ?? pivot?.norm}
-                              currency={o.currency}
-                              showCurrency
-                              suffix={o.quantity !== null ? `, ${formatCount(o.quantity)} in stock` : ""}
-                            />
-                          </span>
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
-                </>
-              )}
-            </Card>
-          </div>
-          <div>
-            <h2 className="section-title" id="who-is-buying" tabIndex={-1}>
-              Who is buying
-            </h2>
-            <Card>
-              <CopyFactLink path="/item" params={{ id }} show="buy" about="who is buying" />
-              {summary.demand.offers.length === 0 ? (
-                <Card as="p" className="k-empty empty-note">Nobody is asking to buy it right now.</Card>
-              ) : (
-                <>
-                  <p className="hero-pill" data-testid="item-demand-total">
-                    {formatCount(summary.demand.totalQuantity)}
-                    {summary.demand.capped ? "+" : ""} wanted across{" "}
-                    {formatCount(summary.demand.storeCount)} buyer
-                    {summary.demand.storeCount === 1 ? "" : "s"}
-                  </p>
-                  <ul className="rank-rows" data-testid="item-demand">
-                    {summary.demand.offers.map((o, i) => (
-                      <li key={`${o.store}-${i}`}>
-                        <div className="rank-row">
-                          <span className="rank-name"><EcoRichText text={o.owner || o.store} /></span>
-                          <span className="rank-count">
-                            <ItemPrice
-                              price={o.price}
-                              norm={o.norm ?? pivot?.norm}
-                              currency={o.currency}
-                              showCurrency
-                              suffix={o.quantity !== null ? `, wants ${formatCount(o.quantity)}` : ""}
-                            />
-                          </span>
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
-                </>
-              )}
-            </Card>
-          </div>
-        </section>
+              </>
+            )}
+          </Disclosure>
+          <Disclosure
+            id="who-is-buying"
+            title="Who is buying"
+            meta={summary.demand.offers.length ? `${formatCount(summary.demand.storeCount)} buyer${summary.demand.storeCount === 1 ? "" : "s"}` : "none"}
+            defaultOpen
+            forced={anchor === "who-is-buying"}
+          >
+            <CopyFactLink path="/item" params={{ id }} show="buy" about="who is buying" />
+            {summary.demand.offers.length === 0 ? (
+              <Card as="p" className="k-empty empty-note">Nobody is asking to buy it right now.</Card>
+            ) : (
+              <>
+                <p className="hero-pill" data-testid="item-demand-total">
+                  {formatCount(summary.demand.totalQuantity)}
+                  {summary.demand.capped ? "+" : ""} wanted across{" "}
+                  {formatCount(summary.demand.storeCount)} buyer
+                  {summary.demand.storeCount === 1 ? "" : "s"}
+                </p>
+                <ul className="rank-rows" data-testid="item-demand">
+                  {summary.demand.offers.map((o, i) => (
+                    <li key={`${o.store}-${i}`}>
+                      <div className="rank-row">
+                        <span className="rank-name"><EcoRichText text={o.owner || o.store} /></span>
+                        <span className="rank-count">
+                          <ItemPrice
+                            price={o.price}
+                            norm={o.norm ?? pivot?.norm}
+                            currency={o.currency}
+                            showCurrency
+                            suffix={o.quantity !== null ? `, wants ${formatCount(o.quantity)}` : ""}
+                          />
+                        </span>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </Disclosure>
+          <Disclosure
+            id="who-can-make-it"
+            title="Who can make it"
+            meta={summary.crafters.length ? formatCount(summary.crafters.length) : "nobody yet"}
+            defaultOpen={false}
+          >
+            {summary.crafters.length === 0 ? (
+              <Card as="p" className="k-empty empty-note">Nobody has been seen crafting it yet.</Card>
+            ) : (
+              <ul className="rank-rows" data-testid="item-crafters">
+                {summary.crafters.map((c) => {
+                  const max = Math.max(...summary.crafters.map((x) => x.quantity), 1)
+                  return (
+                    <li key={c.name}>
+                      <button className="rank-row" onClick={() => update({ actor: c.name, type: "craft" })}>
+                        <span className="rank-name">{c.name}</span>
+                        <span className="rank-count">
+                          {/* Confirmed floor - older history rolls up server-side
+                            without item detail (eco-app#131). */}
+                          crafted {formatCount(c.quantity)}+ time{c.quantity === 1 ? "" : "s"} ·{" "}
+                          {formatCount(c.events)} logged craft
+                          {c.events === 1 ? "" : "s"}
+                        </span>
+                        <span className="rank-bar" style={{ width: `${(c.quantity / max) * 100}%` }} />
+                      </button>
+                    </li>
+                  )
+                })}
+              </ul>
+            )}
+          </Disclosure>
+        </div>
       )}
 
       {id && (
-        <section aria-labelledby="how-to-make" data-testid="item-recipes">
-          <h2 className="section-title" id="how-to-make" tabIndex={-1}>
-            How to make it
-          </h2>
-          <Card>
-            {makes.length > 0 && (
-              <p className="section-sub">
-                {makes.length} {makes.length === 1 ? "way" : "ways"} to make it
-              </p>
-            )}
-            <CopyFactLink path="/item" params={{ id }} show="make" about="how to make it" />
-            {!makesIndex && !makesPlane.error && <Card as="p" className="k-empty empty-note">Loading recipes…</Card>}
-            {!makesIndex && makesPlane.error && (
-              <Card as="p" className="k-empty empty-note" data-testid="item-recipes-error">
-                Recipes can't load right now. Try again in a minute.
-              </Card>
-            )}
-            {idSettled && makesIndex && makes.length === 0 && (
-              <Card as="p" className="k-empty empty-note" data-testid="item-no-recipe">
-                No recipe makes {pretty} as its main product.
-              </Card>
-            )}
-          </Card>
+        <Disclosure
+          id="how-to-make"
+          title="How to make it"
+          meta={makes.length > 0 ? `${makes.length} way${makes.length === 1 ? "" : "s"}` : undefined}
+          defaultOpen={false}
+          forced={anchor === "how-to-make" || anchor.startsWith("recipe-")}
+          testId="item-recipes"
+        >
+          <CopyFactLink path="/item" params={{ id }} show="make" about="how to make it" />
+          {!makesIndex && !makesPlane.error && <Card as="p" className="k-empty empty-note">Loading recipes…</Card>}
+          {!makesIndex && makesPlane.error && (
+            <Card as="p" className="k-empty empty-note" data-testid="item-recipes-error">
+              Recipes can't load right now. Try again in a minute.
+            </Card>
+          )}
+          {idSettled && makesIndex && makes.length === 0 && (
+            <Card as="p" className="k-empty empty-note" data-testid="item-no-recipe">
+              No recipe makes {pretty} as its main product.
+            </Card>
+          )}
           {roiRows.length > 1 && <RoiCompare rows={roiRows} />}
           {makesIndex && makes.length > 0 && (
             <div className="recipe-cards">
@@ -606,145 +614,140 @@ export default function Item() {
               ))}
             </div>
           )}
-        </section>
+        </Disclosure>
       )}
 
       {id && (
-        <section aria-labelledby="used-in" data-testid="item-used-in">
-          <h2 className="section-title" id="used-in">
-            What it's used in
-          </h2>
-          <Card>
-            {model && model.usedIn.length > 0 && (
-              <p className="section-sub">
-                Used in {model.usedIn.length} {model.usedIn.length === 1 ? "recipe" : "recipes"}
-              </p>
-            )}
-            {!wantGraph && (
-              <button className="k-btn" onClick={() => setWantGraph(true)} data-testid="item-load-uses">
-                Show what uses {pretty}
-              </button>
-            )}
-            {wantGraph && !model && !graphPlane.error && <Card as="p" className="k-empty empty-note">Loading every recipe…</Card>}
-            {wantGraph && graphPlane.error && (
-              <Card as="p" className="k-empty empty-note" data-testid="item-uses-error">
-                Recipes can't load right now. Try again in a minute.
-              </Card>
-            )}
-            {model && model.usedIn.length === 0 && <Card as="p" className="k-empty empty-note">No recipe uses {pretty}.</Card>}
-            {model && model.usedIn.length > 0 && (
-              <>
-                <RecipeLinks recipes={model.usedIn.slice(0, USED_IN_SHOWN)} testId="item-used-in-list" via={tags} />
-                {model.usedIn.length > USED_IN_SHOWN && (
-                  <p>
-                    <Link className="linklike" to={`/recipes?ingredient=${encodeURIComponent(item)}`}>
-                      See all {model.usedIn.length} in the recipe directory →
-                    </Link>
-                  </p>
-                )}
-              </>
-            )}
-            {model && model.byproductOf.length > 0 && (
-              <>
-                <h3 className="section-title-sm">Also comes out of</h3>
-                <RecipeLinks recipes={model.byproductOf} testId="item-byproduct-of" />
-              </>
-            )}
-          </Card>
-        </section>
+        <Disclosure
+          id="used-in"
+          title="What it's used in"
+          meta={model ? `${model.usedIn.length} recipe${model.usedIn.length === 1 ? "" : "s"}` : undefined}
+          defaultOpen={false}
+          forced={anchor === "used-in"}
+          testId="item-used-in"
+        >
+          {!wantGraph && (
+            <button className="k-btn" onClick={() => setWantGraph(true)} data-testid="item-load-uses">
+              Show what uses {pretty}
+            </button>
+          )}
+          {wantGraph && !model && !graphPlane.error && <Card as="p" className="k-empty empty-note">Loading every recipe…</Card>}
+          {wantGraph && graphPlane.error && (
+            <Card as="p" className="k-empty empty-note" data-testid="item-uses-error">
+              Recipes can't load right now. Try again in a minute.
+            </Card>
+          )}
+          {model && model.usedIn.length === 0 && <Card as="p" className="k-empty empty-note">No recipe uses {pretty}.</Card>}
+          {model && model.usedIn.length > 0 && (
+            <>
+              <RecipeLinks recipes={model.usedIn.slice(0, USED_IN_SHOWN)} testId="item-used-in-list" via={tags} />
+              {model.usedIn.length > USED_IN_SHOWN && (
+                <p>
+                  <Link className="linklike" to={`/recipes?ingredient=${encodeURIComponent(item)}`}>
+                    See all {model.usedIn.length} in the recipe directory →
+                  </Link>
+                </p>
+              )}
+            </>
+          )}
+          {model && model.byproductOf.length > 0 && (
+            <>
+              <h3 className="section-title-sm">Also comes out of</h3>
+              <RecipeLinks recipes={model.byproductOf} testId="item-byproduct-of" />
+            </>
+          )}
+        </Disclosure>
       )}
 
       {/* Merged reverse-chrono feed with search / actor / type filters + paging. */}
       {pivot && pivot.feed.length > 0 && (
-        <section>
-          <h2 className="section-title">
-            Timeline
-          </h2>
-          <Card>
-            <p className="section-sub">
-              {formatCount(filtered.length)} event{filtered.length === 1 ? "" : "s"}
-              {pivot.feedTruncated ? "+, repeats grouped" : ", repeats grouped"}
-            </p>
-            <div className="filter-row" data-testid="item-filters">
-              <input
-                className="k-input filter-input"
-                type="search"
-                placeholder="Search the timeline by name, station, or currency…"
-                value={q}
-                onChange={(e) => update({ q: e.target.value })}
-                data-testid="item-filter"
-              />
-              <select
-                className="k-select filter-select"
-                value={actor}
-                onChange={(e) => update({ actor: e.target.value })}
-                data-testid="item-actor-filter"
-                aria-label="Filter by player"
+        <Disclosure
+          id="timeline"
+          title="Timeline"
+          meta={`${formatCount(filtered.length)} event${filtered.length === 1 ? "" : "s"}${pivot.feedTruncated ? "+" : ""}`}
+          defaultOpen={volume === "low"}
+          forced={!!(q || actor || type !== "all" || page > 1)}
+          testId="item-timeline"
+        >
+          <div className="filter-row" data-testid="item-filters">
+            <input
+              className="k-input filter-input"
+              type="search"
+              placeholder="Search the timeline by name, station, or currency…"
+              value={q}
+              onChange={(e) => update({ q: e.target.value })}
+              data-testid="item-filter"
+            />
+            <select
+              className="k-select filter-select"
+              value={actor}
+              onChange={(e) => update({ actor: e.target.value })}
+              data-testid="item-actor-filter"
+              aria-label="Filter by player"
+            >
+              <option value="">Anyone</option>
+              {actors.map((a) => (
+                <option key={a} value={a}>
+                  {a}
+                </option>
+              ))}
+            </select>
+            <select
+              className="k-select filter-select"
+              value={type}
+              onChange={(e) => update({ type: e.target.value })}
+              data-testid="item-type-filter"
+              aria-label="Filter by kind of event"
+            >
+              <option value="all">All events</option>
+              <option value="craft">Crafts</option>
+              <option value="trade">Trades</option>
+            </select>
+            {(q || actor || type !== "all") && (
+              <button
+                className="k-btn"
+                onClick={() => update({ q: "", actor: "", type: "" })}
+                data-testid="item-clear"
               >
-                <option value="">Anyone</option>
-                {actors.map((a) => (
-                  <option key={a} value={a}>
-                    {a}
-                  </option>
-                ))}
-              </select>
-              <select
-                className="k-select filter-select"
-                value={type}
-                onChange={(e) => update({ type: e.target.value })}
-                data-testid="item-type-filter"
-                aria-label="Filter by kind of event"
+                Clear
+              </button>
+            )}
+          </div>
+          {pageRows.length === 0 ? (
+            <Card as="p" className="k-empty empty-note" data-testid="item-no-match">
+              No events match these filters.
+            </Card>
+          ) : (
+            <ul className="pivot-lines" data-testid="item-feed">
+              {pageRows.map((row, i) => (
+                <FeedLine key={`${row.kind}-${row.time}-${i}`} row={row} item={pretty} now={now} norm={pivot?.norm} />
+              ))}
+            </ul>
+          )}
+          {totalPages > 1 && (
+            <div className="pager" data-testid="item-pager">
+              <button
+                className="k-btn"
+                disabled={clampedPage <= 1}
+                onClick={() => update({ page: String(clampedPage - 1) })}
+                data-testid="item-prev"
               >
-                <option value="all">All events</option>
-                <option value="craft">Crafts</option>
-                <option value="trade">Trades</option>
-              </select>
-              {(q || actor || type !== "all") && (
-                <button
-                  className="k-btn"
-                  onClick={() => update({ q: "", actor: "", type: "" })}
-                  data-testid="item-clear"
-                >
-                  Clear
-                </button>
-              )}
+                ← Newer
+              </button>
+              <span className="pager-status">
+                Page {clampedPage} of {totalPages}
+              </span>
+              <button
+                className="k-btn"
+                disabled={clampedPage >= totalPages}
+                onClick={() => update({ page: String(clampedPage + 1) })}
+                data-testid="item-next"
+              >
+                Older →
+              </button>
             </div>
-            {pageRows.length === 0 ? (
-              <Card as="p" className="k-empty empty-note" data-testid="item-no-match">
-                No events match these filters.
-              </Card>
-            ) : (
-              <ul className="pivot-lines" data-testid="item-feed">
-                {pageRows.map((row, i) => (
-                  <FeedLine key={`${row.kind}-${row.time}-${i}`} row={row} item={pretty} now={now} norm={pivot?.norm} />
-                ))}
-              </ul>
-            )}
-            {totalPages > 1 && (
-              <div className="pager" data-testid="item-pager">
-                <button
-                  className="k-btn"
-                  disabled={clampedPage <= 1}
-                  onClick={() => update({ page: String(clampedPage - 1) })}
-                  data-testid="item-prev"
-                >
-                  ← Newer
-                </button>
-                <span className="pager-status">
-                  Page {clampedPage} of {totalPages}
-                </span>
-                <button
-                  className="k-btn"
-                  disabled={clampedPage >= totalPages}
-                  onClick={() => update({ page: String(clampedPage + 1) })}
-                  data-testid="item-next"
-                >
-                  Older →
-                </button>
-              </div>
-            )}
-          </Card>
-        </section>
+          )}
+        </Disclosure>
       )}
 
       {pivot && pivot.warnings.length > 0 && (

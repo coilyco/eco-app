@@ -26,6 +26,7 @@ from eco_mcp_app.recipes import (
     MODDED_EXPORT_ENV,
     MODS_DIR_ENV,
     SOURCE_KIND_MODDED_EXPORT,
+    VANILLA_FALLBACK_NOTE,
     load_recipe_index,
 )
 
@@ -35,6 +36,13 @@ def _clean(monkeypatch: pytest.MonkeyPatch) -> None:
     recipes_mod._clear_cache()
     monkeypatch.delenv(MODDED_EXPORT_ENV, raising=False)
     monkeypatch.delenv(MODS_DIR_ENV, raising=False)
+
+
+def _refusal() -> str:
+    """The operator-side reason the export was refused. Players never see it (COI-5743)."""
+    reason = recipes_mod._load_modded_export()[1]
+    assert reason
+    return reason
 
 
 def _export(**overrides: Any) -> dict[str, Any]:
@@ -89,7 +97,7 @@ def test_no_export_configured_serves_the_seed_without_crying_wolf() -> None:
     payload = load_recipe_index().to_dict()
     assert payload["serverSpecific"] is False
     assert payload["sourceKind"] != SOURCE_KIND_MODDED_EXPORT
-    assert not any("Serving the vanilla recipe seed" in w for w in payload["warnings"])
+    assert VANILLA_FALLBACK_NOTE not in payload["warnings"]
 
 
 @pytest.mark.parametrize(
@@ -109,11 +117,25 @@ def test_a_bad_export_falls_back_and_says_why(
     result = load_recipe_index().to_dict()
 
     assert result["serverSpecific"] is False
-    warning = " ".join(result["warnings"])
-    assert "Serving the vanilla recipe seed" in warning
-    assert expected in warning
-    assert "NOT server-specific" in warning
+    assert VANILLA_FALLBACK_NOTE in result["warnings"]
+    assert expected in _refusal()
     assert result["counts"]["recipes"] > 0
+
+
+def test_the_public_warning_names_no_env_var_or_path(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The recipes page is public, so a refusal must not print the operator's env var or path."""
+    old = (datetime.now(UTC) - timedelta(days=60)).isoformat()
+    path = _write(tmp_path, _export(ExportedAt=old))
+    monkeypatch.setenv(MODDED_EXPORT_ENV, str(path))
+
+    payload = json.dumps(load_recipe_index().to_dict())
+
+    assert VANILLA_FALLBACK_NOTE in payload
+    assert MODDED_EXPORT_ENV not in payload
+    assert str(path) not in payload
+    assert str(tmp_path) not in payload
 
 
 def test_a_missing_export_file_falls_back_and_says_why(
@@ -122,7 +144,8 @@ def test_a_missing_export_file_falls_back_and_says_why(
     monkeypatch.setenv(MODDED_EXPORT_ENV, str(tmp_path / "does-not-exist.json"))
     result = load_recipe_index().to_dict()
     assert result["serverSpecific"] is False
-    assert "could not be read" in " ".join(result["warnings"])
+    assert VANILLA_FALLBACK_NOTE in result["warnings"]
+    assert "could not be read" in _refusal()
 
 
 def test_a_stale_export_is_refused_rather_than_trusted(
@@ -136,9 +159,9 @@ def test_a_stale_export_is_refused_rather_than_trusted(
     result = load_recipe_index().to_dict()
 
     assert result["serverSpecific"] is False
-    warning = " ".join(result["warnings"])
-    assert "freshness bound" in warning
-    assert "60." in warning  # names the actual age
+    assert VANILLA_FALLBACK_NOTE in result["warnings"]
+    assert "freshness bound" in _refusal()
+    assert "60." in _refusal()  # names the actual age
 
 
 def test_an_unparseable_timestamp_is_refused(
@@ -148,7 +171,7 @@ def test_an_unparseable_timestamp_is_refused(
     monkeypatch.setenv(MODDED_EXPORT_ENV, str(path))
     result = load_recipe_index().to_dict()
     assert result["serverSpecific"] is False
-    assert "unparseable ExportedAt" in " ".join(result["warnings"])
+    assert "unparseable ExportedAt" in _refusal()
 
 
 def test_an_undated_export_reports_its_file_mtime_as_the_generation_time(
@@ -183,7 +206,7 @@ def test_an_undated_export_past_the_bound_is_refused(
     result = load_recipe_index().to_dict()
 
     assert result["serverSpecific"] is False
-    assert "freshness bound" in " ".join(result["warnings"])
+    assert "freshness bound" in _refusal()
 
 
 def test_a_mod_change_after_the_export_makes_it_stale(
@@ -201,7 +224,8 @@ def test_a_mod_change_after_the_export_makes_it_stale(
     result = load_recipe_index().to_dict()
 
     assert result["serverSpecific"] is False
-    assert "before the installed mods last changed" in " ".join(result["warnings"])
+    assert VANILLA_FALLBACK_NOTE in result["warnings"]
+    assert "before the installed mods last changed" in _refusal()
 
 
 def test_a_refusal_is_logged_once_and_stays_on_every_cached_answer(
@@ -223,8 +247,7 @@ def test_a_refusal_is_logged_once_and_stays_on_every_cached_answer(
     assert len(logged) == 1
     assert "before the installed mods last changed" in logged[0]
     for answer in answers:
-        notes = [w for w in answer["warnings"] if "before the installed mods last changed" in w]
-        assert len(notes) == 1
+        assert answer["warnings"].count(VANILLA_FALLBACK_NOTE) == 1
 
 
 def test_an_export_newer_than_the_mods_is_served(
@@ -277,7 +300,7 @@ def test_an_export_that_cannot_be_parsed_falls_back_and_says_why(
     result = load_recipe_index().to_dict()
 
     assert result["serverSpecific"] is False
-    assert "could not be parsed" in " ".join(result["warnings"])
+    assert "could not be parsed" in _refusal()
     assert result["counts"]["recipes"] > 0
 
 
@@ -292,7 +315,7 @@ def test_an_export_whose_layout_changed_yields_no_recipes_and_is_refused(
     result = load_recipe_index().to_dict()
 
     assert result["serverSpecific"] is False
-    assert "layout may have changed" in " ".join(result["warnings"])
+    assert "layout may have changed" in _refusal()
 
 
 def test_a_parseable_export_of_an_unchecked_version_is_served_with_a_warning(
@@ -380,7 +403,7 @@ def test_freshness_is_judged_on_every_call_not_cached_with_the_parse(
 
     assert fresh.source_kind == SOURCE_KIND_MODDED_EXPORT
     assert aged.source_kind != SOURCE_KIND_MODDED_EXPORT
-    assert any("freshness bound" in w for w in aged.warnings)
+    assert VANILLA_FALLBACK_NOTE in aged.warnings
     assert len(builds) == 1
 
 
