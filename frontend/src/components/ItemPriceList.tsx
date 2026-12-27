@@ -1,13 +1,14 @@
 import { useState } from "react"
 import Card from "./Card"
 import ChartFrame from "./ChartFrame"
+import Disclosure from "./Disclosure"
 import { formatCount } from "../lib/format"
 import { fetchItemPrices, type ItemPrices } from "../lib/itemPricesApi"
-import { cycleLabel, groupKey, histogram, pagesFor, PRICE_PAGE_SIZE, priceRows } from "../lib/priceList"
+import { cycleLabel, groupKey, histogram, pagesFor, PRICE_PAGE_SIZE, priceRows, type VolumeClass } from "../lib/priceList"
 import { useFreshData } from "../lib/useFreshData"
 import { useSvgTextScale } from "../hooks/useSvgTextScale"
 
-// Every sale price of one item as a bare number, with a histogram of the same numbers. Kai asked for plain numbers, so these deliberately skip ItemPrice and its norm note. The list loads when the reader asks: an item with thousands of sales is too heavy for the page every price links to.
+// Every sale price of one item as a bare number, and a histogram of the same numbers. Kai asked for plain numbers, so these skip ItemPrice and its norm note. Both sections load their data only once one of them is open, so a collapsed page costs nothing. A high-volume item leads with the chart and keeps the list closed, a low-volume item the other way round (docs/frontend/item-pages.md).
 
 const WIDTH = 720
 const HEIGHT = 200
@@ -51,62 +52,112 @@ function Histogram({ prices, label }: { prices: number[]; label: string }) {
   )
 }
 
-function Loaded({ data, label }: { data: ItemPrices; label: string }) {
+function Skipped({ data }: { data: ItemPrices }) {
+  if (data.rollupTrades <= 0) return null
+  return (
+    <ul className="rank-rows" data-testid="item-price-sources">
+      <li>
+        <div className="rank-row">
+          <span className="rank-name">Hourly totals, no price kept</span>
+          <span className="rank-count">{formatCount(data.rollupTrades)}</span>
+        </div>
+      </li>
+    </ul>
+  )
+}
+
+function CycleSelect({ data, value, onChange }: { data: ItemPrices; value: string; onChange: (key: string) => void }) {
+  if (data.groups.length < 2) return null
+  return (
+    <div className="filter-row">
+      <select
+        className="filter-select"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        aria-label="Cycle"
+        data-testid="item-price-cycle"
+      >
+        <option value="">All cycles</option>
+        {data.groups.map((g) => (
+          <option key={groupKey(g)} value={groupKey(g)}>
+            {g.source === "live" ? `${cycleLabel(g)}, ledger` : `${cycleLabel(g)}, #eco-trades`} ({formatCount(g.prices.length)})
+          </option>
+        ))}
+      </select>
+    </div>
+  )
+}
+
+export default function ItemPriceList({ item, label, volume }: { item: string; label: string; volume: VolumeClass }) {
+  const [chartOpen, setChartOpen] = useState(false)
+  const [listOpen, setListOpen] = useState(false)
   const [cycle, setCycle] = useState("")
   const [page, setPage] = useState(1)
-  const rows = priceRows(data.groups, cycle)
+  const want = chartOpen || listOpen
+  const plane = useFreshData("market", (signal) => (want ? fetchItemPrices(item, signal) : Promise.resolve(null)), [want, item])
+  const data = plane.data
+  const rows = data ? priceRows(data.groups, cycle) : []
   const totalPages = pagesFor(rows.length)
   const current = Math.min(page, totalPages)
   const shown = rows.slice((current - 1) * PRICE_PAGE_SIZE, current * PRICE_PAGE_SIZE)
   const first = rows.length === 0 ? 0 : (current - 1) * PRICE_PAGE_SIZE + 1
+  const meta = data ? `${formatCount(rows.length)} price${rows.length === 1 ? "" : "s"}` : undefined
 
-  return (
+  const pick = (key: string) => {
+    setCycle(key)
+    setPage(1)
+  }
+  const waiting = (
     <>
-      <ul className="rank-rows" data-testid="item-price-sources">
-        {data.groups.map((g) => (
-          <li key={groupKey(g)}>
-            <div className="rank-row">
-              <span className="rank-name">{g.source === "live" ? `Trade ledger, ${cycleLabel(g)}` : `#eco-trades, ${cycleLabel(g)}`}</span>
-              <span className="rank-count">
-                {formatCount(g.prices.length)} price{g.prices.length === 1 ? "" : "s"}
-              </span>
-            </div>
-          </li>
-        ))}
-      </ul>
-      <Card as="p" className="empty-note" data-testid="item-price-note">
-        Each price is what one unit sold for, in the currency of the store that sold it. Each cycle's players make their own currencies and none is converted.
-        {data.rollupTrades > 0 &&
-          ` ${formatCount(data.rollupTrades)} older trades of any item are only kept as hourly totals with no item or price, so they are not here.`}
-      </Card>
-      {data.groups.length > 1 && (
-        <div className="filter-row">
-          <select
-            className="filter-select"
-            value={cycle}
-            onChange={(e) => {
-              setCycle(e.target.value)
-              setPage(1)
-            }}
-            aria-label="Show prices from one cycle"
-            data-testid="item-price-cycle"
-          >
-            <option value="">All cycles</option>
-            {data.groups.map((g) => (
-              <option key={groupKey(g)} value={groupKey(g)}>
-                {cycleLabel(g)}
-              </option>
-            ))}
-          </select>
-        </div>
-      )}
-      {rows.length === 0 ? (
-        <Card as="p" className="empty-note" data-testid="item-price-empty">
-          No price is on record for {label}.
+      {!data && !plane.error && <Card as="p" className="empty-note">Loading…</Card>}
+      {plane.error && (
+        <Card as="p" className="empty-note" data-testid="item-prices-error">
+          The prices can't load right now. Try again in a minute.
         </Card>
-      ) : (
+      )}
+    </>
+  )
+  const empty = data && rows.length === 0 && (
+    <Card as="p" className="empty-note" data-testid="item-price-empty">
+      No price on record.
+    </Card>
+  )
+
+  const spread = (
+    <Disclosure
+      id="price-spread"
+      title="Price spread"
+      meta={meta}
+      defaultOpen={volume !== "low"}
+      onOpenChange={setChartOpen}
+      testId="item-price-spread"
+    >
+      {waiting}
+      {data && <CycleSelect data={data} value={cycle} onChange={pick} />}
+      {empty}
+      {data && rows.length > 0 && <Histogram prices={rows.map((r) => r.price)} label={label} />}
+    </Disclosure>
+  )
+  const list = (
+    <Disclosure
+      id="sale-prices"
+      title="Every sale price"
+      meta={meta}
+      defaultOpen={volume !== "high"}
+      onOpenChange={setListOpen}
+      testId="item-prices"
+    >
+      {waiting}
+      {data && <Skipped data={data} />}
+      {data && data.groups.length > 1 && (
+        <p className="section-sub" data-testid="item-price-note">
+          Each cycle has its own currencies, none converted.
+        </p>
+      )}
+      {data && <CycleSelect data={data} value={cycle} onChange={pick} />}
+      {empty}
+      {data && rows.length > 0 && (
         <>
-          <Histogram prices={rows.map((r) => r.price)} label={label} />
           <p className="section-sub" data-testid="item-price-count">
             {formatCount(rows.length)} price{rows.length === 1 ? "" : "s"}, {formatCount(first)} to {formatCount(first + shown.length - 1)} shown, newest first
           </p>
@@ -132,32 +183,19 @@ function Loaded({ data, label }: { data: ItemPrices; label: string }) {
           )}
         </>
       )}
-    </>
+    </Disclosure>
   )
-}
 
-export default function ItemPriceList({ item, label }: { item: string; label: string }) {
-  const [want, setWant] = useState(false)
-  const plane = useFreshData("market", (signal) => (want ? fetchItemPrices(item, signal) : Promise.resolve(null)), [want, item])
-  return (
-    <section aria-labelledby="sale-prices" data-testid="item-prices">
-      <h2 className="section-title" id="sale-prices" tabIndex={-1}>
-        Every sale price
-      </h2>
-      <Card>
-        {!want && (
-          <button className="button" onClick={() => setWant(true)} data-testid="item-load-prices">
-            Show every sale price of {label}
-          </button>
-        )}
-        {want && !plane.data && !plane.error && <Card as="p" className="empty-note">Loading every sale price…</Card>}
-        {want && plane.error && (
-          <Card as="p" className="empty-note" data-testid="item-prices-error">
-            The sale prices can't load right now. Try again in a minute.
-          </Card>
-        )}
-        {plane.data && <Loaded key={item} data={plane.data} label={label} />}
-      </Card>
-    </section>
+  // Low volume leads with the numbers themselves, high volume with their spread.
+  return volume === "low" ? (
+    <>
+      {list}
+      {spread}
+    </>
+  ) : (
+    <>
+      {spread}
+      {list}
+    </>
   )
 }

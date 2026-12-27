@@ -10,6 +10,8 @@ const PIVOT = {
   fetchedAtISO: "2026-06-12T13:00:00+00:00",
   sourceBaseUrl: "http://x:3001",
   item: "MortarItem",
+  // 20 to 49 sales a cycle is the middle class, which shows both ends of the page.
+  typicalCycleSales: 30,
   trades: [],
   crafts: [],
   feed: [
@@ -159,6 +161,7 @@ const INDEX = {
 // market pivot, and on request the whole recipe graph.
 function answer(url: string, payload: unknown) {
   const u = new URL(url, "http://x")
+  if (u.pathname.endsWith("item-prices.json")) return { item: "MortarItem", fetchedAtISO: "", groups: [], total: 0, rollupTrades: 0 }
   if (!u.pathname.endsWith("recipes.json")) return payload
   const product = u.searchParams.get("product")
   if (!product) return INDEX
@@ -259,17 +262,16 @@ describe("Item", () => {
     const ask = await screen.findByTestId("item-suggestion-ask")
     expect(ask).toHaveTextContent("0.3 per unit")
     expect(screen.getByTestId("item-suggestion-bid")).toHaveTextContent("0.14 per unit")
-    const basis = screen.getByTestId("item-suggestion-basis")
-    expect(basis).toHaveTextContent("Based on 20 sales in 6 shop credits, from 0.14 to 0.4 each.")
-    expect(basis).toHaveTextContent("no exchange rate between them")
-    expect(basis).not.toHaveTextContent("few sales")
+    expect(screen.getByTestId("item-suggestion-basis")).toHaveTextContent("20, 0.14 to 0.4 each")
+    expect(screen.getByTestId("item-suggestion-credits")).toHaveTextContent("6")
+    expect(screen.queryByTestId("item-suggestion-few")).toBeNull()
     expect(screen.queryByTestId("item-suggestion-empty")).toBeNull()
   })
 
   it("says so when sales exist but none has a price, and shows no block with no sales", async () => {
     stubPivotFetch({ ...PIVOT, trades: [{ unitPrice: null, currency: "Barter", quantity: 1 }], tradeCount: 1 })
     renderItem()
-    expect(await screen.findByTestId("item-suggestion-empty")).toHaveTextContent("No sale of Mortar has a price yet")
+    expect(await screen.findByTestId("item-suggestion-empty")).toHaveTextContent("No sale of Mortar has a price yet.")
     cleanup()
 
     stubPivotFetch({ ...PIVOT, trades: [], tradeCount: 0, craftCount: 4 })
@@ -287,10 +289,9 @@ describe("Item", () => {
     renderItem()
     expect(await screen.findByTestId("item-reference-price")).toHaveTextContent("0.3 credits per unit")
     expect(screen.getByTestId("item-reference-range")).toHaveTextContent("0.22 to 0.47 credits")
-    const basis = screen.getByTestId("item-reference-basis")
-    expect(basis).toHaveTextContent("in a typical past cycle, from 1,130 sales over 13 cycles")
-    expect(basis).toHaveTextContent("relative to past cycles' credits, not today's")
-    expect(screen.getByTestId("item-suggestion")).toHaveTextContent("From past cycles")
+    expect(screen.getByTestId("item-reference-basis")).toHaveTextContent("1,130 over 13 cycles")
+    expect(screen.getByTestId("item-reference-now")).toHaveTextContent("0")
+    expect(screen.getByTestId("item-suggestion")).toHaveTextContent("Suggested price")
   })
 
   it("keeps the past-cycle reference beside a suggestion one sale set (COI-4517)", async () => {
@@ -306,7 +307,7 @@ describe("Item", () => {
     expect(screen.queryByTestId("item-reference-price")).toBeNull()
     expect(screen.getByTestId("item-suggestion-list")).toHaveTextContent("typical cycle 0.22 credits")
     expect(screen.getByTestId("item-reference-range")).toHaveTextContent("0.16 to 0.35 credits")
-    expect(screen.getByTestId("item-reference-basis")).toHaveTextContent("Only 1 sale this cycle so far")
+    expect(screen.getByTestId("item-reference-now")).toHaveTextContent("1")
     cleanup()
 
     stubPivotFetch({ ...PIVOT, trades: Array(5).fill(trades[0]), tradeCount: 5, norm })
@@ -323,7 +324,7 @@ describe("Item", () => {
     expect(screen.getByTestId("item-answer-price")).toHaveTextContent("ask 0.5 per unit")
     expect(screen.getByTestId("item-answer-price")).toHaveTextContent("no past sales yet")
     expect(screen.getByTestId("item-suggestion-ask")).toHaveTextContent("0.5 per unit")
-    expect(screen.getByTestId("item-no-history")).toHaveTextContent("No past cycle sold Mortar")
+    expect(screen.getByTestId("item-no-history")).toHaveTextContent("No past cycle sold Mortar.")
     cleanup()
 
     // A past price exists, so nothing claims the history is missing.
@@ -340,6 +341,55 @@ describe("Item", () => {
     await waitFor(() =>
       expect(screen.getByTestId("item-answer-price")).toHaveTextContent("No price yet, and no past cycle sold it."),
     )
+  })
+
+  it("leads with the plain price list and drops every aggregate for a low-volume item (COI-5841)", async () => {
+    const trades = [{ unitPrice: 12.5, currency: "Credit", quantity: 1, eventCount: 1, direction: "buy" }]
+    stubPivotFetch({ ...PIVOT, typicalCycleSales: 2, trades, tradeCount: 1, norm: { basis: "all", n: 12, cycles: 5, referencePrice: 11 } })
+    renderItem()
+    await screen.findByTestId("item-prices")
+    expect(screen.queryByTestId("item-suggestion")).toBeNull()
+    expect((screen.getByTestId("item-prices") as HTMLDetailsElement).open).toBe(true)
+    expect((screen.getByTestId("item-price-spread") as HTMLDetailsElement).open).toBe(false)
+    expect(screen.getByTestId("item-answer-price")).toHaveTextContent("12.5")
+    expect(screen.getByTestId("item-answer-price")).toHaveTextContent("last sale, 1 this cycle")
+    expect(screen.getByTestId("item-answer-price")).not.toHaveTextContent("ask")
+    expect((screen.getByTestId("item-timeline") as HTMLDetailsElement).open).toBe(true)
+  })
+
+  it("reads an item no earlier cycle sold as low volume (COI-5841)", async () => {
+    stubPivotFetch({ ...PIVOT, typicalCycleSales: null })
+    renderItem()
+    await screen.findByTestId("item-prices")
+    expect(screen.queryByTestId("item-suggestion")).toBeNull()
+  })
+
+  it("leads with the aggregates and closes the sale list for a high-volume item (COI-5841)", async () => {
+    const trades = Array.from({ length: 6 }, () => ({ unitPrice: 0.6, currency: "Credit", quantity: 1, eventCount: 1, direction: "buy" }))
+    stubPivotFetch({ ...PIVOT, typicalCycleSales: 60, trades, tradeCount: 6, norm: { basis: "all", n: 900, cycles: 15 } })
+    renderItem()
+    await screen.findByTestId("item-suggestion-ask")
+    expect((screen.getByTestId("item-suggestion") as HTMLDetailsElement).open).toBe(true)
+    expect((screen.getByTestId("item-price-spread") as HTMLDetailsElement).open).toBe(true)
+    expect((screen.getByTestId("item-prices") as HTMLDetailsElement).open).toBe(false)
+    expect((screen.getByTestId("item-timeline") as HTMLDetailsElement).open).toBe(false)
+  })
+
+  it("opens a closed section from a link into it, and a click toggles it (COI-5841)", async () => {
+    stubPivotFetch({ ...PIVOT, typicalCycleSales: 60 })
+    renderItem("/item?id=Mortar#how-to-make")
+    await screen.findByTestId("item-recipes")
+    expect((screen.getByTestId("item-recipes") as HTMLDetailsElement).open).toBe(true)
+    cleanup()
+
+    stubPivotFetch({ ...PIVOT, typicalCycleSales: 60 })
+    renderItem()
+    await screen.findByTestId("item-recipes")
+    const section = screen.getByTestId("item-recipes") as HTMLDetailsElement
+    expect(section.open).toBe(false)
+    section.open = true
+    fireEvent(section, new Event("toggle"))
+    await waitFor(() => expect((screen.getByTestId("item-recipes") as HTMLDetailsElement).open).toBe(true))
   })
 
   it("filters the feed by event type", async () => {

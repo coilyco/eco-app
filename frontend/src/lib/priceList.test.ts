@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import type { PriceGroup } from "./itemPricesApi"
-import { cycleLabel, histogram, pagesFor, priceRows } from "./priceList"
+import { cycleLabel, histogram, pagesFor, priceRows, volumeClass } from "./priceList"
 
 const live: PriceGroup = { cycle: 16, source: "live", tradeCount: 3, prices: [0.6, 1, 1] }
 const past: PriceGroup = { cycle: 15, source: "history", tradeCount: 2, prices: [0.7, 0.75] }
@@ -50,5 +50,18 @@ describe("labels and pages", () => {
     expect(pagesFor(100)).toBe(1)
     expect(pagesFor(101)).toBe(2)
     expect(pagesFor(2670)).toBe(27)
+  })
+})
+
+describe("volumeClass", () => {
+  it("cuts at 20 and 50 sales a cycle, and reads no history as low", () => {
+    expect(volumeClass(null)).toBe("low")
+    expect(volumeClass(undefined)).toBe("low")
+    expect(volumeClass(2)).toBe("low")
+    expect(volumeClass(19)).toBe("low")
+    expect(volumeClass(20)).toBe("middle")
+    expect(volumeClass(49)).toBe("middle")
+    expect(volumeClass(50)).toBe("high")
+    expect(volumeClass(201)).toBe("high")
   })
 })

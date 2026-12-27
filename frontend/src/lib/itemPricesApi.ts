@@ -27,5 +27,7 @@ export async function fetchItemPrices(item: string, signal?: AbortSignal): Promi
   if (!resp.ok) {
     throw new Error(`item prices fetch failed: HTTP ${resp.status}`)
   }
-  return (await resp.json()) as ItemPrices
+  const body = (await resp.json()) as ItemPrices
+  if (!body || !Array.isArray(body.groups)) throw new Error("item prices fetch failed: no price groups")
+  return body
 }

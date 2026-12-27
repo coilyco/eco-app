@@ -115,6 +115,8 @@ export interface ItemPivot {
   feedTruncated: boolean
   summary: ItemSummary
   worldClockS: number | null
+  /** Its usual sales in one past cycle, null when no earlier cycle sold it. Picks the page's layout. */
+  typicalCycleSales?: number | null
   tradeCount: number
   tradeVolume: number
   craftCount: number

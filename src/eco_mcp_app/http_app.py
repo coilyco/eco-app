@@ -65,7 +65,7 @@ from .daily_keep import keep_forever
 from .dual_routes import DualRouteRegistry
 from .eco_info import fetch_eco_info_payload
 from .food import fetch_food_report
-from .item_prices import fetch_item_prices
+from .item_prices import fetch_item_prices, typical_cycle_sales
 from .items import fetch_item_index, fetch_item_pivot
 from .labor_price import calorie_price
 from .laws import LAW_STATES, fetch_law_text
@@ -803,7 +803,10 @@ def create_app(route_registry: DualRouteRegistry | None = None) -> Starlette:
             pivot = await fetch_item_pivot(item, base_url=server_arg, api_key=_resolve_admin_key())
         except httpx.HTTPError as e:
             return JSONResponse({"error": str(e)}, status_code=502)
-        return JSONResponse(await _with_norms("/preview/item.json", pivot.to_dict(), server_arg))
+        payload = pivot.to_dict()
+        ctx = await norms.live_context(server_arg)
+        payload["typicalCycleSales"] = typical_cycle_sales(item, ctx.cycle)
+        return JSONResponse(await _with_norms("/preview/item.json", payload, server_arg))
 
     async def preview_item_prices_json(request: Request) -> JSONResponse:
         """`/preview/item-prices.json?item=<id>` - every sale price of one item (COI-5743).
