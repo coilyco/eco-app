@@ -1,0 +1,8 @@
+# Balance against the base game
+
+`/balance` lists the numbers this server changed from the base game, and the same data is JSON at `/preview/balance.json` (COI-5591). It shows numbers only, two sections:
+
+* **Server settings** - each setting whose value differs from Eco's own template, as setting, base game, this server, grouped by config file. The rows live in `data/balance_settings.json`, which `just balance-settings <eco-ops checkout>` writes from the server's config files. The file carries the newest commit that touched them and its date, and the page prints both. Credential configs (Network, Users, DiscordLink), the world generator and backup retention are never read, and any key that looks like a secret is dropped.
+* **Recipes** - computed on each request, the base game's AutoGen graph against the running server's modded export (`ECO_MODDED_RECIPE_EXPORT`), so a recipe change appears without anyone editing a page. A recipe in both with a different ingredient, output, labor, craft time or skill gate lists both sides, with the differing field bold. A recipe only the server has lists under "Not in the base game". Each row names its mod, read from the mounted mods tree (`recipe_mods`), and the server's own AutoGen overrides read "server override".
+
+When the export is refused as out of date (the same rule `/recipes` uses), the recipe section prints that and lists nothing, since a base game against itself reads as no change. The AutoGen graph writes waste byproducts (trash, scrap, tailings) the exporter does not, so a byproduct item no exported recipe carries is dropped from the base side.

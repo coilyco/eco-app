@@ -2596,6 +2596,8 @@ section > .filter-row:not(:last-child) {
 /* A collapsible item-page section: title and count stay in view, the body opens on a click. */
 .disclosure {
   display: grid;
+  /* One column that never outgrows the card, so a wide table inside scrolls in its own frame. */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--k-s-3);
 }
 
@@ -2636,6 +2638,7 @@ section > .filter-row:not(:last-child) {
 
 .disclosure-body {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--k-s-3);
 }
 
