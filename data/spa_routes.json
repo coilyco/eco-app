@@ -96,6 +96,16 @@
       "description": "Every Eco recipe whose outputs sell for less than its inputs cost at typical market prices, grouped by the mod it comes from."
     },
     {
+      "path": "/balance",
+      "previewTitle": "Balance changes against the base game on the Eco via Sirens server",
+      "previewDescription": "Every server setting and recipe that differs from the base game, with the base game's number beside ours.",
+      "component": "Balance",
+      "crawl": "index",
+      "image": "/og/balance.png",
+      "title": "Balance changes against the base game | Eco via Sirens",
+      "description": "Every server setting and recipe on the Eco via Sirens server that differs from the base game, side by side."
+    },
+    {
       "path": "/recipe",
       "component": "Recipe",
       "image": "/og/recipe.png",

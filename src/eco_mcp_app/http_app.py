@@ -59,6 +59,7 @@ from . import (
     shell_head,
     web_analytics,
 )
+from .balance import balance_payload
 from .cost import CostParams
 from .daily import daily_json, volume_dir
 from .daily_keep import keep_forever
@@ -701,6 +702,10 @@ def create_app(route_registry: DualRouteRegistry | None = None) -> Starlette:
         payload["normContext"] = table.context(ctx) if table else None
         return JSONResponse(payload)
 
+    async def preview_balance_json(request: Request) -> JSONResponse:
+        """`/preview/balance.json` - server settings and recipes against the base game."""
+        return JSONResponse(balance_payload())
+
     async def preview_items_json(request: Request) -> JSONResponse:
         """`/preview/items.json` — the SPA's `/items` list-page data plane.
 
@@ -949,6 +954,7 @@ def create_app(route_registry: DualRouteRegistry | None = None) -> Starlette:
         Route("/preview/price-history.json", preview_price_history_json, methods=["GET"]),
         Route("/preview/tag-prices.json", preview_tag_prices_json, methods=["GET"]),
         Route("/preview/recipe-roi.json", preview_recipe_roi_json, methods=["GET"]),
+        Route("/preview/balance.json", preview_balance_json, methods=["GET"]),
         Route("/preview/{tool}", preview_tool, methods=["GET"]),
         Mount("/mcp", app=handle_mcp),
         Mount("/jobs/api", app=jobs_app),

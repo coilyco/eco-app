@@ -4,6 +4,7 @@ import manifest from "../../data/spa_routes.json"
 import PageMeta from "./components/PageMeta"
 import PagePassword from "./components/PagePassword"
 import ReplayFrontDoor from "./components/ReplayFrontDoor"
+import Balance from "./pages/Balance"
 import BioDriveSplat from "./pages/BioDriveSplat"
 import CastleSplat from "./pages/CastleSplat"
 import Civics from "./pages/Civics"
@@ -52,6 +53,7 @@ const PAGES: Record<string, () => ReactElement> = {
   Find,
   Tag,
   Recipes,
+  Balance,
   RecipesNetNegative,
   Recipe,
   Civics,

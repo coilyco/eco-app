@@ -1,0 +1,238 @@
+{
+  "source": {
+    "commit": "1bcdd71",
+    "committedAt": "2026-12-20T04:28:48Z"
+  },
+  "files": [
+    {
+      "file": "Balance",
+      "changes": [
+        {
+          "setting": "CraftingQueueQuantity",
+          "vanilla": 5,
+          "ours": 10
+        },
+        {
+          "setting": "RetroactiveExperienceRate",
+          "vanilla": 12,
+          "ours": 33
+        },
+        {
+          "setting": "SpecialtyExperiencePerLevelSquared",
+          "vanilla": 25.0,
+          "ours": 33
+        },
+        {
+          "setting": "ToolRepairPenalty",
+          "vanilla": 0.2,
+          "ours": 0.1
+        }
+      ]
+    },
+    {
+      "file": "Difficulty",
+      "changes": [
+        {
+          "setting": "GameSettings.AdvancedGameSettings.CanAbandonSpecialties",
+          "vanilla": true,
+          "ours": false
+        },
+        {
+          "setting": "GameSettings.AdvancedGameSettings.ClaimPapersGrantedUponSkillscrollConsumed",
+          "vanilla": 0.0,
+          "ours": 5
+        },
+        {
+          "setting": "GameSettings.AdvancedGameSettings.ClaimStakesGrantedUponSkillscrollConsumed",
+          "vanilla": 0.0,
+          "ours": 0.25
+        },
+        {
+          "setting": "GameSettings.AdvancedGameSettings.ConnectionRangeMultiplier",
+          "vanilla": 1.0,
+          "ours": 2
+        },
+        {
+          "setting": "GameSettings.AdvancedGameSettings.FuelEfficiencyMultiplier",
+          "vanilla": 1.0,
+          "ours": 2
+        },
+        {
+          "setting": "GameSettings.AdvancedGameSettings.GrowthRateMultiplier",
+          "vanilla": 1.0,
+          "ours": 2
+        },
+        {
+          "setting": "GameSettings.AdvancedGameSettings.MeteorImpactInDays",
+          "vanilla": 30.0,
+          "ours": 45
+        },
+        {
+          "setting": "GameSettings.AdvancedGameSettings.SkillCostMultiplier",
+          "vanilla": 1.0,
+          "ours": 3
+        },
+        {
+          "setting": "GameSettings.AdvancedGameSettings.StackSizeMultiplier",
+          "vanilla": 1.0,
+          "ours": 2
+        },
+        {
+          "setting": "GameSettings.AdvancedGameSettings.WeightMultiplier",
+          "vanilla": 1.0,
+          "ours": 0.5
+        },
+        {
+          "setting": "GameSettings.AnimalBehavior",
+          "vanilla": "AttackNormally",
+          "ours": "DefensiveOnly"
+        },
+        {
+          "setting": "GameSettings.CollaborationLevel",
+          "vanilla": "MediumCollaboration",
+          "ours": "HighCollaboration"
+        },
+        {
+          "setting": "GameSettings.DesiredNumberOfPlayers",
+          "vanilla": 4,
+          "ours": 200
+        },
+        {
+          "setting": "GameSettings.ExhaustionEnabled",
+          "vanilla": true,
+          "ours": false
+        },
+        {
+          "setting": "GameSettings.GameSpeed",
+          "vanilla": "Normal",
+          "ours": "Slow"
+        },
+        {
+          "setting": "GameSettings.HoursPlayedPerDay",
+          "vanilla": 3.0,
+          "ours": 0
+        }
+      ]
+    },
+    {
+      "file": "EcoSim",
+      "changes": [
+        {
+          "setting": "ClimateSettings.MaxSeaLevelRise",
+          "vanilla": 20.0,
+          "ours": 3.0
+        },
+        {
+          "setting": "ClimateSettings.MaxTemperatureRise",
+          "vanilla": 30.0,
+          "ours": 5.0
+        },
+        {
+          "setting": "ClimateSettings.PollutionMultiplier",
+          "vanilla": 1.0,
+          "ours": 0.5
+        },
+        {
+          "setting": "ClimateSettings.SeaLevelSimEnabled",
+          "vanilla": true,
+          "ours": false
+        }
+      ]
+    },
+    {
+      "file": "Rooms",
+      "changes": [
+        {
+          "setting": "PaintedBlockHousingBonus",
+          "vanilla": 0.2,
+          "ours": 0.5
+        },
+        {
+          "setting": "PaintedBlockTierBonus",
+          "vanilla": 0.0,
+          "ours": 0.5
+        }
+      ]
+    },
+    {
+      "file": "Settlements",
+      "changes": [
+        {
+          "setting": "DinnerPartyConfig.FreshnessTimeMinutesPreparedFood",
+          "vanilla": 60.0,
+          "ours": 180
+        },
+        {
+          "setting": "DinnerPartyConfig.MaxDinnerPartiesPerDayCountedForBonus",
+          "vanilla": 1,
+          "ours": 3
+        },
+        {
+          "setting": "InfluencePerCulture[0]",
+          "vanilla": 5.0,
+          "ours": 17.43
+        },
+        {
+          "setting": "InfluencePerCulture[1]",
+          "vanilla": 5.0,
+          "ours": 17.43
+        },
+        {
+          "setting": "InfluencePerCulture[2]",
+          "vanilla": 5.0,
+          "ours": 17.43
+        },
+        {
+          "setting": "MinInfluence[0]",
+          "vanilla": 250.0,
+          "ours": 871.0
+        },
+        {
+          "setting": "MinInfluence[1]",
+          "vanilla": 2830.0,
+          "ours": 9864.0
+        },
+        {
+          "setting": "MinInfluence[2]",
+          "vanilla": 20100.0,
+          "ours": 70061.0
+        }
+      ]
+    },
+    {
+      "file": "StrangeWorlds",
+      "changes": [
+        {
+          "setting": "AllowPaidItemsInPlayerStores",
+          "vanilla": false,
+          "ours": true
+        },
+        {
+          "setting": "AllowUsingPaidItemsWithoutBlueprint",
+          "vanilla": false,
+          "ours": true
+        }
+      ]
+    },
+    {
+      "file": "World",
+      "changes": [
+        {
+          "setting": "StructuralIntegrity.ConstructedBlocksNeedSupport.Mode",
+          "vanilla": "Disabling",
+          "ours": "Breaking"
+        },
+        {
+          "setting": "StructuralIntegrity.ConstructedBlocksNeedSupport.Simulation",
+          "vanilla": "Off",
+          "ours": "Full"
+        },
+        {
+          "setting": "StructuralIntegrity.NaturalBlocksNeedSupport.Simulation",
+          "vanilla": "Off",
+          "ours": "Full"
+        }
+      ]
+    }
+  ]
+}
