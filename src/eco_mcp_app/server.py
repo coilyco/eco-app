@@ -1365,9 +1365,10 @@ def _tag_trade_view(report: Any, item_filter: dict[str, Any]) -> tuple[dict[str,
         "sourceBaseUrl": report.source_base_url,
         "live": report.live,
         "itemFilter": item_filter,
+        # Ahead of the rows, so a reader that cuts the tail still has every store's count.
+        "byStore": by_store,
         "forSale": for_sale,
         "wanted": wanted,
-        "byStore": by_store,
         "next": narrower,
         "warnings": [f"item filter: {line}", *report.warnings],
     }
@@ -1376,6 +1377,11 @@ def _tag_trade_view(report: Any, item_filter: dict[str, Any]) -> tuple[dict[str,
         by_kind = ", ".join(f"{k} {v}" for k, v in item_filter["forSaleByKind"].items())
         md.append(f"For sale by kind: {by_kind}.")
         md.append("")
+    md.append("**Distinct items per store** (for sale, wanted):")
+    md += [f"- {r['store']}: {r['forSaleItems']}, {r['wantedItems']}" for r in by_store] or [
+        "- no store"
+    ]
+    md.append("")
     md.append("**For sale now** (price is the cheapest asking price):")
     md += [
         f"- {r['item']}: cheapest {r['price']:g} {r['currency']} at {r['atStore']}, which has "
@@ -1388,10 +1394,108 @@ def _tag_trade_view(report: Any, item_filter: dict[str, Any]) -> tuple[dict[str,
         f"{r['atStoreQuantity']:,g}. {r['stores']} store(s) want {r['totalQuantity']:,g} in all"
         for r in wanted
     ] or ["- no store is buying"]
-    md += ["", "**Distinct items per store** (for sale, wanted):"]
-    md += [f"- {r['store']}: {r['forSaleItems']}, {r['wantedItems']}" for r in by_store] or [
-        "- no store"
+    md += ["", narrower]
+    return payload, "\n".join(md)
+
+
+# A store shelf for a model is a summary and the largest lines, never every board: a
+# 142-line shelf came back at 75 KB and Echo's harness cut it at 16 KB (COI-6095).
+STORE_VIEW_FOR_SALE_ROWS = 25
+STORE_VIEW_WANTED_ROWS = 15
+
+
+def _store_trade_view(
+    report: Any, item_filter: dict[str, Any] | None
+) -> tuple[dict[str, Any], str]:
+    """find_trade's answer to a model for a store that matched: per-store totals first, then
+    the largest in-stock and wanted lines. Sold-out lines are counted, not listed."""
+    stores: dict[str, dict[str, Any]] = {}
+    sell: list[Any] = []
+    want: list[Any] = []
+    for o in report.kept_offers:
+        acc = stores.setdefault(
+            o.store_key,
+            {
+                "store": strip_rich_text(o.store_label),
+                "listings": 0,
+                "inStock": 0,
+                "soldOut": 0,
+                "wanted": 0,
+                "currencies": set(),
+            },
+        )
+        acc["listings"] += 1
+        acc["currencies"].add(o.currency)
+        if o.side == "sell":
+            if o.quantity > 0:
+                acc["inStock"] += 1
+                sell.append(o)
+            else:
+                acc["soldOut"] += 1
+        elif o.quantity > 0:
+            acc["wanted"] += 1
+            want.append(o)
+    summary = [
+        {**acc, "currencies": sorted(acc["currencies"])}
+        for acc in sorted(stores.values(), key=lambda a: (-a["listings"], a["store"]))
     ]
+    many = len(stores) > 1
+
+    def _rows(lines: list[Any], n: int) -> list[dict[str, Any]]:
+        top = sorted(lines, key=lambda o: (-o.quantity, o.item_display or o.item))[:n]
+        return [
+            {
+                "item": o.item_display or o.item,
+                "price": round(o.price, 4),
+                "currency": o.currency,
+                "quantity": round(o.quantity, 2),
+                **({"store": strip_rich_text(o.store_label)} if many else {}),
+            }
+            for o in top
+        ]
+
+    for_sale = _rows(sell, STORE_VIEW_FOR_SALE_ROWS)
+    wanted = _rows(want, STORE_VIEW_WANTED_ROWS)
+    lead = "; ".join(
+        f"{a['store']}: {a['listings']:,} listings, {a['inStock']:,} in stock, "
+        f"{a['soldOut']:,} sold out, {a['wanted']:,} wanted"
+        for a in summary
+    )
+    narrower = (
+        f"Lists are the {STORE_VIEW_FOR_SALE_ROWS} in-stock and {STORE_VIEW_WANTED_ROWS} wanted "
+        "lines with the most quantity. Ask find_trade store=<store> item=<item> for one line."
+    )
+    payload: dict[str, Any] = {
+        "view": "logistics",
+        "fetchedAtISO": report.fetched_at_iso,
+        "sourceBaseUrl": report.source_base_url,
+        "live": report.live,
+        "storeQuery": report.store_query,
+        "storesMatched": report.stores_matched,
+        "storeResolvedFrom": report.store_resolved_from,
+        "byStore": summary,
+        "forSale": for_sale,
+        "forSaleShown": f"{len(for_sale)} of {len(sell)}",
+        "wanted": wanted,
+        "wantedShown": f"{len(wanted)} of {len(want)}",
+        "next": narrower,
+        "warnings": [f"store shelf: {lead}.", *report.warnings],
+    }
+    if item_filter:
+        payload["itemFilter"] = item_filter
+    md = [f"**Store shelf.** {lead}.", ""]
+    md.append(f"**In stock** ({len(for_sale)} of {len(sell)}, most quantity first):")
+    md += [
+        f"- {r['item']}: {r['quantity']:,g} at {r['price']:g} {r['currency']}"
+        + (f" ({r['store']})" if many else "")
+        for r in for_sale
+    ] or ["- nothing in stock"]
+    md += ["", f"**Wanted, store buying** ({len(wanted)} of {len(want)}):"]
+    md += [
+        f"- {r['item']}: wants {r['quantity']:,g}, pays {r['price']:g} {r['currency']}"
+        + (f" ({r['store']})" if many else "")
+        for r in wanted
+    ] or ["- not buying anything"]
     md += ["", narrower]
     return payload, "\n".join(md)
 
@@ -2532,6 +2636,19 @@ def build_server(
                     content=[
                         TextContent(type="text", text=tag_md),
                         TextContent(type="text", text=json.dumps(tag_payload, default=str)),
+                    ],
+                )
+            if store_arg and report.stores_matched and MODEL_CALL.get():
+                if item_filter and item_filter["matchedBy"] == "tag":
+                    item_filter["note"] = (
+                        f"item={item_filter['query']!r} read as the Eco tag {item_filter['tag']} "
+                        f"({item_filter['tagMembers']:,} items)"
+                    )
+                store_payload, store_md = _store_trade_view(report, item_filter)
+                return CallToolResult(
+                    content=[
+                        TextContent(type="text", text=store_md),
+                        TextContent(type="text", text=json.dumps(store_payload, default=str)),
                     ],
                 )
             logistics_payload = report.to_dict()
