@@ -2165,6 +2165,20 @@ a.k-card--private:hover,
 }
 
 @media (max-width: 600px) {
+  .k-nav {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    gap: 0 var(--k-s-3);
+    scrollbar-width: none;
+    scroll-padding-inline: 48px;
+  }
+  .k-nav::-webkit-scrollbar {
+    display: none;
+  }
+  .k-nav > * {
+    flex-shrink: 0;
+  }
   .k-nav__links {
     flex: 1 1 100%;
     margin-left: calc(var(--k-s-3) * -1);
@@ -2178,8 +2192,21 @@ a.k-card--private:hover,
   .k-nav__links--paired > .k-nav__switch {
     grid-column: 1/-1;
   }
-  .k-nav > .k-theme-toggle {
-    margin-left: calc(var(--k-s-3) * -1);
+  .k-nav .k-nav__links {
+    flex: 0 0 auto;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    margin-left: 0;
+  }
+  .k-nav .k-nav__links a {
+    white-space: nowrap;
+  }
+  .k-nav .k-nav__links--paired {
+    display: flex;
+    gap: var(--k-s-1);
+  }
+  .k-nav .k-nav__links--paired > .k-nav__switch {
+    grid-column: auto;
   }
   .k-nav .k-nav__brand {
     display: none;
@@ -2193,7 +2220,7 @@ a.k-card--private:hover,
     justify-content: space-between;
   }
   .k-nav__switch {
-    flex-basis: 100%;
+    flex-basis: auto;
   }
 }
 .k-nav__links a {

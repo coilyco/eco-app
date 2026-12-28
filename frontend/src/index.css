@@ -2194,12 +2194,7 @@ html {
     scroll-padding-top: 3.5rem;
   }
 
-  /* The kit's two-column pairing stacks eight links four rows tall. Four across leaves two rows, at the kit's 16px floor and in 44px targets. Four columns is what the 320px floor holds: "Crafting" at 16px is 58px wide, and auto-fit fell to three columns there. */
-  .k-nav__links--paired {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    column-gap: var(--k-s-1);
-  }
-
+  /* The kit scrolls the eight links in one 56px row. Keep each at the 16px floor in a 44px target. */
   .k-nav__links--paired a {
     display: flex;
     align-items: center;
