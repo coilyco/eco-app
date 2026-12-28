@@ -39,7 +39,7 @@ smoke *ARGS:
 join-watch *ARGS:
     @bash scripts/just-command.sh join-watch "$@"
 
-# Regenerate data/eco_autogen_data.json from Eco's dedicated-server AutoGen C#. Downloads the server via anonymous steamcmd unless given a tree. Native args - [--root PATH] [--download-dir PATH] [--output PATH].
+# Regenerate data/eco_autogen_data.json from Eco's dedicated-server AutoGen C#. Also writes data/eco_item_calories.json (--calories-only writes just that). Downloads the server via anonymous steamcmd unless given a tree. Native args - [--root PATH] [--download-dir PATH] [--output PATH].
 autogen-refresh *ARGS:
     @uv run python scripts/autogen_refresh.py "$@"
 

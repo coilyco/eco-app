@@ -780,6 +780,8 @@ def _clear_cache() -> None:
     _MODS_CHANGED_CACHE.clear()
     global _SEED_TAGS
     _SEED_TAGS = None
+    global _ITEM_CALORIES
+    _ITEM_CALORIES = None
     _LAST_REFUSAL_LOG.clear()
 
 
@@ -841,6 +843,49 @@ def resolve_tag(word: str | None) -> tuple[str, list[str]] | None:
             if name := by_key.get(form):
                 return name, list(tags[name])
     return None
+
+
+_ITEM_CALORIES: dict[str, float] | None = None
+
+# The tag whose word players mean as "something to eat" (COI-6095).
+EDIBLE_TAG = "Food"
+
+
+def item_calories() -> dict[str, float]:
+    """Each vanilla item's declared calories, from `data/eco_item_calories.json`."""
+    global _ITEM_CALORIES
+    if _ITEM_CALORIES is None:
+        path = _bundled_data_path("eco_item_calories.json")
+        try:
+            raw = json.loads(path.read_text()) if path else {}
+        except (OSError, ValueError):
+            raw = {}
+        _ITEM_CALORIES = {str(k): float(v) for k, v in (raw.get("calories") or {}).items()}
+    return _ITEM_CALORIES
+
+
+def edible_members(tag_members: list[str]) -> dict[str, Any]:
+    """Narrow the Food tag to what can be eaten for calories (COI-6095).
+
+    The tag carries seeds and spores at 0 calories and Amanita Mushrooms below 0, and leaves
+    out foods such as Campfire Stew. A member with calories above 0 stays, one at 0 or below
+    goes, and an item outside the tag with calories above 0 joins. A modded member the
+    vanilla calorie data does not list stays on the tag's word, and is counted as such.
+    """
+    calories = item_calories()
+    tagged = set(tag_members)
+    kept = [m for m in tag_members if calories.get(m, 1.0) > 0]
+    zero = [m for m in tag_members if calories.get(m) == 0]
+    negative = [m for m in tag_members if (calories.get(m) or 0) < 0]
+    added = sorted(k for k, v in calories.items() if v > 0 and k not in tagged)
+    return {
+        "members": kept + added,
+        "tagMembers": len(tag_members),
+        "droppedZeroCalories": len(zero),
+        "droppedNegativeCalories": len(negative),
+        "addedUntagged": len(added),
+        "keptWithoutCalorieData": sum(1 for m in kept if m not in calories),
+    }
 
 
 def item_tags(item_id: str) -> set[str]:

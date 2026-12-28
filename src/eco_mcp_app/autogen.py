@@ -352,6 +352,28 @@ def build_index_from_autogen(root: Path, *, source: str) -> RecipeIndex:
     return index
 
 
+_CALORIES_RE = re.compile(r"override\s+float\s+Calories\s*=>\s*(?P<value>-?[0-9.]+)f?")
+
+
+def item_calories_from_autogen(root: Path) -> dict[str, float]:
+    """Every item class's declared `Calories`, keyed by class name (COI-6095).
+
+    Eco's `Food` tag is not the edible set: it carries seeds and spores at 0 calories and
+    Amanita Mushrooms below 0, and misses Campfire Stew. Calories are what eating reads, so
+    this is the source for "edible". An item that declares none is simply absent.
+    """
+    if not root.is_dir():
+        raise FileNotFoundError(f"AutoGen root not found: {root}")
+    calories: dict[str, float] = {}
+    for path in sorted(root.rglob("*.cs")):
+        if any(part in _SKIP_DIRS for part in path.relative_to(root).parts[:-1]):
+            continue
+        for block in _split_classes(path.read_text(encoding="utf-8", errors="replace")):
+            if match := _CALORIES_RE.search(block.body):
+                calories[block.name] = _number(match.group("value"))
+    return dict(sorted(calories.items()))
+
+
 def _resolve_variants(parsed: list[_ParsedRecipe], warnings: list[str]) -> None:
     """Push each family's labor, craft time, and skill onto its tag-product variants.
 
@@ -399,4 +421,5 @@ def _build_lookups(index: RecipeIndex) -> None:
 __all__ = [
     "AUTOGEN_SOURCE_TEMPLATE",
     "build_index_from_autogen",
+    "item_calories_from_autogen",
 ]
