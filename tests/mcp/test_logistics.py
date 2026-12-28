@@ -763,9 +763,9 @@ async def test_find_trade_store_over_the_live_exporter(monkeypatch: pytest.Monke
 
     text, payload = await call("charred corns")
     assert payload["storesMatched"] == 1
-    by_item = {o["item"]: o for o in payload["stores"][0]["shelf"]}
-    assert by_item["CornItem"]["quantity"] == 185
-    assert "sells Corn: 185 in stock" in text
+    by_item = {o["item"]: o for o in payload["forSale"]}
+    assert by_item["Corn"]["quantity"] == 185
+    assert "- Corn: 185 at" in text
 
     text, payload = await call("no such shop")
     assert payload["storesMatched"] == 0 and payload["stores"] == []
