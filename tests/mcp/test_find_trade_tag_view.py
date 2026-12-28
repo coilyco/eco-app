@@ -231,3 +231,26 @@ async def test_food_means_edible_by_calories(monkeypatch: pytest.MonkeyPatch) ->
     assert edible["droppedNegativeCalories"] >= 1
     assert edible["addedUntagged"] >= 1
     assert payload["warnings"][0].startswith("item filter: item='food' read as edible items")
+
+
+@pytest.mark.asyncio
+async def test_the_installed_mods_calories_win_over_vanilla(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Any
+) -> None:
+    from eco_mcp_app import recipes
+
+    override = tmp_path / "UserCode" / "AutoGen" / "Food" / "FlaxSeed.override.cs"
+    override.parent.mkdir(parents=True)
+    override.write_text(
+        "public partial class FlaxSeedItem : FoodItem\n{\n"
+        "    public override float Calories => 200;\n}\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setenv("ECO_MODS_DIR", str(tmp_path))
+    recipes._clear_cache()
+    try:
+        payload, _, _ = await _find_trade(monkeypatch, SEED_AND_STEW, {"item": "food"})
+    finally:
+        recipes._clear_cache()
+
+    assert {row["item"] for row in payload["forSale"]} == {"Beet", "FlaxSeed", "CampfireStew"}

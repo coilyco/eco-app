@@ -780,8 +780,9 @@ def _clear_cache() -> None:
     _MODS_CHANGED_CACHE.clear()
     global _SEED_TAGS
     _SEED_TAGS = None
-    global _ITEM_CALORIES
+    global _ITEM_CALORIES, _MOD_CALORIES
     _ITEM_CALORIES = None
+    _MOD_CALORIES = None
     _LAST_REFUSAL_LOG.clear()
 
 
@@ -851,8 +852,38 @@ _ITEM_CALORIES: dict[str, float] | None = None
 EDIBLE_TAG = "Food"
 
 
+_MOD_CALORIES: tuple[float, str, dict[str, float]] | None = None
+_MOD_CALORIES_TTL_S = 600.0
+
+
+def _installed_calories() -> dict[str, float]:
+    """Calories the running server's installed tree declares, when it is mounted at ECO_MODS_DIR.
+
+    The base game first, then UserCode, so a mod's `.override.cs` wins (Sun Butter is 0 in
+    vanilla and 200 on Sirens). Read at most once per ten minutes, since mods change only
+    at a server restart.
+    """
+    global _MOD_CALORIES
+    from .autogen import item_calories_from_autogen
+
+    root = (os.environ.get(MODS_DIR_ENV) or "").strip()
+    if not root:
+        return {}
+    now = time.monotonic()
+    if _MOD_CALORIES and _MOD_CALORIES[1] == root and now - _MOD_CALORIES[0] < _MOD_CALORIES_TTL_S:
+        return _MOD_CALORIES[2]
+    found: dict[str, float] = {}
+    for sub in ("__core__/AutoGen", "UserCode"):
+        try:
+            found.update(item_calories_from_autogen(Path(root) / sub))
+        except OSError:
+            continue
+    _MOD_CALORIES = (now, root, found)
+    return found
+
+
 def item_calories() -> dict[str, float]:
-    """Each vanilla item's declared calories, from `data/eco_item_calories.json`."""
+    """Each item's declared calories: the bundled vanilla file, under what the server runs."""
     global _ITEM_CALORIES
     if _ITEM_CALORIES is None:
         path = _bundled_data_path("eco_item_calories.json")
@@ -861,7 +892,7 @@ def item_calories() -> dict[str, float]:
         except (OSError, ValueError):
             raw = {}
         _ITEM_CALORIES = {str(k): float(v) for k, v in (raw.get("calories") or {}).items()}
-    return _ITEM_CALORIES
+    return {**_ITEM_CALORIES, **_installed_calories()}
 
 
 def edible_members(tag_members: list[str]) -> dict[str, Any]:
