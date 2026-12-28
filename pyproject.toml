@@ -48,6 +48,7 @@ packages = ["src/eco_mcp_app", "src/eco_spec_tracker", "src/eco_replay", "src/ec
 "data/ecoregions.json" = "eco_mcp_app/data/ecoregions.json"
 "data/eco_gnome_data.json" = "eco_mcp_app/data/eco_gnome_data.json"
 "data/eco_autogen_data.json.gz" = "eco_mcp_app/data/eco_autogen_data.json.gz"
+"data/eco_item_calories.json" = "eco_mcp_app/data/eco_item_calories.json"
 
 [tool.ruff]
 line-length = 100

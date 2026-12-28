@@ -383,3 +383,31 @@ def test_serialized_round_trip(tmp_path: Path) -> None:
 
     assert restored.to_dict() == original.to_dict()
     assert restored.counts() == original.counts()
+
+
+def test_item_calories_are_read_per_item_class(tmp_path: Path) -> None:
+    from eco_mcp_app.autogen import item_calories_from_autogen
+
+    root = _tree(
+        tmp_path,
+        {
+            "Food/Stew.cs": (
+                "public partial class StewItem : FoodItem\n{\n"
+                "    public override float Calories => 900;\n}\n"
+            ),
+            "Food/Shroom.cs": (
+                "public partial class ShroomItem : FoodItem\n{\n"
+                "    public override float Calories => -200;\n}\n"
+            ),
+            "Seed/Seed.cs": (
+                "public partial class OatSeedItem : SeedItem\n{\n"
+                "    public override float Calories => 0;\n}\n"
+                "public partial class OatPlant : PlantEntity { }\n"
+            ),
+        },
+    )
+    assert item_calories_from_autogen(root) == {
+        "OatSeedItem": 0.0,
+        "ShroomItem": -200.0,
+        "StewItem": 900.0,
+    }

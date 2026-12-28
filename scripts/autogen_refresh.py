@@ -33,7 +33,11 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
-from eco_mcp_app.autogen import AUTOGEN_SOURCE_TEMPLATE, build_index_from_autogen
+from eco_mcp_app.autogen import (
+    AUTOGEN_SOURCE_TEMPLATE,
+    build_index_from_autogen,
+    item_calories_from_autogen,
+)
 
 ECO_SERVER_APP_ID = "739590"
 # Relative to the server install root. The Linux depot nests AutoGen under
@@ -43,6 +47,9 @@ AUTOGEN_RELATIVE = Path("Mods/__core__/AutoGen")
 REPO_ROOT = Path(__file__).resolve().parent.parent
 # Gzipped: ~1.6 MB of generated data, kept out of grep results and diffs.
 OUTPUT = REPO_ROOT / "data" / "eco_autogen_data.json.gz"
+# Item calories, the edible test find_trade's item=food reads (COI-6095). Kept apart from
+# the recipe graph so a calories refresh does not rewrite every recipe.
+CALORIES_OUTPUT = REPO_ROOT / "data" / "eco_item_calories.json"
 
 _BUILD_ID_RE = re.compile(r'"buildid"\s*"(?P<value>\d+)"')
 
@@ -95,6 +102,12 @@ def main() -> int:
         help="Where to install the server when --root is not given.",
     )
     parser.add_argument("--output", type=Path, default=OUTPUT)
+    parser.add_argument("--calories-output", type=Path, default=CALORIES_OUTPUT)
+    parser.add_argument(
+        "--calories-only",
+        action="store_true",
+        help="Write only the item calories file and leave the recipe graph untouched.",
+    )
     args = parser.parse_args()
 
     root = args.root
@@ -102,9 +115,18 @@ def main() -> int:
         root = args.download_dir
         download_server(root)
 
+    source = AUTOGEN_SOURCE_TEMPLATE.format(build_id=read_build_id(root))
+    calories = item_calories_from_autogen(root / AUTOGEN_RELATIVE)
+    calories_text = json.dumps({"source": source, "calories": calories}, indent=1) + "\n"
+    args.calories_output.write_text(calories_text, encoding="utf-8")
+    edible = sum(1 for v in calories.values() if v > 0)
+    print(f"wrote {args.calories_output.name}: {len(calories)} items, {edible} above 0 calories")
+    if args.calories_only:
+        return 0
+
     index = build_index_from_autogen(
         root / AUTOGEN_RELATIVE,
-        source=AUTOGEN_SOURCE_TEMPLATE.format(build_id=read_build_id(root)),
+        source=source,
     )
     payload = index.to_dict()
 

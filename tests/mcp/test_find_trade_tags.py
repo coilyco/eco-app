@@ -99,8 +99,8 @@ async def test_item_food_returns_edible_items_and_says_it_read_the_tag(
     assert item_filter["tag"] == "Food"
     assert item_filter["forSale"] == {"items": 3, "stores": 2}
     assert "_ids" not in item_filter
-    assert payload["warnings"][0].startswith("item filter: item='food' read as the Eco tag Food")
-    assert "read as the Eco tag Food" in markdown
+    assert payload["warnings"][0].startswith("item filter: item='food' read as edible items, ")
+    assert "read as edible items" in markdown
 
 
 @pytest.mark.asyncio

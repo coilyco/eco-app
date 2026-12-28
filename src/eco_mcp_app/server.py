@@ -1203,7 +1203,7 @@ def _trade_item_filter(word: str | None) -> dict[str, Any] | None:
     food rather than every item whose name contains the word. Anything else still matches
     by name, and says so. None when there is no item filter or it names one item."""
     from .logistics import _norm_item
-    from .recipes import resolve_tag
+    from .recipes import EDIBLE_TAG, edible_members, resolve_tag
 
     if not word or not word.strip():
         return None
@@ -1214,13 +1214,18 @@ def _trade_item_filter(word: str | None) -> dict[str, Any] | None:
             return None
     if tag := resolve_tag(query):
         name, members = tag
-        return {
+        info: dict[str, Any] = {
             "query": query,
             "matchedBy": "tag",
             "tag": name,
             "tagMembers": len(members),
             "_ids": members,
         }
+        if name == EDIBLE_TAG:
+            edible = edible_members(members)
+            info["_ids"] = edible.pop("members")
+            info["edible"] = {"items": len(info["_ids"]), **edible}
+        return info
     return {
         "query": query,
         "matchedBy": "name",
@@ -1297,26 +1302,57 @@ def _tag_trade_view(report: Any, item_filter: dict[str, Any]) -> tuple[dict[str,
 
     sell_stores = {k for r in sell.values() for k in r["_stores"]}
     want_stores = {k for r in want.values() for k in r["_stores"]}
+    # Every store's own count of distinct items, so "the most items" cites a number rather
+    # than reading it off the top rows, which are ranked by quantity (COI-6095).
+    labels = {o.store_key: strip_rich_text(o.store_label) for o in report.kept_offers}
+    by_store: list[dict[str, Any]] = sorted(
+        (
+            {
+                "store": labels[k],
+                "forSaleItems": sum(1 for r in sell.values() if k in r["_stores"]),
+                "wantedItems": sum(1 for r in want.values() if k in r["_stores"]),
+            }
+            for k in sell_stores | want_stores
+        ),
+        key=lambda r: (-int(r["forSaleItems"]), -int(r["wantedItems"]), str(r["store"])),
+    )
     kinds: dict[str, int] = {}
     for item_id in sell:
         kind = _tag_kind(item_id)
         kinds[kind] = kinds.get(kind, 0) + 1
-    tag, query = item_filter["tag"], item_filter["query"]
+    tag, query, edible = item_filter["tag"], item_filter["query"], item_filter.get("edible")
     item_filter = {
         "query": query,
         "matchedBy": "tag",
         "tag": tag,
         "tagMembers": item_filter["tagMembers"],
+        **({"edible": edible} if edible else {}),
         "forSale": {"items": len(sell), "stores": len(sell_stores)},
         "wanted": {"items": len(want), "stores": len(want_stores)},
         "forSaleByKind": dict(sorted(kinds.items(), key=lambda kv: -kv[1])),
     }
     for_sale = _rows(sell, "for sale", TAG_VIEW_FOR_SALE_ROWS)
     wanted = _rows(want, "store buying", TAG_VIEW_WANTED_ROWS)
+    read_as = f"the Eco tag {tag} ({item_filter['tagMembers']:,} items)"
+    if edible:
+        read_as = (
+            f"edible items, {edible['items']:,}: the Eco tag {tag} ({edible['tagMembers']:,}) "
+            f"less {edible['droppedZeroCalories'] + edible['droppedNegativeCalories']:,} with no "
+            f"or negative calories (seeds, spores, Amanita), plus {edible['addedUntagged']:,} "
+            "untagged items with calories"
+        )
+    top = by_store[0] if by_store else None
+    most = (
+        f" Most items for sale: {top['store']}, {top['forSaleItems']:,} items "
+        "(byStore has every store's count)."
+        if top and top["forSaleItems"]
+        else ""
+    )
     line = (
-        f"item={query!r} read as the Eco tag {tag} ({item_filter['tagMembers']:,} items). "
+        f"item={query!r} read as {read_as}. "
         f"For sale now: {len(sell):,} items at {len(sell_stores):,} stores. "
         f"Wanted (stores buying, not selling): {len(want):,} items at {len(want_stores):,} stores."
+        f"{most}"
     )
     narrower = (
         f"These lists are the {TAG_VIEW_FOR_SALE_ROWS} for-sale and {TAG_VIEW_WANTED_ROWS} wanted "
@@ -1331,6 +1367,7 @@ def _tag_trade_view(report: Any, item_filter: dict[str, Any]) -> tuple[dict[str,
         "itemFilter": item_filter,
         "forSale": for_sale,
         "wanted": wanted,
+        "byStore": by_store,
         "next": narrower,
         "warnings": [f"item filter: {line}", *report.warnings],
     }
@@ -1351,6 +1388,10 @@ def _tag_trade_view(report: Any, item_filter: dict[str, Any]) -> tuple[dict[str,
         f"{r['atStoreQuantity']:,g}. {r['stores']} store(s) want {r['totalQuantity']:,g} in all"
         for r in wanted
     ] or ["- no store is buying"]
+    md += ["", "**Distinct items per store** (for sale, wanted):"]
+    md += [f"- {r['store']}: {r['forSaleItems']}, {r['wantedItems']}" for r in by_store] or [
+        "- no store"
+    ]
     md += ["", narrower]
     return payload, "\n".join(md)
 

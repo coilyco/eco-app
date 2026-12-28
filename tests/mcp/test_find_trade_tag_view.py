@@ -186,3 +186,48 @@ async def test_a_row_names_the_cheapest_stores_own_stock_beside_the_total(
     assert row["stores"] == 2
     assert "quantity" not in row
     assert "which has 50. 1,380 in stock across 2 store(s)" in markdown
+
+
+@pytest.mark.asyncio
+async def test_every_store_carries_its_own_distinct_item_count(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    payload, markdown, _ = await _find_trade(monkeypatch, SMALL_STORES, {"item": "food"})
+
+    by_store = {row["store"]: row for row in payload["byStore"]}
+    assert by_store["Farmer One's Green Acres"] == {
+        "store": "Farmer One's Green Acres",
+        "forSaleItems": 1,
+        "wantedItems": 1,
+    }
+    assert by_store["Chef Two's Cook House"]["forSaleItems"] == 1
+    assert by_store["Chef Two's Cook House"]["wantedItems"] == 2
+    assert "Most items for sale:" in payload["warnings"][0]
+    assert "**Distinct items per store** (for sale, wanted):" in markdown
+
+
+SEED_AND_STEW: list[dict[str, Any]] = [
+    {
+        "name": "Mixed Stall",
+        "owner": "Owner C",
+        "currency": "Credit",
+        "offers": [
+            _line("BeetItem", 0.1, 10),
+            _line("FlaxSeedItem", 0.02, 3000),
+            _line("AmanitaMushroomsItem", 0.5, 20),
+            _line("CampfireStewItem", 1.2, 5),
+        ],
+    },
+]
+
+
+@pytest.mark.asyncio
+async def test_food_means_edible_by_calories(monkeypatch: pytest.MonkeyPatch) -> None:
+    payload, _, _ = await _find_trade(monkeypatch, SEED_AND_STEW, {"item": "food"})
+
+    assert {row["item"] for row in payload["forSale"]} == {"Beet", "CampfireStew"}
+    edible = payload["itemFilter"]["edible"]
+    assert edible["droppedZeroCalories"] > 0
+    assert edible["droppedNegativeCalories"] >= 1
+    assert edible["addedUntagged"] >= 1
+    assert payload["warnings"][0].startswith("item filter: item='food' read as edible items")
