@@ -19,6 +19,10 @@ NEAR_MIN_EDIT = 0.85
 NEAR_MARGIN = 0.2
 NEAR_MAX_CHARS = 80
 NEAR_SUGGESTIONS = 3
+# A query that wraps a whole owner handle in extra characters ("itemyourock17's Store") is near
+# that owner's stores, though its edit distance is past NEAR_MIN_EDIT (COI-6392).
+NEAR_HANDLE_MIN_CHARS = 6
+NEAR_HANDLE_SCORE = 0.9
 
 # Live store names carry Unity rich text (`<color=#B72FC1>`, `</color>`). A player types
 # the name as it renders, so the tags' own letters must never reach a comparison (COI-6095).
@@ -80,6 +84,19 @@ def store_closeness(query: str, candidate: str) -> float:
     return max(edit if edit >= NEAR_MIN_EDIT else 0.0, overlap)
 
 
+def handle_closeness(query: str, handle: str) -> float:
+    """NEAR_HANDLE_SCORE when the query holds a whole owner handle, else 0.
+
+    Whole means the folded handle is at least NEAR_HANDLE_MIN_CHARS long, so a short handle
+    cannot sit inside an unrelated word. A query equal to the handle is a containment match
+    and never reaches here.
+    """
+    folded = norm_store(handle)
+    if len(folded) < NEAR_HANDLE_MIN_CHARS:
+        return 0.0
+    return NEAR_HANDLE_SCORE if folded in norm_store(query) else 0.0
+
+
 @dataclass(frozen=True)
 class RosterStore:
     """One store as the live exporter names it. `location` is `x,y,z` block
@@ -130,6 +147,7 @@ def resolve_stores(query: str, roster: Iterable[RosterStore]) -> StoreMatch:
                     store_closeness(query, s.name),
                     store_closeness(query, s.label),
                     store_closeness(query, s.owner),
+                    handle_closeness(query, s.owner),
                 ),
                 s,
             )

@@ -76,4 +76,4 @@ def test_a_near_miss_names_the_closest_store() -> None:
 
     assert report.stores_matched == 1
     assert report.store_resolved_from == "Dan's Dives & Dashez"
-    assert any("Showing the closest" in w for w in report.warnings)
+    assert any("The shelf is the closest store" in w for w in report.warnings)
