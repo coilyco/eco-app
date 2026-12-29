@@ -131,7 +131,29 @@ def test_an_eco_id_and_a_display_name_get_the_same_norm() -> None:
         "Lumber", 1.0, "Spectres", LIVE
     )
     assert real.key("ModernUpgradeLvl4Item") == "Modern Upgrade 4"
-    assert real.stage_of("ScholarsBasicUpgradeLvl3Item") == 3
+    assert real.stage_of("ScholarsBasicUpgradeLvl3Item") == 1
+
+
+@pytest.mark.parametrize(
+    ("item", "stage"),
+    [
+        # COI-6393: every module folds into its tier, the 14.x ones included.
+        ("BasicUpgradeItem", 1),
+        ("AdvancedUpgradeItem", 2),
+        ("ModernUpgradeItem", 3),
+        ("Modern Upgrade 4", 3),
+        ("Scholars Advanced Upgrade 2", 2),
+        ("MiningAdvancedUpgradeItem", 2),
+        # A specialist's tier is its table entry, not a word in its name.
+        ("SmeltingUpgradeItem", 2),
+        ("AdvancedMasonryUpgradeItem", 3),
+        ("IronBarItem", 0),
+    ],
+)
+def test_every_module_sets_its_tier(item: str, stage: int) -> None:
+    real = norms.load()
+    assert real is not None
+    assert real.stage_of(item) == stage
 
 
 @pytest.mark.parametrize("fixture", sorted(ROUTES))
@@ -209,5 +231,5 @@ async def test_an_unreadable_ledger_is_an_unknown_stage_not_an_early_world() -> 
     live = await REAL_LIVE_CONTEXT(
         None, fetch_info=info, fetch_items=upgraded, fetch_currency_names=names
     )
-    assert (live.stage, live.stage_known) == ("Modern 4", True)
+    assert (live.stage, live.stage_known) == ("Modern", True)
     norms._live_cache.clear()

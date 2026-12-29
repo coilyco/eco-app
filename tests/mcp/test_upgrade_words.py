@@ -35,14 +35,18 @@ def _ask(real: norms.Norms, word: str, stage: str | None = None) -> dict[str, An
 @pytest.mark.parametrize(
     ("token", "stage"),
     [
-        ("au3", "Advanced 3"),
-        ("AU 3", "Advanced 3"),
-        ("sbu4", "Basic 4"),
+        # COI-6393: a shorthand names its tier, and a 0 the tier before it.
+        ("au3", "Advanced"),
+        ("AU 3", "Advanced"),
+        ("sbu4", "Basic"),
         ("bu0", "none"),
-        ("au0", "Basic 4"),
-        ("MU0", "Advanced 4"),
-        ("bu5", "Basic 4"),
-        ("Advanced 2", "Advanced 2"),
+        ("au0", "Basic"),
+        ("MU0", "Advanced"),
+        ("bu5", "Basic"),
+        ("Advanced", "Advanced"),
+        # A pre-14 ladder name folds into its tier.
+        ("Advanced 2", "Advanced"),
+        ("modern 4", "Modern"),
         ("mu9", None),
     ],
 )

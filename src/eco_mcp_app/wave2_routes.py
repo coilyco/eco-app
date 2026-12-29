@@ -196,7 +196,7 @@ def register_wave2_routes(registry: DualRouteRegistry, invoke: ToolInvoker) -> N
         description=(
             "Answer what an Eco item is worth and what to pay or charge for it, upgrade "
             "modules included (Basic Upgrade 4, au3, sbu4, mining bu5): its median trade price "
-            "at each upgrade stage (none, Basic 1 to Modern 4) across past cycles, with the "
+            "at each upgrade stage (none, Basic, Advanced, Modern) across past cycles, with the "
             "trade count behind each, in the live cycle's currency, and marked estimates where "
             "trades are thin. A shorthand upgrade token by itself names the item to price: "
             "au3 is Advanced Upgrade 3, sbu4 is Scholars Basic Upgrade 4, and mu0 means there "

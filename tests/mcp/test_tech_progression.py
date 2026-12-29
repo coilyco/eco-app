@@ -92,12 +92,22 @@ def test_upgrades_crafted_orders_by_stage_and_folds_scholars_into_the_ladder() -
         ]
     )
     assert [(r["item"], r["stage"]) for r in rows] == [
-        ("AdvancedUpgradeLvl3Item", 7),
-        ("ScholarsAdvancedUpgradeLvl3Item", 7),
+        ("AdvancedUpgradeLvl3Item", 2),
+        ("ScholarsAdvancedUpgradeLvl3Item", 2),
         ("BasicUpgradeLvl1Item", 1),
     ]
     assert rows[1]["name"] == "Scholars Advanced Upgrade 3"
     assert rows[0]["crafts"] == 5
+
+
+def test_an_eco_14_module_id_is_on_the_ladder_at_its_tier() -> None:
+    """COI-6393: Eco 14 has one module per tier, `ModernUpgradeItem`, with no level."""
+    rows = upgrades_crafted([("BasicUpgradeItem", 3.0), ("ModernUpgradeItem", 1.0)])
+    assert [(r["item"], r["stage"], r["level"]) for r in rows] == [
+        ("ModernUpgradeItem", 3, None),
+        ("BasicUpgradeItem", 1, None),
+    ]
+    assert rows[0]["name"] == "Modern Upgrade"
 
 
 def test_first_day_is_the_earliest_craft_time_per_ladder_item_and_null_when_unknown() -> None:
@@ -131,9 +141,9 @@ def test_highest_upgrade_is_the_top_stage_with_every_item_at_it() -> None:
         _history([], ("GainSpecialty",)),
         _atlas([("AdvancedUpgradeLvl3Item", 5.0), ("ScholarsAdvancedUpgradeLvl3Item", 2.0)]),
     )
-    assert section["highestStage"] == 7
+    assert section["highestStage"] == 2
     assert section["highest"] == {
-        "stageName": "Advanced 3",
+        "stageName": "Advanced",
         "tier": "Advanced",
         "level": 3,
         "items": ["AdvancedUpgradeLvl3Item", "ScholarsAdvancedUpgradeLvl3Item"],
@@ -309,12 +319,12 @@ async def test_get_progression_carries_the_tech_view_at_its_largest() -> None:
     assert isinstance(md, mt.TextContent) and isinstance(body, mt.TextContent)
     payload = json.loads(body.text)
     tech = payload["techProgression"]
-    assert tech["highestStage"] == 12
-    assert tech["highest"]["stageName"] == "Modern 4"
+    assert tech["highestStage"] == 3
+    assert tech["highest"]["stageName"] == "Modern"
     assert len(tech["crafted"]) == 24
     assert {r["firstDay"] for r in tech["crafted"]} == {5}
     assert tech["specialties"]["takenCount"] == 60
-    assert "highest upgrade crafted: **Modern 4**" in md.text
+    assert "highest upgrade crafted: **Modern**" in md.text
     # The view is small even beside 3000 other crafts and 150 citizens: the whole
     # default response stays well inside an MCP client's cap.
     assert len(json.dumps(tech)) < 20_000

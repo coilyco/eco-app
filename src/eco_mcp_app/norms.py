@@ -25,9 +25,14 @@ import httpx
 from .crafting import _normalize_admin_base, prettify_eco_name
 from .recipes import _bundled_data_path
 
-UPGRADE = re.compile(r"^(?:Scholars )?(Basic|Advanced|Modern) Upgrade ([1-4])$")
+# The stage is the tier of the highest module seen: Basic, Advanced or Modern (COI-6393, Jev:
+# coarse tiers). Eco 14 has one module per tier (`Basic Upgrade`) where older cycles had four
+# (`Basic Upgrade 1` to `4`, plus Scholars), so the numbered history folds into its tier.
+UPGRADE = re.compile(r"^(?:Scholars )?(Basic|Advanced|Modern) Upgrade(?: [1-4])?$")
 TIERS = ("Basic", "Advanced", "Modern")
-STAGES = ("none", *(f"{tier} {n}" for tier in TIERS for n in range(1, 5)))
+STAGES = ("none", *TIERS)
+# A pre-14 ladder name, `Advanced 2`, as a qualifier or a stored stage key.
+LEGACY_STAGE = re.compile(r"^(Basic|Advanced|Modern) [1-4]$", re.I)
 
 # Fewer trades than this behind a stage bucket and the all-stage figure stands in.
 MIN_N = 5
@@ -64,10 +69,33 @@ _DETERMINERS = frozenset({"a", "an", "the", "my", "some", "your", "our"})
 _ALIASES = {"solar panel": "Solar Generator"}
 
 
+@cache
+def _specialist_tiers() -> dict[str, int]:
+    """`Smelting Upgrade` -> 2. A specialist module's tier is its table entry, not a word in
+    its name (Advanced Masonry is Modern), so untiered names like Smelting still place."""
+    from .upgrade_words import SPECIALISTS
+
+    return {
+        f"{module} Upgrade": TIERS.index(tier) + 1
+        for tier, modules in SPECIALISTS.items()
+        for module in modules
+    }
+
+
 def upgrade_stage(item: str) -> int:
-    """1-12 for Basic 1 through Modern 4, Scholars folded in; 0 for anything else."""
-    m = UPGRADE.match(item)
-    return TIERS.index(m[1]) * 4 + int(m[2]) if m else 0
+    """1, 2 or 3 for a Basic, Advanced or Modern module, numbered, Scholars or specialist;
+    0 for anything else."""
+    if m := UPGRADE.match(item):
+        return TIERS.index(m[1]) + 1
+    return _specialist_tiers().get(item, 0)
+
+
+def stage_name(stage: str | None) -> str | None:
+    """A stage key as stored or asked, folded onto the ladder: `Advanced 2` -> `Advanced`."""
+    if stage is None or stage in STAGES:
+        return stage
+    m = LEGACY_STAGE.match(stage.strip())
+    return m[1].capitalize() if m else None
 
 
 def _r(x: float) -> float:
@@ -498,7 +526,7 @@ class Norms:
         return min(seen, default=None)
 
     def _stage_medians(self, name: str, floor: int | None) -> list[tuple[int, float, bool]]:
-        """(stage index, basket-unit median, estimated) from the floor to Modern 4.
+        """(stage index, basket-unit median, estimated) from the floor to Modern.
 
         Kai's rule on #8423: a guess beats silence, never below the floor. Method
         per Jev on a holdout backtest (docs/price-history.md): linear on the stage
