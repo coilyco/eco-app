@@ -89,6 +89,8 @@ describe("Balance", () => {
     open()
     await waitFor(() => expect(screen.getAllByTestId("balance-recipe")).toHaveLength(2))
     const [override, mod] = screen.getAllByTestId("balance-recipe")
+    // The base game comparison leads even though "FishingReloaded" sorts first.
+    expect(screen.getAllByTestId("balance-mod")[0].textContent).toContain("server override")
     expect(override.textContent).toContain("In: 12 Iron Bar, 8 Leather Hide")
     expect(override.textContent).toContain("In: 12 Iron Bar, 4 Leather Hide")
     expect(mod.textContent).toContain("In: 2 Animal Waste")
