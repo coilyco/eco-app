@@ -1078,6 +1078,45 @@ a.k-card:visited {
   }
 }
 
+/* A before and after has to show both sides, so on a phone each recipe stacks its two columns
+   under their labels instead of scrolling the second one out of sight. */
+@media (max-width: 600px) {
+  .ledger-table.balance-recipes thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .ledger-table.balance-recipes tbody,
+  .ledger-table.balance-recipes tr,
+  .ledger-table.balance-recipes td {
+    display: block;
+  }
+
+  .ledger-table.balance-recipes td {
+    border-bottom: 0;
+  }
+
+  .ledger-table.balance-recipes td:first-child {
+    font-weight: 700;
+    padding-top: var(--k-s-3);
+  }
+
+  .ledger-table.balance-recipes tr {
+    border-bottom: 1px solid var(--card-border);
+  }
+
+  .ledger-table.balance-recipes td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--ink-faint);
+    font-weight: 700;
+    letter-spacing: 0.04em;
+  }
+}
+
 .linklike {
   background: none;
   border: none;

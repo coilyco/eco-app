@@ -18,6 +18,7 @@ import { useFreshData } from "../lib/useFreshData"
 // running server. The same data is JSON at /preview/balance.json.
 
 const ABSENT = "—"
+const SERVER_OVERRIDE = "server override"
 
 function day(iso: string): string {
   return `${iso.slice(0, 10)} UTC`
@@ -30,7 +31,7 @@ export function showValue(v: SettingValue): string {
 
 const parts = (list: BalancePart[]) => list.map((p) => `${p.quantity} ${p.displayName}`).join(", ")
 
-function SideCell({ side, fields }: { side: RecipeSide; fields: RecipeField[] }) {
+function SideCell({ side, fields, label }: { side: RecipeSide; fields: RecipeField[]; label: string }) {
   const lines: [RecipeField, string][] = [
     ["ingredients", `In: ${parts(side.ingredients)}`],
     ["product", `Out: ${parts([side.product])}`],
@@ -39,7 +40,7 @@ function SideCell({ side, fields }: { side: RecipeSide; fields: RecipeField[] })
   lines.push(["laborCost", `Labor: ${side.laborCost}`], ["craftMinutes", `Time: ${side.craftMinutes} min`])
   lines.push(["skill", side.skill ? `Skill: ${side.skill.name} ${side.skill.level}` : "Skill: none"])
   return (
-    <td>
+    <td data-label={label}>
       {lines.map(([field, text]) => (
         <div key={field}>{fields.includes(field) ? <strong>{text}</strong> : text}</div>
       ))}
@@ -51,7 +52,7 @@ function RecipeTable({ rows }: { rows: RecipeChange[] }) {
   // A group is one mod or the server's own overrides, so its rows share a baseline.
   const baseline = rows[0].baseline === "base game" ? "Base game" : "As imported"
   return (
-    <table tabIndex={0} className="ledger-table">
+    <table tabIndex={0} className="ledger-table balance-recipes">
       <thead>
         <tr>
           <th>Recipe</th>
@@ -63,8 +64,8 @@ function RecipeTable({ rows }: { rows: RecipeChange[] }) {
         {rows.map((r) => (
           <tr key={r.recipe} data-testid="balance-recipe">
             <td>{r.displayName}</td>
-            <SideCell side={r.vanilla} fields={r.fields} />
-            <SideCell side={r.ours} fields={[]} />
+            <SideCell side={r.vanilla} fields={r.fields} label={baseline} />
+            <SideCell side={r.ours} fields={[]} label="This server" />
           </tr>
         ))}
       </tbody>
@@ -75,7 +76,9 @@ function RecipeTable({ rows }: { rows: RecipeChange[] }) {
 function byMod(rows: RecipeChange[]): [string, RecipeChange[]][] {
   const groups = new Map<string, RecipeChange[]>()
   for (const r of rows) groups.set(r.mod, [...(groups.get(r.mod) ?? []), r])
-  return [...groups.entries()]
+  // The base game comparison leads, then each mod against its own import.
+  const lead = (mod: string) => (mod === SERVER_OVERRIDE ? 0 : 1)
+  return [...groups.entries()].sort(([a], [b]) => lead(a) - lead(b) || a.localeCompare(b))
 }
 
 export default function Balance() {
