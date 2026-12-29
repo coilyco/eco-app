@@ -12,7 +12,7 @@ interface LayoutProps {
   planes?: ReadonlyArray<{ unreachable: boolean; refresh: () => void }>
 }
 
-// Recipes earns its own nav entry as a primary browse surface. Progression lives inside Jobs, the trades ledger inside Trade, climate inside World, so they get no entry. Server is titled Info and Map is titled World.
+// Recipes earns its own nav entry as a primary browse surface. Progression lives inside Jobs, the trades ledger inside Trade, climate inside World, so they get no entry. Server is titled Info and Map is titled World. The cycle 14 3D scenes get an entry because they are a headline surface (COI-5771).
 const NAV: Array<[string, string]> = [
   ["/", "Home"],
   ["/jobs", "Jobs"],
@@ -22,6 +22,7 @@ const NAV: Array<[string, string]> = [
   ["/recipes", "Recipes"],
   ["/crafting", "Crafting"],
   ["/map", "World"],
+  ["/cycle-14", "Cycle 14 in 3D"],
 ]
 
 function Brand() {
