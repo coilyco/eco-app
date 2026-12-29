@@ -48,12 +48,32 @@ export interface RecipeChange {
   vanilla: RecipeSide
   ours: RecipeSide
   fields: RecipeField[]
+  // Changes in this row that no tag group took. 0 means the row is fully inside groups.
+  left: number
+}
+
+// One change shared by two or more recipes of a tag (COI-6370), computed in balance_groups.py.
+export interface RecipeGroup {
+  mod: string
+  baseline: "base game" | "as imported"
+  // The recipe tag the members share, and how many base game recipes it has (null when unknown).
+  tag: string
+  tagRecipes: number | null
+  field: RecipeField
+  // Set when every member changed this exact item. Empty for labor, time and skill.
+  item: string
+  itemName: string
+  // Set when members changed different items that share this item tag.
+  itemTag: string | null
+  change: { type: "x" | "added" | "removed" | "to"; value: number | string }
+  recipes: string[]
 }
 
 export interface BalanceRecipes {
   available: boolean
   source: { commit: string; committedAt: string } | null
   recipes: RecipeChange[]
+  groups: RecipeGroup[]
 }
 
 export interface BalancePayload {

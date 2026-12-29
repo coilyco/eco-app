@@ -7,6 +7,7 @@ import {
   type BalancePart,
   type RecipeChange,
   type RecipeField,
+  type RecipeGroup,
   type RecipeSide,
   type SettingValue,
 } from "../lib/balanceApi"
@@ -73,6 +74,59 @@ function RecipeTable({ rows }: { rows: RecipeChange[] }) {
   )
 }
 
+const NOUN: Record<RecipeField, string> = {
+  ingredients: "ingredient",
+  byproducts: "byproduct",
+  product: "product amount",
+  laborCost: "labor",
+  craftMinutes: "craft time",
+  skill: "skill gate",
+}
+
+function times(v: number | string): string {
+  return `×${v}`
+}
+
+// What a group changed, as a person reads it: "Fiberglass ingredient ×0.55".
+export function changeText(g: RecipeGroup): string {
+  const noun = NOUN[g.field]
+  const { type, value } = g.change
+  if (g.itemTag) return `a ${g.itemTag} ${noun} ${times(value)}, different items`
+  const what = g.item ? `${g.itemName} ${noun}` : noun
+  if (type === "x") return `${what} ${times(value)}`
+  if (type === "added") return `${g.itemName} ${noun} added, ${value} each`
+  if (type === "removed") return `${what} removed`
+  if (g.field === "skill") {
+    const skill = JSON.parse(String(value)) as { name: string; level: number } | null
+    return skill ? `skill gate ${skill.name} ${skill.level}` : "skill gate removed"
+  }
+  return `${what} set to ${value}`
+}
+
+function GroupRows({ groups, rows }: { groups: RecipeGroup[]; rows: RecipeChange[] }) {
+  const byName = new Map(rows.map((r) => [r.recipe, r]))
+  return (
+    <>
+      {groups.map((g, i) => {
+        const members = g.recipes.map((n) => byName.get(n)).filter((r): r is RecipeChange => !!r)
+        const of = g.tagRecipes !== null && g.tagRecipes >= members.length ? ` of ${g.tagRecipes}` : ""
+        return (
+          <Disclosure
+            key={`${g.tag}-${i}`}
+            id={`balance-group-${g.mod}-${i}`}
+            title={`${g.tag}: ${changeText(g)}`}
+            meta={`${members.length}${of} recipes`}
+            defaultOpen={false}
+            testId="balance-group"
+          >
+            <RecipeTable rows={members} />
+          </Disclosure>
+        )
+      })}
+    </>
+  )
+}
+
 function byMod(rows: RecipeChange[]): [string, RecipeChange[]][] {
   const groups = new Map<string, RecipeChange[]>()
   for (const r of rows) groups.set(r.mod, [...(groups.get(r.mod) ?? []), r])
@@ -86,6 +140,7 @@ export default function Balance() {
   const data = plane.data
   const recipes = data?.recipes
   const groups = byMod(recipes?.recipes ?? [])
+  const tagGroups = recipes?.groups ?? []
 
   return (
     <Layout planes={[plane]}>
@@ -163,18 +218,30 @@ export default function Balance() {
                 No recipe differs from the base game.
               </Card>
             )}
-            {groups.map(([mod, rows]) => (
-              <Disclosure
-                key={mod}
-                id={`balance-mod-${mod}`}
-                title={mod}
-                meta={formatCount(rows.length)}
-                defaultOpen
-                testId="balance-mod"
-              >
-                <RecipeTable rows={rows} />
-              </Disclosure>
-            ))}
+            {groups.map(([mod, rows]) => {
+              const shared = tagGroups.filter((g) => g.mod === mod)
+              const single = rows.filter((r) => r.left > 0)
+              return (
+                <Disclosure
+                  key={mod}
+                  id={`balance-mod-${mod}`}
+                  title={mod}
+                  meta={
+                    shared.length > 0
+                      ? `${formatCount(rows.length)} recipes: ${shared.length} groups, ${single.length} alone`
+                      : formatCount(rows.length)
+                  }
+                  defaultOpen
+                  testId="balance-mod"
+                >
+                  {shared.length > 0 && <GroupRows groups={shared} rows={rows} />}
+                  {shared.length > 0 && single.length > 0 && (
+                    <h3 className="section-title">Changes to one recipe</h3>
+                  )}
+                  {single.length > 0 && <RecipeTable rows={single} />}
+                </Disclosure>
+              )
+            })}
           </section>
         </>
       )}

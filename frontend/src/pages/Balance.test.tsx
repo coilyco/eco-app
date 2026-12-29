@@ -2,7 +2,7 @@ import { cleanup, render, screen, waitFor, within } from "@testing-library/react
 import { MemoryRouter } from "react-router-dom"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import Balance from "./Balance"
-import type { BalancePart, BalancePayload, RecipeSide } from "../lib/balanceApi"
+import type { BalancePart, BalancePayload, RecipeChange, RecipeGroup, RecipeSide } from "../lib/balanceApi"
 
 const part = (item: string, name: string, quantity: number): BalancePart => ({
   item,
@@ -41,6 +41,7 @@ const PAYLOAD: BalancePayload = {
         vanilla: side(8),
         ours: side(4),
         fields: ["ingredients"],
+        left: 1,
       },
       {
         recipe: "ButcherMeatStock",
@@ -50,8 +51,10 @@ const PAYLOAD: BalancePayload = {
         vanilla: { ...side(0), ingredients: [part("AnimalWasteItem", "Animal Waste", 2)] },
         ours: { ...side(0), ingredients: [part("AnimalWasteItem", "Animal Waste", 6)] },
         fields: ["ingredients"],
+        left: 1,
       },
     ],
+    groups: [],
   },
 }
 
@@ -108,9 +111,47 @@ describe("Balance", () => {
     await waitFor(() => expect(screen.getByTestId("balance-recipes-empty")).toBeTruthy())
     expect(screen.queryByTestId("balance-recipe")).toBeNull()
     cleanup()
-    serve({ ...PAYLOAD, recipes: { available: false, source: null, recipes: [] } })
+    serve({ ...PAYLOAD, recipes: { available: false, source: null, recipes: [], groups: [] } })
     open()
     await waitFor(() => expect(screen.getByTestId("balance-recipes-missing")).toBeTruthy())
     expect(screen.queryByTestId("balance-recipes-source")).toBeNull()
+  })
+
+  it("folds a tag-wide change into one row that opens to its recipes, and keeps the rest per recipe", async () => {
+    const pick = (name: string, hides: number): RecipeChange => ({
+      recipe: name,
+      displayName: name,
+      mod: "server override",
+      baseline: "base game",
+      vanilla: side(hides * 2),
+      ours: side(hides),
+      fields: ["ingredients"],
+      left: 0,
+    })
+    const group: RecipeGroup = {
+      mod: "server override",
+      baseline: "base game",
+      tag: "Tools",
+      tagRecipes: 5,
+      field: "ingredients",
+      item: "LeatherHideItem",
+      itemName: "Leather Hide",
+      itemTag: null,
+      change: { type: "x", value: 0.5 },
+      recipes: ["Axe", "Hoe"],
+    }
+    const lone = { ...PAYLOAD.recipes.recipes[0], recipe: "Anvil", displayName: "Anvil", left: 1 }
+    serve({
+      ...PAYLOAD,
+      recipes: { ...PAYLOAD.recipes, recipes: [pick("Axe", 2), pick("Hoe", 4), lone], groups: [group] },
+    })
+    open()
+    const row = await screen.findByTestId("balance-group")
+    expect(row.textContent).toContain("Tools: Leather Hide ingredient ×0.5")
+    expect(row.textContent).toContain("2 of 5 recipes")
+    // Each member sits inside the group, and only the recipe nothing took is listed on its own.
+    expect(within(row).getAllByTestId("balance-recipe")).toHaveLength(2)
+    expect(screen.getAllByTestId("balance-recipe")).toHaveLength(3)
+    expect(screen.getByText("Changes to one recipe")).toBeTruthy()
   })
 })
