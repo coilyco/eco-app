@@ -35,8 +35,8 @@
   "referenceBasis": "cycle",
   "referenceCurrency": "Spectres",
   "referenceCurrencyId": "2533707",
-  "source": "#eco-trades 2024-11-09 to 2026-12-22, 224,337 trade lines",
-  "stage": "Modern 4"
+  "source": "#eco-trades 2024-11-09 to 2026-12-29, 228,531 trade lines",
+  "stage": "Modern"
  },
  "recipes": [
   {
@@ -52,9 +52,9 @@
       "item": "NailItem",
       "norm": {
        "basis": "stage",
-       "cycles": 7,
-       "n": 70,
-       "referencePrice": 0.0802
+       "cycles": 12,
+       "n": 187,
+       "referencePrice": 0.1012
       },
       "quantity": 2.0,
       "source": "craft",
@@ -67,9 +67,9 @@
       "item": "FlaxseedOilItem",
       "norm": {
        "basis": "stage",
-       "cycles": 7,
-       "n": 54,
-       "referencePrice": 0.3008
+       "cycles": 12,
+       "n": 238,
+       "referencePrice": 0.7227
       },
       "quantity": 0.5,
       "source": "market",
@@ -81,9 +81,9 @@
     "laborCost": 0.0,
     "norm": {
      "basis": "stage",
-     "cycles": 11,
-     "n": 134,
-     "referencePrice": 0.8155
+     "cycles": 12,
+     "n": 562,
+     "referencePrice": 0.7381
     },
     "perUnitCost": 0.36666666965104167,
     "product": "LumberItem",

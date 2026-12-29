@@ -29,15 +29,15 @@
    "norm": {
     "basis": "stage",
     "currency": "Spectres",
-    "currencyN": 19,
+    "currencyN": 23,
     "cycle": 14,
-    "cycles": 10,
+    "cycles": 12,
     "median": 0.6,
     "multiple": 1.33,
-    "n": 137,
+    "n": 258,
     "p25": 0.6,
     "p75": 0.6,
-    "referencePrice": 0.5999
+    "referencePrice": 0.6026
    },
    "shortMedian": 0.6000000215919811,
    "totalTrades": 7,
@@ -74,15 +74,15 @@
    "norm": {
     "basis": "stage",
     "currency": "Spectres",
-    "currencyN": 44,
+    "currencyN": 69,
     "cycle": 14,
-    "cycles": 10,
+    "cycles": 12,
     "median": 1.0,
-    "multiple": 1.45,
-    "n": 151,
+    "multiple": 1.44,
+    "n": 416,
     "p25": 0.5,
     "p75": 1.2,
-    "referencePrice": 0.5533
+    "referencePrice": 0.5559
    },
    "shortMedian": 0.5,
    "totalTrades": 7,
@@ -98,8 +98,8 @@
   "referenceBasis": "cycle",
   "referenceCurrency": "Spectres",
   "referenceCurrencyId": "2533707",
-  "source": "#eco-trades 2024-11-09 to 2026-12-22, 224,337 trade lines",
-  "stage": "Modern 4"
+  "source": "#eco-trades 2024-11-09 to 2026-12-29, 228,531 trade lines",
+  "stage": "Modern"
  },
  "totalTrades": 23043,
  "view": "market"

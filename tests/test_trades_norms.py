@@ -34,13 +34,19 @@ def _two_cycles() -> list[dict]:
     return obs
 
 
-def test_upgrade_stage_orders_the_ladder_and_folds_scholars() -> None:
+def test_upgrade_stage_folds_every_module_into_its_tier() -> None:
+    """COI-6393: numbered, Scholars, Eco 14 and specialist modules all name their tier."""
     assert upgrade_stage("Basic Upgrade 1") == 1
-    assert upgrade_stage("Scholars Basic Upgrade 4") == 4
-    assert upgrade_stage("Advanced Upgrade 1") == 5
-    assert upgrade_stage("Modern Upgrade 4") == 12
-    assert upgrade_stage("Smelting Upgrade") == 0
-    assert STAGES[5] == "Advanced 1"
+    assert upgrade_stage("Scholars Basic Upgrade 4") == 1
+    assert upgrade_stage("Advanced Upgrade 1") == 2
+    assert upgrade_stage("Modern Upgrade 4") == 3
+    assert upgrade_stage("Basic Upgrade") == 1
+    assert upgrade_stage("Mining Advanced Upgrade") == 2
+    # The specialist table, not the name: Smelting is Advanced, Advanced Masonry is Modern.
+    assert upgrade_stage("Smelting Upgrade") == 2
+    assert upgrade_stage("Advanced Masonry Upgrade") == 3
+    assert upgrade_stage("Iron Bar") == 0
+    assert STAGES == ("none", "Basic", "Advanced", "Modern")
 
 
 def test_segment_finds_the_currency_turnover_and_snaps_to_the_gap() -> None:
@@ -60,13 +66,14 @@ def test_a_currency_change_inside_one_cycle_is_not_a_boundary() -> None:
 def test_stage_is_the_highest_upgrade_traded_so_far_and_never_falls() -> None:
     obs = _two_cycles()
     obs += [_o(9.5, "Basic Upgrade 2", 50, "Souls"), _o(20.5, "Basic Upgrade 1", 40, "Souls")]
+    # An Advanced module on the last day keeps this 40-day cycle staged (COI-6393).
+    obs += [_o(39.5, "Advanced Upgrade 1", 60, "Souls")]
     out = norms(obs, latest_cycle=14)
     lumber = out["items"]["Lumber"]["cycles"]["13"]["stages"]
     assert lumber["none"]["Souls"]["n"] == 10
-    assert lumber["Basic 2"]["Souls"]["n"] == 30
-    assert "Basic 1" not in lumber
+    assert lumber["Basic"]["Souls"]["n"] == 30
     onset = out["cycles"][0]["stageOnsetDay"]
-    assert onset == {"Basic 2": 9.5}
+    assert onset == {"Basic": 9.5, "Advanced": 39.5}
     # Cycle 14 never trades an upgrade, so it has no stage onsets and no stage buckets.
     assert out["items"]["Lumber"]["cycles"]["14"]["stages"] == {}
     assert out["items"]["Lumber"]["cycles"]["14"]["byCurrency"]["Sparks"]["n"] == 46
@@ -74,8 +81,9 @@ def test_stage_is_the_highest_upgrade_traded_so_far_and_never_falls() -> None:
 
 def test_the_cross_cycle_view_cancels_the_currency_level() -> None:
     upgrades = [
-        _o(39.5, "Basic Upgrade 1", 50, "Souls"),
-        _o(89.5, "Basic Upgrade 1", 500, "Sparks"),
+        # Advanced modules keep both long cycles staged (COI-6393).
+        _o(39.5, "Advanced Upgrade 1", 50, "Souls"),
+        _o(89.5, "Advanced Upgrade 1", 500, "Sparks"),
     ]
     out = norms([*_two_cycles(), *upgrades], latest_cycle=14)
     by_cycle = {c["cycle"]: c for c in out["cycles"]}
@@ -99,3 +107,16 @@ def test_a_long_idle_gap_splits_even_when_currency_names_recur() -> None:
     assert [c["boundary"] for c in cycles] == ["first-trade", "activity-gap"]
     assert cycles[1]["idleDaysBefore"] == 30
     assert cycles[0]["end"] == (T0 + timedelta(days=39)).date().isoformat()
+
+
+def test_a_long_cycle_that_never_trades_past_basic_stays_out_of_the_stage_buckets() -> None:
+    """COI-6393: Eco 14 modules rarely sell, so a five-week cycle stuck at Basic is unstaged."""
+    obs = _two_cycles()
+    obs += [_o(9.5, "Basic Upgrade", 50, "Souls"), _o(50.0, "Basic Upgrade", 50, "Sparks")]
+    obs += [_o(60.0, "Mining Advanced Upgrade", 80, "Sparks")]
+    out = norms(obs, latest_cycle=14)
+    # Cycle 13 runs 40 days and only ever shows Basic, so it keeps no stage buckets.
+    assert out["items"]["Lumber"]["cycles"]["13"]["stages"] == {}
+    assert out["items"]["Lumber"]["cycles"]["13"]["byCurrency"]["Souls"]["n"] == 40
+    # Cycle 14 reaches Advanced through a specialist module, so it is staged.
+    assert {"Basic", "Advanced"} <= set(out["items"]["Lumber"]["cycles"]["14"]["stages"])

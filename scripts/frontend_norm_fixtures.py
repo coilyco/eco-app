@@ -18,7 +18,7 @@ from eco_mcp_app import norms
 ROOT = Path(__file__).resolve().parent.parent
 SOURCE = ROOT / "tests" / "mcp" / "fixtures" / "price_payloads"
 TARGET = ROOT / "frontend" / "src" / "test" / "fixtures" / "norms"
-LIVE = norms.LiveContext(stage="Modern 4", cycle=14, currency_names={"2533707": "Spectres"})
+LIVE = norms.LiveContext(stage="Modern", cycle=14, currency_names={"2533707": "Spectres"})
 ROUTES = {
     "get_trades": "get_trades",
     "get_market": "get_market",

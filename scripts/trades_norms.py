@@ -103,6 +103,15 @@ def segment(obs: list[dict], latest_cycle: int) -> list[dict]:
     return cycles
 
 
+def _staged(cycle: dict) -> bool:
+    """Whether a cycle's trades enter the per-stage buckets (see `norms`)."""
+    onsets = cycle["stageOnsetDay"]
+    if not onsets:
+        return False
+    days = (date.fromisoformat(cycle["end"]) - date.fromisoformat(cycle["start"])).days
+    return days < MIN_CYCLE_DAYS or any(s != STAGES[1] for s in onsets)
+
+
 def assign(obs: list[dict], cycles: list[dict]) -> None:
     """Tag every observation with its cycle and the upgrade stage reached so far."""
     starts = [(date.fromisoformat(c["start"]), c) for c in cycles]
@@ -181,9 +190,12 @@ def norms(obs: list[dict], latest_cycle: int) -> dict:
         c["basketIndex"] = index.get(c["cycle"])
         c["observations"] = sum(per_cycle_cur[c["cycle"]].values())
 
-    # A cycle whose feed never shows an upgrade module (15 and 16, COI-4526) has no stage
-    # onsets, so every trade would read as stage "none". Keep it out of the stage buckets.
-    staged = {c["cycle"] for c in cycles if c["stageOnsetDay"]}
+    # A cycle whose feed never shows an upgrade module (COI-4526) has no stage onsets, so every
+    # trade would read as stage "none". One that runs past three weeks without a module above
+    # Basic is kept out too: Eco 14 modules rarely sell, so cycles 15 and 16 would file their
+    # late-game trades under Basic (COI-6393, Jev 0.66 over excluding by cycle number). Both
+    # still count in the all-stage figures.
+    staged = {c["cycle"] for c in cycles if _staged(c)}
     cyc: dict[tuple, list[float]] = defaultdict(list)
     stg: dict[tuple, list[float]] = defaultdict(list)
     for o in obs:

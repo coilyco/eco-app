@@ -17,7 +17,8 @@ Two sources, each reported null when it could not be read and never as zero:
 * **Specialties** - ``GainSpecialty`` / ``LoseSpecialty`` rows, folded over every
   event by ``progression.build_history``.
 
-The stage ladder is ``norms.STAGES`` (Basic 1 to Modern 4, Scholars folded in).
+The stage ladder is ``norms.STAGES`` (none, Basic, Advanced, Modern; numbered, Scholars and
+specialist modules fold into their tier, COI-6393).
 """
 
 from __future__ import annotations
@@ -54,8 +55,8 @@ def upgrades_crafted(
         m = UPGRADE_ITEM_RE.match(item)
         if not m:
             continue
-        scholars, tier, level = bool(m[1]), m[2], int(m[3])
-        name = f"{'Scholars ' if scholars else ''}{tier} Upgrade {level}"
+        scholars, tier, level = bool(m[1]), m[2], int(m[3]) if m[3] else None
+        name = f"{'Scholars ' if scholars else ''}{tier} Upgrade{f' {level}' if level else ''}"
         rows.append(
             {
                 "item": item,
@@ -70,7 +71,7 @@ def upgrades_crafted(
                 ),
             }
         )
-    rows.sort(key=lambda r: (-r["stage"], r["scholars"], r["item"]))
+    rows.sort(key=lambda r: (-r["stage"], -(r["level"] or 0), r["scholars"], r["item"]))
     return rows
 
 

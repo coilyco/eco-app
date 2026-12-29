@@ -160,7 +160,8 @@ def tag_answer(norms: Norms, tag: Tag, query: str | None, ctx: LiveContext) -> d
         "liveStage": ctx.stage,
         "memberCount": len(rows),
         "pricedCount": len(priced),
-        "median": round(statistics.median(priced), 2) if priced else None,
+        # Member prices carry 4 places, so a 2-place median could round past the range.
+        "median": round(statistics.median(priced), 4) if priced else None,
         "range": [min(priced), max(priced)] if priced else None,
         "members": rows[:MEMBER_CAP],
     }

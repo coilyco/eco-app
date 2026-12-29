@@ -35,8 +35,8 @@
   "referenceBasis": "cycle",
   "referenceCurrency": "Spectres",
   "referenceCurrencyId": "2533707",
-  "source": "#eco-trades 2024-11-09 to 2026-12-22, 224,337 trade lines",
-  "stage": "Modern 4"
+  "source": "#eco-trades 2024-11-09 to 2026-12-29, 228,531 trade lines",
+  "stage": "Modern"
  },
  "perTypeCounts": {
   "BarterTrade": 4,
@@ -198,14 +198,14 @@
    "norm": {
     "basis": "stage",
     "currency": "Spectres",
-    "currencyN": 47,
+    "currencyN": 65,
     "cycle": 14,
-    "cycles": 10,
+    "cycles": 12,
     "median": 0.3,
-    "n": 196,
+    "n": 423,
     "p25": 0.3,
     "p75": 0.3,
-    "referencePrice": 0.3
+    "referencePrice": 0.3001
    },
    "quantity": 6.0,
    "seller": "redacted",

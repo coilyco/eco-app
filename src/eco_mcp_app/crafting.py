@@ -100,10 +100,10 @@ CITIZEN_NAMES_UNAVAILABLE_WARNING = (
 )
 
 _POSITION_RE = re.compile(r"^-?\d+,-?\d+,-?\d+$")
-# `BasicUpgradeLvl1Item`, `ScholarsAdvancedUpgradeLvl3Item`. Level 5 specialist
-# modules are not on the ladder and are left out on purpose. The atlas keeps a
-# first-craft time for these items only, and tech_progression reads it.
-UPGRADE_ITEM_RE = re.compile(r"^(Scholars)?(Basic|Advanced|Modern)UpgradeLvl([1-4])Item$")
+# `BasicUpgradeItem` (Eco 14, one module per tier), and the pre-14 `BasicUpgradeLvl1Item` and
+# `ScholarsAdvancedUpgradeLvl3Item`. Specialist modules are left out on purpose. The atlas keeps
+# a first-craft time for these items only, and tech_progression reads it.
+UPGRADE_ITEM_RE = re.compile(r"^(Scholars)?(Basic|Advanced|Modern)Upgrade(?:Lvl([1-4]))?Item$")
 _INT_RE = re.compile(r"^-?\d+$")
 
 

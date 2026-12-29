@@ -12,7 +12,7 @@ import pytest
 from eco_mcp_app import norms, tag_words
 from eco_mcp_app.reply_templates import MAX_REPLY_CHARS
 
-LIVE = norms.LiveContext(stage="Modern 4", cycle=14)
+LIVE = norms.LiveContext(stage="Modern", cycle=14)
 
 
 @pytest.fixture(scope="module")
@@ -79,7 +79,7 @@ def test_wood_log_answers_with_the_wood_members_and_their_prices(
     assert out["pricedCount"] == len([m for m in out["members"] if m["price"] is not None])
     assert out["range"][0] <= out["median"] <= out["range"][1]
     assert out["reply"].startswith("Wood tag, ")
-    assert "Birch Log" in out["reply"] or "Fir Log" in out["reply"]
+    assert f"Cheapest: {out['members'][0]['item']} " in out["reply"]
 
 
 def test_members_are_cheapest_first_and_unpriced_last(real: norms.Norms) -> None:
@@ -129,7 +129,7 @@ def test_a_tag_reply_fits_a_template(real: norms.Norms) -> None:
 
 
 def test_a_tag_on_another_server_says_the_norms_do_not_reach_it(real: norms.Norms) -> None:
-    out = _ask(real, "wood log", norms.LiveContext(stage="Modern 4", cycle=14, home=False))
+    out = _ask(real, "wood log", norms.LiveContext(stage="Modern", cycle=14, home=False))
     assert out["pricedCount"] == 0 and out["median"] is None
     assert out["reply"] == "Wood tag, 10 items: norms describe the Sirens server only."
     assert norms.price_by_stage_markdown(out) == out["reply"]

@@ -13,9 +13,9 @@ Every item price shows its historical norm beside it: how the price compares wit
 * **pooled** - the item page's suggestion: "1,130 sales in past cycles".
 * **median** - the in-currency middle price from the latest cycle trading this item.
 * **fallback** - too few sales at the live stage, so all stages stand in: "30% over the usual price across all stages (134 sales)".
-* **ok** - "30% over the usual Modern 4 price (134 sales)".
+* **ok** - "30% over the usual Modern price (134 sales)".
 
-`compareToUsual` turns the multiple into words. Percent is the distance from 1x, rounded. Under 5% reads "about the usual Modern 4 price". From 2x it reads "2.5 times the usual ..." (whole number from 10x).
+`compareToUsual` turns the multiple into words. Percent is the distance from 1x, rounded. Under 5% reads "about the usual Modern price". From 2x it reads "2.5 times the usual ..." (whole number from 10x).
 
 The sale count is always shown. Compact mode (default) shows the short form, with the full sentence in a screen-reader span and the hover title. A price 50% over or more, or 30% under or more, by the same rounded percent (`isFarFromUsual`), reads in full-weight text instead of dim, never colour, as a far price is good for one side only.
 

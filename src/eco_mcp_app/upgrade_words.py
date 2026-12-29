@@ -12,12 +12,12 @@ import re
 from collections.abc import Iterable
 from typing import Any
 
-from .norms import STAGES
+from .norms import STAGES, stage_name
 
 TIERS = {"b": "Basic", "a": "Advanced", "m": "Modern"}
 _TOKEN = re.compile(r"^(s)?([bam])u ?([0-5])$", re.I)
 _IN_TEXT = re.compile(r"\b(s?[bam]u ?[0-5])\b", re.I)
-_BEFORE = {"Basic": "none", "Advanced": "Basic 4", "Modern": "Advanced 4"}
+_BEFORE = {"Basic": "none", "Advanced": "Basic", "Modern": "Advanced"}
 # Words joining an item to its qualifier: "sell iron at au3".
 _JOINERS = frozenset({"at", "on", "with", "for", "using", "in", "@"})
 
@@ -34,24 +34,23 @@ def canonical(token: str) -> str:
 
 
 def stage_for(token: str) -> str | None:
-    """The ladder stage a shorthand names as a qualifier. A 0 is the stage before
-    that tier, a 5 is that tier's 4, since a 5 is converted from a 4."""
+    """The ladder stage a shorthand names as a qualifier: its tier (COI-6393). A 0 is the
+    stage before that tier. 1-4 and a specialist 5 all sit in the tier."""
     parsed = parse(token)
     if parsed is None:
         return None
     _, tier, n = parsed
-    if n == 0:
-        return _BEFORE[tier]
-    return f"{tier} {min(n, 4)}"
+    return _BEFORE[tier] if n == 0 else tier
 
 
 def parse_stage(text: str | None) -> str | None:
-    """A qualifier as given: shorthand, or a ladder name like `Advanced 2`."""
+    """A qualifier as given: shorthand, a tier like `Advanced`, or a pre-14 name like
+    `Advanced 2`, which folds into its tier."""
     words = " ".join((text or "").split())
     if not words:
         return None
     by_lower = {s.lower(): s for s in STAGES}
-    return by_lower.get(words.lower()) or stage_for(words)
+    return by_lower.get(words.lower()) or stage_name(words) or stage_for(words)
 
 
 def generic_item(token: str) -> str | None:
@@ -175,6 +174,8 @@ def stage_vocabulary() -> list[dict[str, Any]]:
                 stage = stage_for(token)
                 if stage:
                     aliases[stage] += _forms(token)
+    for tier in STAGES[1:]:
+        aliases[tier] += [f"{tier} {n}" for n in range(1, 5)]
     return [{"id": s, "name": s, "aliases": aliases[s]} for s in STAGES]
 
 
