@@ -100,6 +100,14 @@ export default function RecipeRoiBlock({ roi }: { roi: RecipeRoi }) {
           A skill book or scroll is worth the skill it unlocks, not a trade price, so it gets no market verdict and is
           left out of the money-losing list.
         </Card>
+      ) : roi.verdict === "research" ? (
+        <Card as="p" className="k-empty empty-note" data-testid="roi-research">
+          A research paper is consumed at a Research Table to make upgrade modules and skill books, so shops rarely stock
+          it and it gets no market verdict.
+          {roi.outputValue !== null && roi.inputCost !== null
+            ? ` At past-cycle prices it would sell for ${formatMoney(roi.outputValue)} against ${formatMoney(roi.inputCost)} of inputs.`
+            : " No past trades price every line, so there is no number."}
+        </Card>
       ) : roi.verdict === "unknown" ? (
         <Card as="p" className="k-empty empty-note" data-testid="roi-unknown">
           Unknown: no past trades price {roi.unpriced.length === 1 ? "this line" : "these lines"}, so there is no

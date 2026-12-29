@@ -63,10 +63,10 @@ const PAYLOAD: RecipeRoiPayload = {
   laborPrices: { caloriePrice: 0.001, minutePrice: 0 },
   calorieRate: { perCalorie: 0.001, per1000Calories: 1, method: "community convention" },
   modAttribution: { available: true, note: null },
-  coverage: { total: 6, positive: 2, neutral: 0, negative: 2, unknown: 1, skill: 1 },
+  coverage: { total: 6, positive: 2, neutral: 0, negative: 2, unknown: 1, skill: 1, research: 0 },
   byMod: [
-    { mod: "vanilla", recipes: 3, positive: 2, neutral: 0, negative: 1, unknown: 0, skill: 0, totalLoss: -0.2 },
-    { mod: "Beekeeping", recipes: 2, positive: 0, neutral: 0, negative: 1, unknown: 1, skill: 1, totalLoss: -0.61 },
+    { mod: "vanilla", recipes: 3, positive: 2, neutral: 0, negative: 1, unknown: 0, skill: 0, research: 0, totalLoss: -0.2 },
+    { mod: "Beekeeping", recipes: 2, positive: 0, neutral: 0, negative: 1, unknown: 1, skill: 1, research: 0, totalLoss: -0.61 },
   ],
   recipes: [row("WaxLumberRecipe", "Beekeeping", -0.61), row("BoardsRecipe", "vanilla", -0.2)],
 }
