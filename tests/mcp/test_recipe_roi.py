@@ -145,6 +145,7 @@ def test_the_payload_counts_coverage_and_sorts_the_flagged_list(tmp_path: Path) 
         "negative": 1,
         "unknown": 1,
         "skill": 0,
+        "research": 0,
     }
     bees = next(m for m in payload["byMod"] if m["mod"] == "Beekeeping")
     assert (bees["negative"], bees["unknown"], bees["totalLoss"]) == (1, 1, -5.0)
@@ -163,7 +164,15 @@ def test_the_route_answers_and_refuses_a_bad_verdict() -> None:
     body = resp.json()
     assert body["view"] == "recipeRoi"
     assert body["recipes"] and all(r["product"] == "LumberItem" for r in body["recipes"])
-    assert set(body["coverage"]) == {"total", "positive", "neutral", "negative", "unknown", "skill"}
+    assert set(body["coverage"]) == {
+        "total",
+        "positive",
+        "neutral",
+        "negative",
+        "unknown",
+        "skill",
+        "research",
+    }
     assert client.get("/preview/recipe-roi.json?verdict=maybe").status_code == 400
 
 
@@ -178,9 +187,33 @@ def test_a_skill_book_or_scroll_takes_no_verdict_and_never_counts_as_a_loss() ->
         assert roi["verdict"] == "skill"
         assert roi["note"] == "not market-priced: skill unlock"
         assert roi["net"] is None
-    # A research paper is still priced: no price here, so it is unknown, not skill.
-    assert recipe_roi.recipe_roi(paper, tags, _price, skill=skill)["verdict"] == "unknown"
+    # A research paper is not a skill unlock: it takes the research verdict, never skill.
+    assert recipe_roi.recipe_roi(paper, tags, _price, skill=skill)["verdict"] == "research"
     index = RecipeIndex(fetched_at_iso="t", source="test", recipes=[book, WAX_LUMBER], tags=tags)
     payload = recipe_roi.roi_payload(index, _price, mods_root="/none", verdict="negative")
     assert [r["recipe"] for r in payload["recipes"]] == ["WaxLumberRecipe"]
     assert payload["coverage"]["skill"] == 1
+
+
+def test_a_research_paper_keeps_its_numbers_but_takes_the_research_verdict() -> None:
+    """COI-6393: papers stay priced (COI-4773) but are labelled, never judged as market goods."""
+    tagged = _recipe("TaggedRecipe", "OddPaperItem", 1, ("LogItem", 1, False))
+    named = _recipe("GeoPaperRecipe", "GeologyResearchPaperBasicItem", 1, ("LogItem", 1, False))
+    tags = {**TAGS, "Basic Research": ["OddPaperItem"], "Research Table Things": ["LogItem"]}
+    research = recipe_roi.research_items(tags)
+    assert research == frozenset({"OddPaperItem"})
+
+    def priced(item: str) -> float:
+        return 4.0 if item in ("OddPaperItem", "GeologyResearchPaperBasicItem") else 1.0
+
+    for r in (tagged, named):
+        roi = recipe_roi.recipe_roi(r, tags, priced, research=research)
+        assert roi["verdict"] == "research"
+        assert roi["note"] == recipe_roi.RESEARCH_NOTE
+        assert roi["outputValue"] is not None and roi["net"] is not None
+    index = RecipeIndex(fetched_at_iso="t", source="test", recipes=[tagged, named], tags=tags)
+    payload = recipe_roi.roi_payload(index, priced, mods_root="/none")
+    assert payload["coverage"]["research"] == 2
+    assert payload["coverage"]["positive"] == 0
+    positive = recipe_roi.roi_payload(index, priced, mods_root="/none", verdict="positive")
+    assert positive["recipes"] == []

@@ -89,7 +89,9 @@ export default function RecipesNetNegative() {
               {formatCount(data.coverage.neutral)} are neutral because their range of outcomes includes zero,{" "}
               <strong>{formatCount(data.coverage.negative)} clearly lose money</strong>, {formatCount(data.coverage.unknown)} are unknown because a line has no past trades to price it, and{" "}
               {formatCount(data.coverage.skill)} make skill books or scrolls, which are worth their unlock rather than a
-              market price and are left out.
+              market price and are left out. {formatCount(data.coverage.research ?? 0)} make research papers, which are
+              consumed at a Research Table to make upgrade modules and skill books and rarely sold, so they keep their
+              numbers but take no market verdict.
             </p>
             {data.calorieRate && (
             <p className="section-sub" data-testid="roi-calorie-rate">

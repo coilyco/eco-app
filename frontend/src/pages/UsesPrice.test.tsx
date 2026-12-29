@@ -272,7 +272,52 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
+// COI-6393: a research paper is consumed, so the market panels are empty and the page says why.
+const PAPER_COST = {
+  fetchedAtISO: "2026-12-29T21:00:00+00:00",
+  warnings: [],
+  recipes: [
+    {
+      name: "GatheringResearchPaperBasicRecipe",
+      displayName: "Gathering Research Paper Basic",
+      product: { item: "GatheringResearchPaperBasicItem", displayName: "Gathering Research Paper Basic", quantity: 1 },
+      cost: {
+        recipe: "GatheringResearchPaperBasicRecipe",
+        product: "GatheringResearchPaperBasicItem",
+        yield: 1,
+        perUnitCost: 0.71,
+        totalCost: 0.71,
+        ingredientCost: 0.68,
+        laborCost: 0.03,
+        timeCost: 0,
+        laborCalories: 30,
+        craftMinutes: 1,
+        complete: true,
+        unpricedInputs: [],
+        ingredients: [],
+        norm: { basis: "all", n: 213, cycles: 15, referencePrice: 4.06, referenceCurrency: "Test Credit" },
+      },
+    },
+  ],
+}
+
 describe("UsesPrice", () => {
+  it("explains a research paper and prices it from craft cost and past cycles", async () => {
+    stubFetch({ market: { items: [] }, logistics: LOGISTICS, recipes: PAPER_COST })
+    renderPage("/uses/price?item=GatheringResearchPaperBasicItem")
+
+    await waitFor(() => {
+      expect(screen.getByTestId("price-research-note")).toBeInTheDocument()
+    })
+    const note = screen.getByTestId("price-research-note")
+    expect(note).toHaveTextContent("consumed at a Research Table")
+    expect(note).toHaveTextContent("4.06 Test Credit (213 sales)")
+    await waitFor(() => {
+      expect(screen.getByTestId("price-suggestion-list")).toHaveTextContent("Price to ask")
+    })
+    expect(screen.getByTestId("price-suggestion-note")).toHaveTextContent("past-cycle price of 4.06 Test Credit")
+  })
+
   it("lists candidate items when no item is selected", async () => {
     stubFetch({ market: MARKET, logistics: LOGISTICS, recipes: RECIPE_COST })
     renderPage()

@@ -2,7 +2,7 @@
 // from eco_mcp_app/recipe_roi.py. docs/recipe-roi.md.
 import { request } from "./reach"
 
-export type RoiVerdict = "positive" | "neutral" | "negative" | "unknown" | "skill"
+export type RoiVerdict = "positive" | "neutral" | "negative" | "unknown" | "skill" | "research"
 
 export interface RoiLine {
   // "labor" is the calories line, priced at the calorie rate (COI-5374).
@@ -32,7 +32,7 @@ export interface RecipeRoi {
   unpriced: string[]
   laborCalories: number
   craftMinutes: number
-  // Null whenever the verdict is unknown. An unknown is never shown as a number.
+  // Null whenever the verdict is unknown. An unknown is never shown as a number. A research row keeps its numbers.
   outputValue: number | null
   inputCost: number | null
   net: number | null
@@ -51,6 +51,7 @@ export interface RoiCoverage {
   neutral: number
   unknown: number
   skill: number
+  research: number
 }
 
 export interface RoiModRow extends Omit<RoiCoverage, "total"> {
@@ -101,6 +102,7 @@ export const VERDICTS: Record<RoiVerdict, { glyph: string; label: string; color:
   neutral: { glyph: "▬", label: "neutral", color: "var(--ink-faint)" },
   unknown: { glyph: "?", label: "unknown", color: "var(--ink-faint)" },
   skill: { glyph: "◆", label: "not market-priced: skill unlock", color: "var(--ink-faint)" },
+  research: { glyph: "◇", label: "research input: consumed, rarely sold", color: "var(--ink-faint)" },
 }
 
 export function signedMoney(n: number, fmt: (n: number) => string): string {

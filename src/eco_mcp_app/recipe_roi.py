@@ -36,14 +36,30 @@ THIN_N = 10
 FALLBACK_BAND = 0.25
 
 # A skill book or scroll is worth its skill unlock, not a trade price, so its recipe takes no ROI
-# verdict. Research papers stay priced.
+# verdict.
 _SKILL_ITEM = re.compile(r"Skill(Book|Scroll)")
+# A research paper is consumed at a Research Table to make upgrade modules and skill books, so it
+# rarely reaches a shelf. It stays priced (Kai, COI-4773), but its recipe takes the `research`
+# verdict rather than a market one, and is labelled as such (COI-6393).
+_RESEARCH_ITEM = re.compile(r"ResearchPaper")
+_RESEARCH_TAG = re.compile(r"^(Basic|Advanced|Modern) Research$")
+RESEARCH_NOTE = "research input: consumed for upgrade modules and skill books, rarely sold"
 
 
 def skill_items(tags: dict[str, list[str]]) -> frozenset[str]:
     """Every item in a skill book or skill scroll tag ("Skill Books", "Skill Scrolls")."""
     hits = (t for t in tags if _SKILL_ITEM.search(t.replace(" ", "")))
     return frozenset(i for t in hits for i in tags[t])
+
+
+def research_items(tags: dict[str, list[str]]) -> frozenset[str]:
+    """Every member of a research tag ("Basic Research", "Advanced Research", "Modern Research")."""
+    return frozenset(i for t, members in tags.items() if _RESEARCH_TAG.match(t) for i in members)
+
+
+def is_research(recipe: Recipe, research: frozenset[str]) -> bool:
+    outs = [recipe.product, *recipe.byproducts]
+    return any(_RESEARCH_ITEM.search(c.item) or c.item in research for c in outs)
 
 
 def is_skill_unlock(recipe: Recipe, skill: frozenset[str]) -> bool:
@@ -141,6 +157,7 @@ def recipe_roi(
     calorie_price: float | None = None,
     minute_price: float = 0.0,
     skill: frozenset[str] = frozenset(),
+    research: frozenset[str] = frozenset(),
 ) -> dict[str, Any]:
     """The ROI block for one recipe.
 
@@ -196,6 +213,10 @@ def recipe_roi(
         out["verdict"] = "skill"
         out["note"] = "not market-priced: skill unlock"
         return out
+    paper = is_research(recipe, research)
+    if paper:
+        out["verdict"] = "research"
+        out["note"] = RESEARCH_NOTE
     if unpriced:
         return out
     outs = [ln for ln in lines if ln["role"] in ("product", "byproduct")]
@@ -212,7 +233,13 @@ def recipe_roi(
         netLow=round(low, 2),
         netHigh=round(high, 2),
         roiPct=round(100 * net / inputs, 1) if inputs > 0 else None,
-        verdict="positive" if low > 0 else "negative" if high < 0 else "neutral",
+        verdict="research"
+        if paper
+        else "positive"
+        if low > 0
+        else "negative"
+        if high < 0
+        else "neutral",
     )
     if minute_price:
         out["netOfLabor"] = round(net - recipe.craft_minutes * minute_price, 2)
@@ -298,9 +325,10 @@ def roi_payload(
     """ROI rows for the whole graph, one product, or one recipe, with coverage."""
     mods = recipe_mods(index, mods_root)
     skill = skill_items(index.tags)
+    research = research_items(index.tags)
     rows: list[dict[str, Any]] = []
     for r in index.recipes:
-        row = recipe_roi(r, index.tags, price, calorie_price, minute_price, skill)
+        row = recipe_roi(r, index.tags, price, calorie_price, minute_price, skill, research)
         row["mod"] = mods["byRecipe"].get(r.name, UNATTRIBUTED)
         rows.append(row)
 
@@ -311,6 +339,7 @@ def roi_payload(
         "negative": 0,
         "unknown": 0,
         "skill": 0,
+        "research": 0,
     }
     for row in rows:
         coverage[row["verdict"]] += 1
@@ -326,6 +355,7 @@ def roi_payload(
                 "negative": 0,
                 "unknown": 0,
                 "skill": 0,
+                "research": 0,
                 "totalLoss": 0.0,
             },
         )

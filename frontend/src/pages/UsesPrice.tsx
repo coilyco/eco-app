@@ -367,6 +367,12 @@ export default function UsesPrice() {
   }, [currentRecipes, item])
 
   const bestRecipe = recipeRows[0] ?? null
+  // Research papers are consumed at a Research Table, so shops rarely stock them and the market panels
+  // stay empty. The page says so and prices them from craft cost and past cycles instead (COI-6393).
+  const isResearch = /ResearchPaper/.test(item)
+  const pastPrice = bestRecipe?.cost?.norm?.referencePrice ?? null
+  const pastSales = bestRecipe?.cost?.norm?.n ?? null
+  const pastMoney = pastPrice !== null ? `${formatMoney(pastPrice)} ${bestRecipe?.cost?.norm?.referenceCurrency ?? "credits"}` : ""
   const craftedPrice = bestRecipe?.cost?.perUnitCost ?? null
   const suggestedAsk =
     craftedPrice !== null ? craftedPrice * TARGET_MARKUP : marketRow?.medianPrice ?? null
@@ -504,6 +510,19 @@ export default function UsesPrice() {
 
       {item && (
         <>
+          {isResearch && (
+            <section>
+              <Card as="p" className="empty-note" data-testid="price-research-note">
+                A research paper is consumed at a Research Table to make upgrade modules and skill books, so shops
+                rarely stock it and the shop and sales panels below often stay empty. Its value is what it saves a
+                researcher: the craft cost below
+                {pastPrice !== null
+                  ? `, and the price it has usually traded at in past cycles, ${pastMoney}${pastSales ? ` (${formatCount(pastSales)} sales)` : ""}`
+                  : ""}
+                .
+              </Card>
+            </section>
+          )}
           {!selectedCurrency ? (
             <section>
               <Card as="p" className="k-empty empty-note" data-testid="price-history-no-currency">
@@ -773,7 +792,7 @@ export default function UsesPrice() {
                 <p className="section-sub">
                   Craft cost plus a markup when we know it, otherwise the middle price
                 </p>
-                {suggestedAsk === null || !marketRow ? (
+                {suggestedAsk === null || (!marketRow && !isResearch) ? (
                   <Card as="p" className="k-empty empty-note" data-testid="price-suggestion-empty">
                     No middle price yet, so there is no fair price to suggest.
                   </Card>
@@ -799,7 +818,7 @@ export default function UsesPrice() {
                           <span className="rank-count">
                             {priceVsCraft !== null
                               ? signedPrice(priceVsCraft, moneyUnit)
-                              : <ItemPrice price={marketRow.medianPrice} norm={marketRow.norm} currency={moneyUnit} showCurrency prefix="middle price " layout="inline" />}
+                              : marketRow ? <ItemPrice price={marketRow.medianPrice} norm={marketRow.norm} currency={moneyUnit} showCurrency prefix="middle price " layout="inline" /> : "—"}
                           </span>
                         </div>
                       </li>
@@ -822,6 +841,9 @@ export default function UsesPrice() {
                       {craftedPrice !== null
                         ? `Craft cost plus ${Math.round((TARGET_MARKUP - 1) * 100)}%.`
                         : "No craft cost yet, so this is the middle price."}
+                      {isResearch && pastPrice !== null
+                        ? ` Research papers rarely sell, so compare it with the past-cycle price of ${pastMoney}.`
+                        : ""}
                       {band ? (
                         <>
                           {" "}The typical range is{" "}
