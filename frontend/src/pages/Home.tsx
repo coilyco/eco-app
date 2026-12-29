@@ -1,4 +1,5 @@
 import Card from "../components/Card"
+import castleStill from "../assets/og-art/castle.jpg"
 import { Link } from "react-router-dom"
 import Layout from "../components/Layout"
 import StatGrid from "../components/StatGrid"
@@ -154,6 +155,19 @@ export default function Home() {
             </p>
             <LivePill status={status} error={error} unreachable={unreachable} />
             <MeteorLine state={meteorState(status)} hasStatus={status !== null} />
+          </Card>
+          {/* The 3D scenes are the page's most-asked-for surface (COI-5771), so the
+              entry sits in the hero beside the live state rather than ninth in the
+              directory. The still is the castle's, the same file the index card uses. */}
+          <Card as={Link} className="home-splat" to="/cycle-14" data-testid="home-splat">
+            <img className="home-splat__still" src={castleStill} width={1200} height={630} alt="" />
+            <div className="home-splat__text">
+              <h2 className="k-h3">Cycle 14 in 3D</h2>
+              <p>
+                The castle, the BioDrive station and the terrace farms, captured as 3D scenes you
+                can look around in.
+              </p>
+            </div>
           </Card>
         </div>
 
@@ -319,14 +333,6 @@ export default function Home() {
                 )}
               </p>
             )}
-          </Card>
-
-          <Card as={Link} className="dir-card" to="/cycle-14" data-testid="dir-cycle-14">
-            <h3 className="k-card__name">Cycle 14 in 3D</h3>
-            <p>
-              The castle, the BioDrive station and the terrace farms, captured as 3D scenes you can
-              look around in.
-            </p>
           </Card>
 
           <Card as="a"

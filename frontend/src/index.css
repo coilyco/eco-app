@@ -1944,6 +1944,53 @@ a.k-card:visited {
   margin: 0;
 }
 
+.home-splat {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  align-items: center;
+  gap: var(--k-s-4);
+  padding: 0;
+  overflow: hidden;
+  color: inherit;
+  text-decoration: none;
+}
+
+.home-splat__still {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 7rem;
+  object-fit: cover;
+  /* The castle sits low and right in the still, and the sky above it is empty. */
+  object-position: 72% 88%;
+}
+
+.home-splat__text {
+  display: grid;
+  gap: var(--k-s-2);
+  padding: var(--k-s-4) var(--k-s-4) var(--k-s-4) 0;
+}
+
+.home-splat__text :is(h2, p) {
+  margin: 0;
+}
+
+@media (max-width: 600px) {
+  .home-splat {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  .home-splat__still {
+    aspect-ratio: 1200 / 330;
+    min-height: 0;
+  }
+
+  .home-splat__text {
+    padding: var(--k-s-3) var(--k-s-4) var(--k-s-4);
+  }
+}
+
 .home-sub {
   margin: 0;
   max-width: 68ch;

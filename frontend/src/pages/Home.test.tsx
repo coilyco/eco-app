@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor } from "@testing-library/react"
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { MemoryRouter } from "react-router-dom"
 import Home from "./Home"
@@ -43,7 +43,6 @@ describe("Home", () => {
     expect(screen.queryByTestId("dir-info")).not.toBeInTheDocument()
     expect(screen.getByTestId("dir-jobs")).toHaveAttribute("href", "/jobs")
     // The eco-gnome calculator is a card that links out to the gnome service, not a /calculator route.
-    expect(screen.getByTestId("dir-cycle-14")).toHaveAttribute("href", "/cycle-14")
     expect(screen.getByTestId("dir-gnome")).toHaveAttribute(
       "href",
       "https://eco-gnome.coilysiren.me/",
@@ -59,6 +58,27 @@ describe("Home", () => {
       "href",
       "https://discord.gg/example",
     )
+  })
+
+  it("routes to the 3D scenes from the hero and from the top nav, once each in the page body", () => {
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")))
+    renderHome()
+
+    // Under the live state, in the hero, with its still, in the existing labels.
+    const entry = screen.getByTestId("home-splat")
+    expect(entry).toHaveAttribute("href", "/cycle-14")
+    expect(entry).toHaveTextContent("Cycle 14 in 3D")
+    expect(entry).toHaveTextContent("captured as 3D scenes you can look around in")
+    expect(entry.querySelector("img")).toHaveAttribute("src")
+    expect(entry.closest("[aria-labelledby=home-title]")).not.toBeNull()
+
+    // The top nav carries the same label and destination.
+    const nav = screen.getByRole("navigation", { name: "primary" })
+    expect(within(nav).getByRole("link", { name: "Cycle 14 in 3D" })).toHaveAttribute("href", "/cycle-14")
+
+    // The directory no longer repeats it: one entry in the body, not two.
+    expect(screen.queryByTestId("dir-cycle-14")).not.toBeInTheDocument()
+    expect(screen.getAllByRole("link", { name: /Cycle 14 in 3D/ })).toHaveLength(2)
   })
 
   it("puts the tool cards before the long reference sections, which follow in their order", () => {
