@@ -14,3 +14,6 @@ ser8 = "ser8"
 specialt = "specialt"
 # The -eable spelling is the one this codebase uses for "cannot be parsed".
 unparseable = "unparseable"
+# The Mixology mod names its item `AlchoholItem`. data/balance_recipes.json carries that name as
+# the mod ships it.
+alchohol = "alchohol"

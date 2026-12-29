@@ -14,7 +14,8 @@ import { formatCount } from "../lib/format"
 import { useFreshData } from "../lib/useFreshData"
 
 // Numbers only: every server setting and recipe that differs from the base game, and the date
-// and commit each section reflects. The same data is JSON at /preview/balance.json.
+// and commit each section reflects. Both sections are read from files, so neither waits on the
+// running server. The same data is JSON at /preview/balance.json.
 
 const ABSENT = "—"
 
@@ -29,8 +30,7 @@ export function showValue(v: SettingValue): string {
 
 const parts = (list: BalancePart[]) => list.map((p) => `${p.quantity} ${p.displayName}`).join(", ")
 
-function SideCell({ side, fields }: { side: RecipeSide | null; fields: RecipeField[] }) {
-  if (!side) return <td>{ABSENT}</td>
+function SideCell({ side, fields }: { side: RecipeSide; fields: RecipeField[] }) {
   const lines: [RecipeField, string][] = [
     ["ingredients", `In: ${parts(side.ingredients)}`],
     ["product", `Out: ${parts([side.product])}`],
@@ -48,12 +48,14 @@ function SideCell({ side, fields }: { side: RecipeSide | null; fields: RecipeFie
 }
 
 function RecipeTable({ rows }: { rows: RecipeChange[] }) {
+  // A group is one mod or the server's own overrides, so its rows share a baseline.
+  const baseline = rows[0].baseline === "base game" ? "Base game" : "As imported"
   return (
     <table tabIndex={0} className="ledger-table">
       <thead>
         <tr>
           <th>Recipe</th>
-          <th>Base game</th>
+          <th>{baseline}</th>
           <th>This server</th>
         </tr>
       </thead>
@@ -80,8 +82,7 @@ export default function Balance() {
   const plane = useFreshData("recipes", (signal) => fetchBalance(signal), [])
   const data = plane.data
   const recipes = data?.recipes
-  const changed = (recipes?.recipes ?? []).filter((r) => r.change === "changed")
-  const added = (recipes?.recipes ?? []).filter((r) => r.change === "new")
+  const groups = byMod(recipes?.recipes ?? [])
 
   return (
     <Layout planes={[plane]}>
@@ -93,9 +94,9 @@ export default function Balance() {
               Settings as of {day(data.settings.source.committedAt)}, commit {data.settings.source.commit}.
             </p>
           )}
-          {recipes?.state === "current" && recipes.exportedAtISO && (
+          {recipes?.source && (
             <p className="hero-sub" data-testid="balance-recipes-source">
-              Recipes as exported {day(recipes.exportedAtISO)}.
+              Recipes as of {day(recipes.source.committedAt)}, commit {recipes.source.commit}.
             </p>
           )}
           <FreshnessNote plane="recipes" loadedAt={plane.loadedAt} />
@@ -149,43 +150,28 @@ export default function Balance() {
             <h2 className="section-title" id="balance-recipes">
               Recipes
             </h2>
-            {recipes?.state === "stale" && (
-              <Card as="p" data-testid="balance-stale">
-                {recipes.note}
+            {!recipes?.available && (
+              <Card as="p" data-testid="balance-recipes-missing">
+                The recipe comparison is not available on this server.
               </Card>
             )}
-            {recipes?.state === "current" && (
-              <>
-                <Disclosure
-                  id="balance-changed"
-                  title="Changed from the base game"
-                  meta={formatCount(changed.length)}
-                  defaultOpen
-                  testId="balance-changed"
-                >
-                  {byMod(changed).map(([mod, rows]) => (
-                    <div key={mod}>
-                      <h3 className="section-title">{mod}</h3>
-                      <RecipeTable rows={rows} />
-                    </div>
-                  ))}
-                </Disclosure>
-                <Disclosure
-                  id="balance-added"
-                  title="Not in the base game"
-                  meta={formatCount(added.length)}
-                  defaultOpen={false}
-                  testId="balance-added"
-                >
-                  {byMod(added).map(([mod, rows]) => (
-                    <div key={mod}>
-                      <h3 className="section-title">{mod}</h3>
-                      <RecipeTable rows={rows} />
-                    </div>
-                  ))}
-                </Disclosure>
-              </>
+            {recipes?.available && groups.length === 0 && (
+              <Card as="p" data-testid="balance-recipes-empty">
+                No recipe differs from the base game.
+              </Card>
             )}
+            {groups.map(([mod, rows]) => (
+              <Disclosure
+                key={mod}
+                id={`balance-mod-${mod}`}
+                title={mod}
+                meta={formatCount(rows.length)}
+                defaultOpen
+                testId="balance-mod"
+              >
+                <RecipeTable rows={rows} />
+              </Disclosure>
+            ))}
           </section>
         </>
       )}

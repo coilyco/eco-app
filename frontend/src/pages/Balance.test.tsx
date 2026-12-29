@@ -30,27 +30,26 @@ const PAYLOAD: BalancePayload = {
     ],
   },
   recipes: {
-    state: "current",
-    note: null,
-    exportedAtISO: "2026-12-28T09:03:23Z",
+    available: true,
+    source: { commit: "748b9cf", committedAt: "2026-12-28T16:10:51Z" },
     recipes: [
       {
-        recipe: "IronPickaxeRecipe",
+        recipe: "IronPickaxe",
         displayName: "Iron Pickaxe",
         mod: "server override",
-        change: "changed",
+        baseline: "base game",
         vanilla: side(8),
         ours: side(4),
         fields: ["ingredients"],
       },
       {
-        recipe: "RawFishAndWasteRecipe",
-        displayName: "Raw Fish and Animal Waste",
+        recipe: "ButcherMeatStock",
+        displayName: "Meat Stock",
         mod: "FishingReloaded",
-        change: "new",
-        vanilla: null,
-        ours: { ...side(0), ingredients: [part("RawFishItem", "Raw Fish", 3)] },
-        fields: [],
+        baseline: "as imported",
+        vanilla: { ...side(0), ingredients: [part("AnimalWasteItem", "Animal Waste", 2)] },
+        ours: { ...side(0), ingredients: [part("AnimalWasteItem", "Animal Waste", 6)] },
+        fields: ["ingredients"],
       },
     ],
   },
@@ -82,36 +81,34 @@ describe("Balance", () => {
     const cells = within(settlements).getAllByRole("cell").map((c) => c.textContent)
     expect(cells).toEqual(["MinInfluence[0]", "250", "871"])
     expect(screen.getByTestId("balance-settings-source").textContent).toContain("2026-12-20 UTC, commit 1bcdd71")
-    expect(screen.getByTestId("balance-recipes-source").textContent).toContain("2026-12-28 UTC")
+    expect(screen.getByTestId("balance-recipes-source").textContent).toContain("2026-12-28 UTC, commit 748b9cf")
   })
 
-  it("puts a changed recipe beside the base game and a modded one in the closed section", async () => {
+  it("groups recipes by mod, each beside its baseline, with the changed field in bold", async () => {
     serve(PAYLOAD)
     open()
     await waitFor(() => expect(screen.getAllByTestId("balance-recipe")).toHaveLength(2))
-    const [changed, added] = screen.getAllByTestId("balance-recipe")
-    expect(changed.textContent).toContain("In: 12 Iron Bar, 8 Leather Hide")
-    expect(changed.textContent).toContain("In: 12 Iron Bar, 4 Leather Hide")
-    expect(added.textContent).toContain("—")
-    expect(added.textContent).toContain("Out: 1 Iron Pickaxe")
-    expect(screen.getByTestId("balance-added").hasAttribute("open")).toBe(false)
-    expect(screen.getByTestId("balance-changed").hasAttribute("open")).toBe(true)
+    const [override, mod] = screen.getAllByTestId("balance-recipe")
+    expect(override.textContent).toContain("In: 12 Iron Bar, 8 Leather Hide")
+    expect(override.textContent).toContain("In: 12 Iron Bar, 4 Leather Hide")
+    expect(mod.textContent).toContain("In: 2 Animal Waste")
+    expect(mod.textContent).toContain("In: 6 Animal Waste")
+    expect([...mod.querySelectorAll("strong")].map((n) => n.textContent)).toEqual(["In: 2 Animal Waste"])
+    const heads = screen.getAllByRole("columnheader").map((h) => h.textContent)
+    expect(heads).toContain("Base game")
+    expect(heads).toContain("As imported")
+    expect(screen.getAllByTestId("balance-mod")).toHaveLength(2)
   })
 
-  it("says plainly when the recipe export is out of date and lists no recipes", async () => {
-    serve({
-      ...PAYLOAD,
-      recipes: {
-        state: "stale",
-        note: "The server's recipe export is out of date, so no recipe changes are shown until it is refreshed.",
-        exportedAtISO: null,
-        recipes: [],
-      },
-    })
+  it("says plainly when no recipe differs and when the comparison is missing", async () => {
+    serve({ ...PAYLOAD, recipes: { ...PAYLOAD.recipes, recipes: [] } })
     open()
-    await waitFor(() => expect(screen.getByTestId("balance-stale")).toBeTruthy())
-    expect(screen.getByTestId("balance-stale").textContent).toContain("out of date")
+    await waitFor(() => expect(screen.getByTestId("balance-recipes-empty")).toBeTruthy())
     expect(screen.queryByTestId("balance-recipe")).toBeNull()
+    cleanup()
+    serve({ ...PAYLOAD, recipes: { available: false, source: null, recipes: [] } })
+    open()
+    await waitFor(() => expect(screen.getByTestId("balance-recipes-missing")).toBeTruthy())
     expect(screen.queryByTestId("balance-recipes-source")).toBeNull()
   })
 })
