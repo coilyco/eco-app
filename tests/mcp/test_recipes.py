@@ -7,7 +7,7 @@ Covers:
   - Baseline quantities come from `BaseValue`, ignoring the per-player modifier
     stack.
   - A no-skill recipe and a recipe with no products degrade gracefully.
-  - load_recipe_index serves the vendored AutoGen graph (1,487 recipes, eco-app#242)
+  - load_recipe_index serves the vendored AutoGen graph (1,500 recipes, eco-app#242)
     in preference to the Gnome seed, and memoizes it.
   - filter_index narrows by product / skill / station.
   - The dedicated `/preview/recipes.json` route serves the index and honors
@@ -274,10 +274,10 @@ def test_load_recipe_index_serves_the_autogen_graph() -> None:
     by `just autogen-refresh`, and this is what says the regeneration ran.
     """
     index = load_recipe_index()
-    # Parsed from Steam build 25802357 (Eco 0.14.2.0), which dropped TailorSkill
-    # and its specialty tag. The build id is what proves the regeneration ran.
-    assert "build 25802357" in index.source
-    assert index.counts()["recipes"] == 1487
+    # Parsed from Steam build 27573072, the server half of the release-1139 client
+    # (COI-6393). The build id is what proves the regeneration ran.
+    assert "build 27573072" in index.source
+    assert index.counts()["recipes"] == 1500
     assert index.counts()["skills"] == 43
     assert index.counts()["tags"] == 111
     assert index.source.startswith("Eco dedicated server AutoGen")
@@ -332,7 +332,7 @@ def test_preview_recipes_route_serves_and_filters() -> None:
     r = client.get("/preview/recipes.json")
     assert r.status_code == 200
     payload = r.json()
-    assert payload["counts"]["recipes"] == 1487
+    assert payload["counts"]["recipes"] == 1500
     assert payload["source"].startswith("Eco dedicated server AutoGen")
 
     some_skill = payload["recipes"][0]["skill"]

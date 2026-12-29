@@ -23,6 +23,12 @@ schema-identical: the upstream file is about 6 MB, almost all other locales.
   `Products[1:]` are byproducts.
 - **Tag ingredients.** An ingredient's `ItemOrTag` is a tag name, such as
   `Wood`, when `isTag` is set.
+- **Tag members.** A tag the loaded graph declares keeps only the graph's
+  members. The pre-14 seed fills in only tags no class declares directly, like
+  `Food` and `Skill Books`, and never the retired `BasicUpgrade`,
+  `AdvancedUpgrade` and `ModernUpgrade` tags (COI-6393).
+- **AutoGen build.** The vendored AutoGen graph is Steam build 27573072, the
+  server half of the release-1139 client. `just autogen-refresh` regenerates it.
 - **Variants.** Recipes sharing a `FamilyName` are alternate ways to craft the
   same thing.
 - **`tableTierRequired` is null.** The export carries no explicit table tier.
