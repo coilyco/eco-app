@@ -19,6 +19,8 @@ export interface SplatConfig {
   size: string
   facts: Array<[string, string]>
   view: ViewSpec
+  /** The link under the facts. Left out, it is the cycle 14 index. `null` draws none, for a page the index must not lead to. */
+  back?: { to: string; label: string } | null
 }
 
 type Phase = "unsupported" | "loading" | "ready" | "failed"
@@ -38,7 +40,7 @@ const prefersReducedMotion = () =>
   typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches
 
 export default function SplatPage({ config }: { config: SplatConfig }) {
-  const { slug, subject, title, caption, hero, heroAlt, splatUrl, size, facts, view } = config
+  const { slug, subject, title, caption, hero, heroAlt, splatUrl, size, facts, view, back = { to: "/cycle-14", label: "All cycle 14 scenes" } } = config
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const viewerRef = useRef<SplatViewer | null>(null)
   const [phase, setPhase] = useState<Phase>(() => (canDrawIn3d() ? "loading" : "unsupported"))
@@ -166,9 +168,11 @@ export default function SplatPage({ config }: { config: SplatConfig }) {
           </dl>
         </Card>
       </section>
-      <Card as="p" className="k-hint">
-        <Link to="/cycle-14">All cycle 14 scenes</Link>
-      </Card>
+      {back ? (
+        <Card as="p" className="k-hint">
+          <Link to={back.to}>{back.label}</Link>
+        </Card>
+      ) : null}
     </Layout>
   )
 }

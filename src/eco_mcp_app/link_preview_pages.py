@@ -654,6 +654,7 @@ STATIC = frozenset(
         "/cycle-14/castle",
         "/cycle-14/biodrive",
         "/cycle-14/terrace-farms",
+        "/cycle-16/bridge",
         "/replay",
     }
 )

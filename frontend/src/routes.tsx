@@ -6,6 +6,7 @@ import PagePassword from "./components/PagePassword"
 import ReplayFrontDoor from "./components/ReplayFrontDoor"
 import Balance from "./pages/Balance"
 import BioDriveSplat from "./pages/BioDriveSplat"
+import BridgeSplat from "./pages/BridgeSplat"
 import CastleSplat from "./pages/CastleSplat"
 import Civics from "./pages/Civics"
 import Crafting from "./pages/Crafting"
@@ -71,6 +72,7 @@ const PAGES: Record<string, () => ReactElement> = {
   CastleSplat,
   BioDriveSplat,
   TerraceFarmsSplat,
+  BridgeSplat,
 }
 
 export interface RouteSpec {
