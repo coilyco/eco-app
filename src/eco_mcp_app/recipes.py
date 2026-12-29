@@ -773,23 +773,6 @@ def load_recipe_index() -> RecipeIndex:
     return _with_fallback_note(index)
 
 
-def load_vanilla_index() -> RecipeIndex | None:
-    """The base game's own recipe graph from the AutoGen file, or None when it cannot be read."""
-    path = _bundled_data_path(_AUTOGEN_DATA_FILENAME)
-    if path is None:
-        return None
-    key = str(path)
-    if key not in _INDEX_CACHE:
-        try:
-            raw = json.loads(gzip.decompress(path.read_bytes()).decode("utf-8"))
-        except (OSError, ValueError, gzip.BadGzipFile):
-            return None
-        index = index_from_serialized(raw)
-        index.source_kind = SOURCE_KIND_AUTOGEN
-        _INDEX_CACHE[key] = index
-    return _INDEX_CACHE[key]
-
-
 def _clear_cache() -> None:
     """Drop the memoized indexes (test hook)."""
     _INDEX_CACHE.clear()

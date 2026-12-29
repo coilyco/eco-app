@@ -43,6 +43,10 @@ join-watch *ARGS:
 autogen-refresh *ARGS:
     @uv run python scripts/autogen_refresh.py "$@"
 
+# Regenerate data/balance_recipes.json, every recipe the server changed, from an eco-ops checkout and a vanilla server install. Native args - ECO_OPS_PATH --vanilla SERVER_ROOT.
+balance-recipes *ARGS:
+    @uv run python scripts/balance_recipes.py "$@"
+
 # Regenerate data/balance_settings.json, every server setting that differs from the vanilla template, from an eco-ops checkout. Native args - ECO_OPS_PATH.
 balance-settings *ARGS:
     @uv run python scripts/balance_settings.py "$@"

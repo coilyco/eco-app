@@ -1,121 +1,145 @@
-"""The balance page's data: settings against vanilla, recipes against the base game (COI-5591)."""
+"""The balance page's data: settings and recipes against the base game, from files (COI-5591)."""
 
 from __future__ import annotations
 
 import json
+import os
+import subprocess
 import sys
 from pathlib import Path
 
-import pytest
 from fastapi.testclient import TestClient
 
-from eco_mcp_app import balance, recipes
+from eco_mcp_app import balance
 from eco_mcp_app.http_app import create_app
-from eco_mcp_app.recipes import (
-    SOURCE_KIND_AUTOGEN,
-    SOURCE_KIND_MODDED_EXPORT,
-    Recipe,
-    RecipeComponent,
-    RecipeIndex,
-)
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from scripts import balance_settings
+from scripts import balance_recipes, balance_settings
 
 
-def _recipe(name: str, hides: float = 8, byproduct: str | None = None, level: int = 1) -> Recipe:
-    return Recipe(
-        name=name,
-        display_name=name.removesuffix("Recipe"),
-        product=RecipeComponent("PickaxeItem", 1),
-        ingredients=[RecipeComponent("LeatherHideItem", hides), RecipeComponent("IronBarItem", 12)],
-        byproducts=[RecipeComponent(byproduct, 0.2)] if byproduct else [],
-        skill_name="BlacksmithSkill",
-        skill_level=level,
-        labor_cost=250,
-        craft_minutes=0.5,
+def _cs(name: str, iron: int = 12, level: int = 1, labor: int = 250) -> str:
+    """A minimal AutoGen recipe file, the shape the parser reads."""
+    return f"""
+    [RequiresSkill(typeof(BlacksmithSkill), {level})]
+    public partial class {name}Recipe : RecipeFamily
+    {{
+        public {name}Recipe()
+        {{
+            var recipe = new Recipe();
+            recipe.Init(
+                name: "{name}",
+                displayName: Localizer.DoStr("{name}"),
+                ingredients: new List<IngredientElement>
+                {{
+                    new IngredientElement(typeof(IronBarItem), {iron}, typeof(BlacksmithSkill)),
+                }},
+                items: new List<CraftingElement>
+                {{
+                    new CraftingElement<PickaxeItem>(1),
+                }});
+            this.LaborInCalories = CreateLaborInCaloriesValue({labor}, typeof(BlacksmithSkill));
+            this.CraftMinutes = CreateCraftTimeValue(
+                beneficiary: typeof({name}Recipe), start: 0.5f, skillType: typeof(BlacksmithSkill));
+            CraftingComponent.AddRecipe(tableType: typeof(AnvilObject), recipeFamily: this);
+        }}
+    }}
+"""
+
+
+ROOT = "mods/Mods/UserCode"
+
+
+def test_a_changed_recipe_shows_both_sides_and_the_field_that_moved(tmp_path: Path) -> None:
+    (row,) = balance_recipes.rows_for(
+        f"{ROOT}/AutoGen/Tool/Pickaxe.override.cs",
+        _cs("Pickaxe", iron=12),
+        _cs("Pickaxe", iron=6),
+        tmp_path,
+        balance_recipes.BASE_GAME,
     )
-
-
-def _index(kind: str, *made: Recipe) -> RecipeIndex:
-    return RecipeIndex(
-        fetched_at_iso="2026-12-28T00:00:00Z",
-        source="t",
-        source_kind=kind,
-        exported_at_iso="2026-12-28T09:03:23Z",
-        recipes=list(made),
-    )
-
-
-def test_a_changed_recipe_shows_both_sides_and_the_field_that_moved() -> None:
-    vanilla = _index(SOURCE_KIND_AUTOGEN, _recipe("Pickaxe", hides=8))
-    ours = _index(SOURCE_KIND_MODDED_EXPORT, _recipe("PickaxeRecipe", hides=4))
-    (row,) = balance.recipe_changes(vanilla, ours, {"PickaxeRecipe": "AnimalHusbandry"})
-    assert row["change"] == "changed"
-    assert row["mod"] == "AnimalHusbandry"
+    assert (row["mod"], row["baseline"]) == (balance.SERVER_OVERRIDE, "base game")
     assert row["fields"] == ["ingredients"]
-    assert row["vanilla"]["ingredients"][1]["quantity"] == 8
-    assert row["ours"]["ingredients"][1]["quantity"] == 4
+    assert row["vanilla"]["ingredients"][0]["quantity"] == 12
+    assert row["ours"]["ingredients"][0]["quantity"] == 6
 
 
-def test_a_recipe_the_base_game_lacks_is_new_and_an_unchanged_one_is_absent() -> None:
-    vanilla = _index(SOURCE_KIND_AUTOGEN, _recipe("Pickaxe"))
-    ours = _index(SOURCE_KIND_MODDED_EXPORT, _recipe("PickaxeRecipe"), _recipe("RawFishRecipe"))
-    (row,) = balance.recipe_changes(vanilla, ours, {})
-    assert (row["recipe"], row["change"], row["vanilla"], row["mod"]) == (
-        "RawFishRecipe",
-        "new",
-        None,
-        "unattributed",
+def test_labor_and_skill_changes_are_named_and_an_untouched_one_is_absent(tmp_path: Path) -> None:
+    rows = balance_recipes.rows_for(
+        f"{ROOT}/Smithing/Pickaxe.cs",
+        _cs("Pickaxe", level=3, labor=250) + _cs("Hammer"),
+        _cs("Pickaxe", level=1, labor=300) + _cs("Hammer"),
+        tmp_path,
+        balance_recipes.AS_IMPORTED,
     )
+    assert [(r["recipe"], r["mod"], r["fields"]) for r in rows] == [
+        ("Pickaxe", "Smithing", ["laborCost", "skill"])
+    ]
 
 
-def test_a_waste_byproduct_the_exporter_never_writes_is_not_a_server_change() -> None:
-    vanilla = _index(SOURCE_KIND_AUTOGEN, _recipe("Pickaxe", byproduct="Trash"))
-    ours = _index(SOURCE_KIND_MODDED_EXPORT, _recipe("PickaxeRecipe"))
-    assert balance.recipe_changes(vanilla, ours, {}) == []
+def test_a_recipe_the_baseline_lacks_is_the_mod_growing_not_a_change(tmp_path: Path) -> None:
+    rows = balance_recipes.rows_for(
+        f"{ROOT}/Smithing/Pickaxe.cs", _cs("Pickaxe"), _cs("Pickaxe") + _cs("Hammer"), tmp_path, "x"
+    )
+    assert rows == []
 
 
-def test_a_skill_gate_change_is_listed_and_a_server_override_is_named_as_one() -> None:
-    vanilla = _index(SOURCE_KIND_AUTOGEN, _recipe("Pickaxe", level=3))
-    ours = _index(SOURCE_KIND_MODDED_EXPORT, _recipe("PickaxeRecipe", level=1))
-    (row,) = balance.recipe_changes(vanilla, ours, {"PickaxeRecipe": "vanilla"})
-    assert row["fields"] == ["skill"]
-    assert row["mod"] == balance.SERVER_OVERRIDE
+def test_an_override_reads_its_vanilla_twin_at_the_same_path(tmp_path: Path) -> None:
+    twin = balance_recipes.vanilla_twin(f"{ROOT}/AutoGen/Block/AshlarBasalt.override.cs", tmp_path)
+    assert twin == tmp_path / "Mods/__core__/AutoGen/Block/AshlarBasalt.cs"
 
 
-def test_without_a_current_export_the_section_says_so_and_lists_nothing(
-    monkeypatch: pytest.MonkeyPatch,
+def _commit(repo: Path, message: str, when: str) -> None:
+    env = {
+        "GIT_AUTHOR_NAME": "t",
+        "GIT_AUTHOR_EMAIL": "t@example.invalid",
+        "GIT_COMMITTER_NAME": "t",
+        "GIT_COMMITTER_EMAIL": "t@example.invalid",
+        "GIT_AUTHOR_DATE": when,
+        "GIT_COMMITTER_DATE": when,
+        "PATH": os.environ["PATH"],
+    }
+    subprocess.run(["git", "-C", str(repo), "add", "-A"], check=True, env=env)
+    subprocess.run(["git", "-C", str(repo), "commit", "-qm", message], check=True, env=env)
+
+
+def test_the_page_reflects_an_edited_mod_file_against_its_first_commit_and_stamps_the_commit(
+    tmp_path: Path,
 ) -> None:
-    monkeypatch.setattr(balance, "load_recipe_index", lambda: _index(SOURCE_KIND_AUTOGEN))
-    section = balance.recipes_section()
-    assert section["state"] == "stale"
-    assert section["recipes"] == []
-    assert "out of date" in section["note"]
-
-
-def test_with_a_current_export_the_section_carries_its_date(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    ours = _index(SOURCE_KIND_MODDED_EXPORT, _recipe("PickaxeRecipe", hides=4))
-    vanilla = _index(SOURCE_KIND_AUTOGEN, _recipe("Pickaxe"))
-    monkeypatch.setattr(balance, "load_recipe_index", lambda: ours)
-    monkeypatch.setattr(balance, "load_vanilla_index", lambda: vanilla)
-    section = balance.recipes_section("/none")
-    assert (section["state"], section["exportedAtISO"]) == ("current", "2026-12-28T09:03:23Z")
-    assert [r["recipe"] for r in section["recipes"]] == ["PickaxeRecipe"]
-
-
-def test_the_vanilla_graph_loads_apart_from_whatever_the_server_serves() -> None:
-    index = recipes.load_vanilla_index()
-    assert index is not None and index.source_kind == SOURCE_KIND_AUTOGEN
+    repo = tmp_path / "ops"
+    mod = repo / ROOT / "Smithing"
+    mod.mkdir(parents=True)
+    subprocess.run(["git", "-C", str(repo), "init", "-q", "-b", "main"], check=True)
+    (mod / "Pickaxe.cs").write_text(_cs("Pickaxe", iron=12))
+    (mod / "Untouched.cs").write_text(_cs("Hammer"))
+    _commit(repo, "import", "2026-12-01T00:00:00Z")
+    (mod / "Pickaxe.cs").write_text(_cs("Pickaxe", iron=6))
+    _commit(repo, "balance", "2026-12-20T12:00:00Z")
+    (tmp_path / "vanilla").mkdir()
+    payload = balance_recipes.build(repo, tmp_path / "vanilla")
+    (row,) = payload["recipes"]
+    assert (row["recipe"], row["baseline"], row["fields"]) == (
+        "Pickaxe",
+        "as imported",
+        ["ingredients"],
+    )
+    assert payload["source"]["committedAt"] == "2026-12-20T12:00:00Z"
+    assert len(payload["source"]["commit"]) >= 7
 
 
 def test_the_route_serves_both_sections() -> None:
     body = TestClient(create_app()).get("/preview/balance.json").json()
     assert set(body) == {"settings", "recipes"}
     assert body["settings"]["source"]["commit"]
-    assert body["recipes"]["state"] in {"current", "stale"}
+    assert body["recipes"]["available"] is True
+    assert body["recipes"]["source"]["commit"]
+    assert body["recipes"]["recipes"]
+
+
+def test_every_listed_recipe_differs_in_a_named_field_and_names_its_baseline() -> None:
+    for row in balance.recipes_section()["recipes"]:
+        assert row["fields"]
+        assert row["baseline"] in {"base game", "as imported"}
+        assert row["mod"]
 
 
 def _configs(tmp_path: Path) -> Path:

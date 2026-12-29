@@ -43,17 +43,16 @@ export interface RecipeChange {
   recipe: string
   displayName: string
   mod: string
-  change: "changed" | "new"
-  vanilla: RecipeSide | null
+  // What `vanilla` is: the base game's file, or the mod as first committed.
+  baseline: "base game" | "as imported"
+  vanilla: RecipeSide
   ours: RecipeSide
   fields: RecipeField[]
 }
 
 export interface BalanceRecipes {
-  state: "current" | "stale"
-  note: string | null
-  exportedAtISO: string | null
-  modAttribution?: boolean
+  available: boolean
+  source: { commit: string; committedAt: string } | null
   recipes: RecipeChange[]
 }
 
