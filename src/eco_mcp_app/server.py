@@ -314,6 +314,7 @@ def to_government_payload(
         "titles": titles,
         "elections": elections,
         "active_laws_count": active_laws_count,
+        "active_laws": [{"name": law.get("Name") or "?"} for law in active_laws],
         "shortest_law": shortest_law,
         "longest_law": longest_law,
     }
@@ -378,6 +379,8 @@ def _format_government_markdown(
         lines.append("_No active elections._")
     lines.append("")
     lines.append(f"Active laws: **{payload['active_laws_count']}**")
+    for law in payload.get("active_laws") or []:
+        lines.append(f"- {law['name']}")
     if payload.get("shortest_law"):
         lines.append(f"- shortest: {payload['shortest_law']['name']}")
     if payload.get("longest_law"):
@@ -2527,7 +2530,9 @@ def build_server(
             # settlements and titles grow with the world and with government.
             # `scope` and `active_laws_count` above were computed from every row.
             settlements_total = len(gov_payload["settlements"])
-            _bound_rows(gov_payload, _resolve_limit(arguments or {}), "settlements", "titles")
+            _bound_rows(
+                gov_payload, _resolve_limit(arguments or {}), "settlements", "titles", "active_laws"
+            )
             return CallToolResult(
                 content=[
                     TextContent(
