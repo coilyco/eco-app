@@ -50,6 +50,7 @@ import httpx
 from .crafting import _normalize_admin_base, _now_iso, prettify_eco_name
 from .store_match import NEAR_MARGIN as _NEAR_MARGIN
 from .store_match import NEAR_SUGGESTIONS as _NEAR_SUGGESTIONS
+from .store_match import handle_closeness as _handle_closeness
 from .store_match import norm_store as _norm_store
 from .store_match import store_closeness as _store_closeness
 from .trades import SECONDS_PER_DAY, _label, fetch_parsed_trades
@@ -124,6 +125,7 @@ def _near_stores(priced: Iterable[ShelfOffer], query: str) -> list[tuple[float, 
             _store_closeness(query, o.store_name or o.store_label),
             _store_closeness(query, o.store_label),
             _store_closeness(query, o.owner),
+            _handle_closeness(query, o.owner),
         )
         if score > 0 and score > best.get(o.store_key, (0.0, o))[0]:
             best[o.store_key] = (score, o)
@@ -543,8 +545,8 @@ def build_logistics(
             near = suggestions[0][1]
             report.store_resolved_from = resolved_from
             report.warnings.append(
-                f"no store is named {resolved_from!r}. Showing the closest, {near.store_label}. "
-                "Say so if that is not the store meant."
+                f"no store is named {resolved_from!r}. The shelf is the closest store's, "
+                f"{near.store_label}."
             )
         elif suggestions:
             report.store_suggestions = [
@@ -552,9 +554,9 @@ def build_logistics(
                 for score, o in suggestions
             ]
             report.warnings.append(
-                f"no store is named {store!r}. Closest: "
+                f"no store is named {store!r}. The closest store names are: "
                 + "; ".join(f"{o.store_label}" for _, o in suggestions)
-                + ". Ask again with one of those names."
+                + "."
             )
         # The shelf counts every line the matched stores hold, free ones included.
         report.total_offers = len(kept_shelf)
@@ -585,8 +587,8 @@ def build_logistics(
                 if known
                 else "No store has an offer at all yet. "
             )
-            + "This is a lookup miss, not an empty store. Try part of the store's name "
-            "or its owner's handle."
+            + "This is a lookup miss, not an empty store. Store names match on a part of "
+            "the name or the owner's handle."
         )
     elif report.total_offers == 0 and want_store is not None:
         # The store exists, so the item or currency filter is what emptied it.

@@ -194,14 +194,51 @@ def test_two_equally_near_stores_are_offered_not_guessed() -> None:
     assert report.store_resolved_from is None
     offered = {s["store"] for s in report.store_suggestions}
     assert offered == {"quillfeather's Food Coming Soon", "tarnbright's Food Coming Soon"}
-    assert any("Closest" in w for w in report.warnings)
-    assert "Closest" in logistics_markdown(report)
+    assert any("closest store names are" in w for w in report.warnings)
+    assert "closest store names are" in logistics_markdown(report)
 
 
 def test_a_typo_in_an_owner_handle_is_near_too() -> None:
     report = _board("quillfeathor", twin=False)
     assert report.store_resolved_from == "quillfeathor"
     assert report.stores[0]["owner"] == "quillfeather"
+
+
+@pytest.mark.parametrize(
+    "query", ["itemquillfeather", "itemquillfeather's Store", "itemquillfeather's Food Coming"]
+)
+def test_an_owner_handle_with_a_word_glued_on_still_reaches_that_owners_store(
+    query: str,
+) -> None:
+    # The model read "List every item yourock17's Store ..." as the name "itemyourock17" (COI-6392).
+    report = _board(query, twin=False)
+    assert report.stores_matched == 1 and report.store_resolved_from == query
+    assert report.stores[0]["owner"] == "quillfeather"
+
+
+def test_an_owner_with_two_stores_gets_both_named_as_the_closest() -> None:
+    unlisted: dict[str, dict[str, int]] = {}
+    stores = [
+        *_fixture_stores(twin=False),
+        _store("Second Shelf", "quillfeather", [_line("Lumber", 0.7, 5)]),
+    ]
+    report = build_logistics(
+        parse_live_stores(stores, unlisted), store="itemquillfeather", unlisted=unlisted
+    )
+    assert report.stores_matched == 0 and report.store_resolved_from is None
+    assert {s["store"] for s in report.store_suggestions} == {
+        "quillfeather's Food Coming Soon",
+        "quillfeather's Second Shelf",
+    }
+
+
+def test_a_short_handle_inside_a_longer_word_is_not_near() -> None:
+    unlisted: dict[str, dict[str, int]] = {}
+    stores = [_store("Bakery", "bob", [_line("Bread", 1.0, 5)])]
+    report = build_logistics(
+        parse_live_stores(stores, unlisted), store="bobsled racing", unlisted=unlisted
+    )
+    assert report.stores_matched == 0 and report.store_suggestions == []
 
 
 @pytest.mark.parametrize("query", ["nobody home", "pizza", "Food Truck Rally"])
