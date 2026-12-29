@@ -246,6 +246,17 @@
       "title": "Terrace farms",
       "description": "Ice Dragon's terrace farms and bridge in Phantom Springs, cycle 14, captured from 315 frames as a Gaussian splat of 616,523 points.",
       "note": "A Gaussian splat of Ice Dragon's cycle 14 terrace farms, with a still (COI-2541). Indexed on Kai's say, matching the castle."
+    },
+    {
+      "path": "/cycle-16/bridge",
+      "previewTitle": "The stone bridge in 3D // cycle 16 // 188 frames // 482,330 splats",
+      "component": "BridgeSplat",
+      "crawl": "noindex",
+      "image": "/og/cycle-16-bridge.png",
+      "art": "bridge.jpg",
+      "title": "Stone bridge",
+      "description": "A mortared-stone bridge on piers over the river south-east of Riverton, cycle 16, captured from 188 frames as a Gaussian splat.",
+      "note": "TEMPORARY (COI-6309). Not indexed, not linked from the homepage, the nav or /cycle-14, and not under /cycle-14, so the index leaves it out. Comes down on 2027-01-27 with its splat unless Kai keeps it. Removal list: docs/frontend/bridge-splat.md."
     }
   ],
   "redirects": [
