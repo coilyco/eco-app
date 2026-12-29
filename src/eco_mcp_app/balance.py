@@ -12,7 +12,7 @@ import json
 from typing import Any
 
 from .balance_groups import group_rows
-from .recipes import Recipe, RecipeComponent, _bundled_data_path, _seed_tags, load_recipe_index
+from .recipes import Recipe, RecipeComponent, _bundled_data_path, known_tags, load_recipe_index
 
 _SETTINGS_FILENAME = "balance_settings.json"
 _RECIPES_FILENAME = "balance_recipes.json"
@@ -70,10 +70,7 @@ def settings_section() -> dict[str, Any]:
 def _tags() -> tuple[dict[str, list[str]], dict[str, int]]:
     """Every tag with its member items, and how many recipes make a product in each."""
     index = load_recipe_index()
-    tags: dict[str, set[str]] = {}
-    for source in (index.tags, _seed_tags()):
-        for name, members in source.items():
-            tags.setdefault(name, set()).update(members)
+    tags = {name: set(members) for name, members in known_tags(index).items()}
     made = [r.product.item for r in index.recipes]
     counts = {name: sum(item in members for item in made) for name, members in tags.items()}
     return {name: sorted(members) for name, members in tags.items()}, counts

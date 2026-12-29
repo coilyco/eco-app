@@ -822,11 +822,30 @@ def _seed_tags() -> dict[str, list[str]]:
     return _SEED_TAGS
 
 
+# Pre-14 tags the seed still carries, listing the retired `<Tier>UpgradeLvl1-4Item` modules. The
+# 14.x graph replaces them with BasicModule, AdvancedModule and ModernModule, so they never fill in.
+_RETIRED_SEED_TAGS = frozenset({"BasicUpgrade", "AdvancedUpgrade", "ModernUpgrade"})
+
+
+def known_tags(index: RecipeIndex | None = None) -> dict[str, list[str]]:
+    """Every tag with its members: the loaded graph's, then seed tags the graph lacks (COI-6393).
+
+    A tag the graph declares keeps only the graph's members, so the pre-14 seed never adds stale
+    items to it. The seed fills in tags no class declares directly, like `Food` and `Skill Books`,
+    which Eco assigns through a base class the AutoGen parse cannot see.
+    """
+    tags = dict((index or load_recipe_index()).tags)
+    for name, members in _seed_tags().items():
+        if name not in tags and name not in _RETIRED_SEED_TAGS:
+            tags[name] = members
+    return tags
+
+
 def resolve_tag(word: str | None) -> tuple[str, list[str]] | None:
     """Eco's own tag a word names, with its member item ids, or None.
 
     `food`, `Raw Food`, `rawfood` and `vegetables` all resolve. The loaded graph's tags
-    win over the vanilla seed's, so a modded server's tag carries its modded members.
+    replace the vanilla seed's, so a modded server's tag carries its modded members.
     """
     key = _norm_key(word or "")
     if not key:
@@ -838,11 +857,11 @@ def resolve_tag(word: str | None) -> tuple[str, list[str]] | None:
         forms.append(key[:-2])
     if key.endswith("s"):
         forms.append(key[:-1])
-    for tags in (load_recipe_index().tags, _seed_tags()):
-        by_key = {_norm_key(name): name for name, members in tags.items() if members}
-        for form in forms:
-            if name := by_key.get(form):
-                return name, list(tags[name])
+    tags = known_tags()
+    by_key = {_norm_key(name): name for name, members in tags.items() if members}
+    for form in forms:
+        if name := by_key.get(form):
+            return name, list(tags[name])
     return None
 
 
@@ -920,13 +939,8 @@ def edible_members(tag_members: list[str]) -> dict[str, Any]:
 
 
 def item_tags(item_id: str) -> set[str]:
-    """Every tag, from the loaded graph or the vanilla seed, that lists this item id."""
-    return {
-        name
-        for tags in (load_recipe_index().tags, _seed_tags())
-        for name, members in tags.items()
-        if item_id in members
-    }
+    """Every tag, from the loaded graph or the seed tags it lacks, that lists this item id."""
+    return {name for name, members in known_tags().items() if item_id in members}
 
 
 def _match_options(index: RecipeIndex, axis: str) -> dict[str, str]:
