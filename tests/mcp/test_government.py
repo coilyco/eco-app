@@ -336,3 +336,41 @@ async def test_call_tool_get_government_handles_upstream_error() -> None:
     blocks = result.root.content
     assert isinstance(blocks[0], mt.TextContent)
     assert "unreachable" in blocks[0].text.lower()
+
+
+def _law(name: str, state: str = "Active") -> dict[str, Any]:
+    return {"Description": _LAW_DESC, "Id": 9, "Name": name, "State": state}
+
+
+def test_payload_names_every_active_law_and_no_summary_field() -> None:
+    laws = [_law("Hunting Law"), _law("Common Law"), _law("Old Law", "Removed")]
+    payload = to_government_payload({"titles": _FAKE_TITLES, "elections": [], "laws": laws})
+    assert payload["active_laws"] == [{"name": "Hunting Law"}, {"name": "Common Law"}]
+    assert payload["active_laws_count"] == 2
+    # shortest_law and longest_law stay as they were, beside the list.
+    assert payload["shortest_law"] is not None
+    assert payload["longest_law"] is not None
+
+
+def test_markdown_lists_the_law_names_under_the_count() -> None:
+    laws = [_law("Hunting Law"), _law("Common Law")]
+    payload = to_government_payload({"titles": _FAKE_TITLES, "elections": [], "laws": laws})
+    md = _format_government_markdown(payload)
+    assert "Active laws: **2**" in md
+    assert "- Hunting Law" in md
+    assert "- Common Law" in md
+
+
+@pytest.mark.asyncio
+@respx.mock
+async def test_call_tool_bounds_the_law_names_and_keeps_the_count() -> None:
+    _mock_all(laws=[_law(f"Law {i}") for i in range(7)])
+    handler = build_server().request_handlers[mt.CallToolRequest]
+    req = mt.CallToolRequest(
+        method="tools/call",
+        params=mt.CallToolRequestParams(name="get_government", arguments={"limit": 3}),
+    )
+    payload = json.loads((await handler(req)).root.content[1].text)
+    assert payload["active_laws_count"] == 7
+    assert [law["name"] for law in payload["active_laws"]] == ["Law 0", "Law 1", "Law 2"]
+    assert any("active_laws: showing 3 of 7" in w for w in payload["warnings"])
