@@ -18,7 +18,7 @@ from eco_mcp_app.reply_templates import MAX_REPLY_CHARS, REPLY_TEMPLATES, render
 from eco_mcp_app.server import _recipe_items, build_server
 from eco_mcp_app.vocab import ARGS_META_KEY, STAGES_URI
 
-LIVE = norms.LiveContext(stage="Modern 4", cycle=14)
+LIVE = norms.LiveContext(stage="Modern", cycle=14)
 
 
 @pytest.fixture(scope="module")
@@ -154,41 +154,42 @@ def test_shorthand_naming_no_item_says_what_it_means(
 def test_the_shorthand_in_a_phrase_qualifies_and_the_rest_is_the_item(real: norms.Norms) -> None:
     out = _ask(real, "iron at au3")
     got = (out["resolved"], out["stage"], out["stageShorthand"])
-    assert got == ("Iron Bar", "Advanced 3", "AU3")
-    assert out["reply"].startswith("Iron Bar at Advanced 3 (AU3): 0.94 (38 trades) median Spectres")
+    assert got == ("Iron Bar", "Advanced", "AU3")
+    assert out["reply"].startswith("Iron Bar at Advanced (AU3): 0.83 (531 trades) median Spectres")
     assert "not your cost to craft with that module" in out["reply"]
     assert out == _ask(real, "iron", stage="au3") | {"query": "iron at au3"}
 
 
 def test_a_qualifier_below_the_floor_prices_nothing_there(real: norms.Norms) -> None:
-    out = _ask(real, "nylon fabric at MU0")
+    out = _ask(real, "fiberglass at MU0")
     assert (out["resolved"], out["stage"], out["firstTradedStage"]) == (
-        "Nylon Fabric",
-        "Advanced 4",
-        "Modern 1",
+        "Fiberglass",
+        "Advanced",
+        "Modern",
     )
     assert out["reply"].startswith(
-        "Nylon Fabric was never traded before Modern 1, so nothing at Advanced 4 (MU0), "
+        "Fiberglass was never traded before Modern, so nothing at Advanced (MU0), "
         "the market price at that world stage, not your cost to craft with that module."
     )
 
 
 def test_a_5_qualifies_as_its_tiers_4(real: norms.Norms) -> None:
     out = _ask(real, "bricks at bu5")
-    assert (out["resolved"], out["stage"]) == ("Brick", "Basic 4")
-    assert out["reply"].startswith("Brick at Basic 4 (BU5): ")
+    assert (out["resolved"], out["stage"]) == ("Brick", "Basic")
+    assert out["reply"].startswith("Brick at Basic (BU5): ")
 
 
 def test_every_shorthand_reply_fits_the_template_cap(real: norms.Norms) -> None:
     words = [e["name"] for e in upgrade_words.pseudo_entries()]
-    words += ["iron at au3", "nylon fabric at MU0", "bricks at bu5", "hewn logs at smu4"]
+    words += ["iron at au3", "fiberglass at MU0", "bricks at bu5", "hewn logs at smu4"]
     over = {w: len(r) for w in words if len(r := _ask(real, w)["reply"]) > 280}
     assert over == {}
 
 
 def test_the_stage_vocabulary_maps_each_token_to_its_stage() -> None:
     by_alias = {a: e["name"] for e in upgrade_words.stage_vocabulary() for a in e["aliases"]}
-    assert by_alias["mu0"] == "Advanced 4" and by_alias["au 5"] == "Advanced 4"
+    assert by_alias["mu0"] == "Advanced" and by_alias["au 5"] == "Advanced"
+    assert by_alias["Advanced 2"] == "Advanced"
     assert by_alias["bu0"] == "none" and "sbu5" not in by_alias
 
 
@@ -210,10 +211,12 @@ async def _tool_reply(arguments: dict[str, Any]) -> dict[str, Any]:
 async def test_the_tool_takes_stage_as_its_own_argument() -> None:
     by_arg = await _tool_reply({"item": "iron", "stage": "au3"})
     in_phrase = await _tool_reply({"item": "iron at au3"})
-    assert (by_arg["resolved"], by_arg["stage"]) == ("Iron Bar", "Advanced 3")
+    assert (by_arg["resolved"], by_arg["stage"]) == ("Iron Bar", "Advanced")
     assert by_arg["reply"] == in_phrase["reply"]
-    ladder = await _tool_reply({"item": "iron", "stage": "Advanced 3"})
-    assert ladder["reply"].startswith("Iron Bar at Advanced 3: ")
+    ladder = await _tool_reply({"item": "iron", "stage": "Advanced"})
+    assert ladder["reply"].startswith("Iron Bar at Advanced: ")
+    legacy = await _tool_reply({"item": "iron", "stage": "Advanced 3"})
+    assert legacy["stage"] == "Advanced"
 
 
 async def test_the_tool_schema_and_meta_advertise_stage() -> None:
@@ -240,7 +243,7 @@ async def test_the_stage_vocabulary_is_served_and_holds_no_item_word() -> None:
     assert isinstance(contents[0], mt.TextResourceContents)
     entries = json.loads(contents[0].text)["entries"]
     by_alias = {a: e["name"] for e in entries for a in e["aliases"]}
-    assert by_alias["au3"] == "Advanced 3" and by_alias["sbu4"] == "Basic 4"
+    assert by_alias["au3"] == "Advanced" and by_alias["sbu4"] == "Basic"
     # A stage is never an item: no stage entry is named like one of the 24 upgrade items.
     assert not {e["name"] for e in entries} & {"Advanced Upgrade 3", "Basic Upgrade 4"}
 
@@ -249,9 +252,9 @@ def test_the_template_fills_item_and_stage_and_fits_the_cap(real: norms.Norms) -
     templates = REPLY_TEMPLATES["price_by_stage"]
     # What matchVocab hands the template for "iron at au3": item and stage, never `au3` as item.
     payload = _ask(real, "iron", stage="au3")
-    both = render_reply(templates, payload, {"item": "Iron Bar", "stage": "Advanced 3"})
+    both = render_reply(templates, payload, {"item": "Iron Bar", "stage": "Advanced"})
     assert both is not None
-    assert both == payload["reply"] and both.startswith("Iron Bar at Advanced 3 (AU3): 0.94")
+    assert both == payload["reply"] and both.startswith("Iron Bar at Advanced (AU3): 0.83")
     assert len(both) <= MAX_REPLY_CHARS
     assert render_reply(templates, payload, {"item": "Iron Bar"}) == payload["reply"]
 
@@ -263,7 +266,7 @@ def test_the_item_vocabulary_carries_shorthand_but_not_a_ladder_stage(real: norm
     assert by_alias["au3"] == "Advanced Upgrade 3"
     assert by_alias["sbu 4"] == "Scholars Basic Upgrade 4"
     assert by_alias["mining bu5"] == "Mining Basic Upgrade"
-    assert "Advanced 3" not in {e["name"] for e in entries}
+    assert "Advanced" not in {e["name"] for e in entries}
 
 
 @pytest.mark.parametrize("word", ["mu5", "au5", "bu5"])

@@ -399,9 +399,10 @@ def build_norms(raws: list[Path], latest_cycle: int) -> dict:
                 "`boundary` names the method. Cycles are numbered back from the anchor."
             ),
             "stageLag": (
-                "A stage is the highest upgrade traded so far in the cycle, so it trails the "
-                "world's true tech level by the time between an upgrade's first craft and its "
-                "first trade. `stageOnsetDay` gives when each stage was first traded."
+                "A stage is the tier (Basic, Advanced, Modern) of the highest upgrade module "
+                "traded so far in the cycle (COI-6393), so it trails the world's true tech "
+                "level by the time between an upgrade's first craft and its first trade. "
+                "`stageOnsetDay` gives when each stage was first traded."
             ),
             "basket": result["basket"],
         },

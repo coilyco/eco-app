@@ -20,14 +20,14 @@
    "norm": {
     "basis": "stage",
     "currency": "Spectres",
-    "currencyN": 22,
+    "currencyN": 59,
     "cycle": 14,
-    "cycles": 11,
-    "median": 2.0,
-    "n": 104,
-    "p25": 1.61,
-    "p75": 2.0,
-    "referencePrice": 0.9494
+    "cycles": 12,
+    "median": 2.25,
+    "n": 256,
+    "p25": 2.0,
+    "p75": 2.5,
+    "referencePrice": 1.6182
    },
    "opportunity": 86.4,
    "sellTo": {
@@ -68,14 +68,14 @@
    "norm": {
     "basis": "stage",
     "currency": "Racines",
-    "currencyN": 11,
+    "currencyN": 12,
     "cycle": 14,
-    "cycles": 9,
+    "cycles": 12,
     "median": 14.0,
-    "n": 108,
-    "p25": 10.5,
+    "n": 318,
+    "p25": 12.25,
     "p75": 14.0,
-    "referencePrice": 8.9301
+    "referencePrice": 8.9963
    },
    "opportunity": 77.0,
    "sellTo": {
@@ -106,15 +106,15 @@
    "norm": {
     "basis": "stage",
     "currency": "Spectres",
-    "currencyN": 77,
+    "currencyN": 86,
     "cycle": 14,
-    "cycles": 9,
+    "cycles": 12,
     "median": 0.05,
-    "multiple": 0.48,
-    "n": 197,
+    "multiple": 0.2,
+    "n": 381,
     "p25": 0.05,
     "p75": 0.05,
-    "referencePrice": 0.0208
+    "referencePrice": 0.0499
    },
    "offers": [
     {
@@ -154,15 +154,15 @@
    "norm": {
     "basis": "stage",
     "currency": "Spectres",
-    "currencyN": 10,
+    "currencyN": 15,
     "cycle": 14,
-    "cycles": 8,
+    "cycles": 12,
     "median": 0.1,
     "multiple": 0.1,
-    "n": 55,
+    "n": 129,
     "p25": 0.1,
     "p75": 0.1,
-    "referencePrice": 0.1
+    "referencePrice": 0.1012
    },
    "offers": [
     {
@@ -195,13 +195,13 @@
    "norm": {
     "basis": "stage",
     "currency": "Spectres",
-    "currencyN": 9,
+    "currencyN": 13,
     "cycle": 14,
-    "cycles": 6,
+    "cycles": 11,
     "median": 0.04,
     "multiple": 0.25,
-    "n": 43,
-    "p25": 0.01,
+    "n": 145,
+    "p25": 0.03,
     "p75": 0.04,
     "referencePrice": 0.04
    },
@@ -222,15 +222,15 @@
    "norm": {
     "basis": "stage",
     "currency": "Spectres",
-    "currencyN": 25,
+    "currencyN": 26,
     "cycle": 14,
-    "cycles": 11,
+    "cycles": 12,
     "median": 0.05,
-    "multiple": 2.0,
-    "n": 270,
+    "multiple": 2.22,
+    "n": 567,
     "p25": 0.05,
     "p75": 0.05,
-    "referencePrice": 0.02
+    "referencePrice": 0.018
    },
    "sellerCount": 1,
    "sources": [
@@ -246,8 +246,8 @@
   "referenceBasis": "cycle",
   "referenceCurrency": "Spectres",
   "referenceCurrencyId": "2533707",
-  "source": "#eco-trades 2024-11-09 to 2026-12-22, 224,337 trade lines",
-  "stage": "Modern 4"
+  "source": "#eco-trades 2024-11-09 to 2026-12-29, 228,531 trade lines",
+  "stage": "Modern"
  },
  "resale": [
   {
@@ -258,10 +258,10 @@
    "itemPretty": "Modern Upgrade Lvl3",
    "norm": {
     "basis": "stage",
-    "cycles": 4,
-    "multiple": 1.76,
-    "n": 13,
-    "referencePrice": 201.0578
+    "cycles": 5,
+    "multiple": 1.45,
+    "n": 31,
+    "referencePrice": 244.4091
    },
    "offers": [
     {
@@ -288,15 +288,15 @@
    "norm": {
     "basis": "stage",
     "currency": "Spectres",
-    "currencyN": 7,
+    "currencyN": 5,
     "cycle": 14,
-    "cycles": 7,
+    "cycles": 10,
     "median": 400.0,
-    "multiple": 0.69,
-    "n": 25,
-    "p25": 390.0,
-    "p75": 458.605,
-    "referencePrice": 433.605
+    "multiple": 0.75,
+    "n": 109,
+    "p25": 400.0,
+    "p75": 467.21,
+    "referencePrice": 399.9999
    },
    "offers": [
     {
@@ -336,15 +336,15 @@
    "norm": {
     "basis": "stage",
     "currency": "Spectres",
-    "currencyN": 23,
+    "currencyN": 53,
     "cycle": 14,
-    "cycles": 7,
+    "cycles": 10,
     "median": 0.1,
-    "multiple": 0.79,
-    "n": 56,
+    "multiple": 1.08,
+    "n": 167,
     "p25": 0.1,
-    "p75": 0.1,
-    "referencePrice": 0.1526
+    "p75": 0.12,
+    "referencePrice": 0.1111
    },
    "overMedianPct": null,
    "reason": "no_supply",
@@ -377,15 +377,15 @@
    "norm": {
     "basis": "stage",
     "currency": "Spectres",
-    "currencyN": 5,
+    "currencyN": 6,
     "cycle": 14,
-    "cycles": 6,
+    "cycles": 11,
     "median": 0.1,
-    "multiple": 1.2,
-    "n": 21,
+    "multiple": 0.74,
+    "n": 90,
     "p25": 0.1,
     "p75": 0.1,
-    "referencePrice": 0.1
+    "referencePrice": 0.1629
    },
    "overMedianPct": null,
    "reason": "no_supply",

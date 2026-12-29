@@ -1,6 +1,6 @@
 """One item word to one Eco item and its median price per upgrade stage
-(teable:coilyco/eco-app#8423). The expected figures are game-dev's prototype run
-against the bundled norms file at aacb6bf."""
+(teable:coilyco/eco-app#8423). The expected figures are the bundled norms file as rebuilt on
+coarse stage tiers (COI-6393)."""
 
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ from eco_mcp_app.reply_templates import MAX_REPLY_CHARS, REPLY_TEMPLATES, render
 from eco_mcp_app.server import _recipe_items, build_server
 from eco_mcp_app.vocab import PRICED_ITEMS_URI
 
-LIVE = norms.LiveContext(stage="Modern 4", cycle=14)
+LIVE = norms.LiveContext(stage="Modern", cycle=14)
 
 
 def _stage(norm: norms.Norms, word: str) -> dict[str, Any]:
@@ -81,23 +81,20 @@ def test_iron_matches_the_prototype(real: norms.Norms) -> None:
         "IronBarItem",
         "Spectres",
         14,
-        "Modern 4",
+        "Modern",
     )
     rows = {r["stage"]: (r["median"], r["n"]) for r in out["stages"]}
-    assert rows["Basic 2"] == (1.0, 28)
-    assert rows["Basic 4"] == (1.28, 348)
-    assert rows["Advanced 1"] == (0.86, 163)
-    assert rows["Modern 1"] == (0.41, 278)
-    assert rows["Modern 2"] == (0.55, 136)
-    assert rows["Modern 4"] == (0.55, 181)
+    assert rows["Basic"] == (1.18, 515)
+    assert rows["Advanced"] == (0.83, 531)
+    assert rows["Modern"] == (0.54, 625)
 
 
-@pytest.mark.parametrize(("word", "floor"), [("iron", "Basic 1"), ("hewn logs", "none")])
+@pytest.mark.parametrize(("word", "floor"), [("iron", "none"), ("hewn logs", "none")])
 def test_acceptance_items_price_every_stage_from_their_floor(
     real: norms.Norms, word: str, floor: str
 ) -> None:
-    # A guess beats silence. Iron's floor is a Basic 1 trade in a non-primary currency,
-    # which crossCycle alone would miss.
+    # A guess beats silence. Iron's floor is four no-upgrade trades, under MIN_N, so the
+    # none stage is estimated from Basic.
     out = _stage(real, word)
     assert out["firstTradedStage"] == floor
     start = norms.STAGES.index(floor)
@@ -110,17 +107,17 @@ def test_acceptance_items_price_every_stage_from_their_floor(
 def test_a_thin_stage_is_estimated_by_flat_carry_or_linear_interpolation(
     real: norms.Norms,
 ) -> None:
-    hewn = {r["stage"]: r for r in _stage(real, "hewn logs")["stages"]}
-    none = hewn["none"]
-    assert (none["median"], none["estimated"], none["n"]) == (0.5, True, 3)
-    upgrade = {r["stage"]: r["median"] for r in _stage(real, "Basic Upgrade 4")["stages"]}
-    # Advanced 3 has 3 trades, halfway between Advanced 2 and Advanced 4.
-    assert upgrade["Advanced 3"] == 205.95
-    assert (upgrade["Modern 2"], upgrade["Modern 3"]) == (171.93, 166.47)
+    iron = {r["stage"]: r for r in _stage(real, "iron")["stages"]}
+    # none has 4 trades, so Basic's median carries flat down to it.
+    assert (iron["none"]["median"], iron["none"]["estimated"], iron["none"]["n"]) == (1.18, True, 4)
+    sheep = {r["stage"]: r for r in _stage(real, "Sheep Mount")["stages"]}
+    # Advanced has 4 trades, halfway between Basic and Modern.
+    assert (sheep["Basic"]["median"], sheep["Modern"]["median"]) == (32.59, 22.24)
+    assert (sheep["Advanced"]["median"], sheep["Advanced"]["estimated"]) == (27.41, True)
 
 
 @pytest.mark.parametrize(
-    ("word", "floor"), [("Solar Generator", "Modern 1"), ("Combustion Engine", "Advanced 4")]
+    ("word", "floor"), [("Solar Generator", "Modern"), ("Combustion Engine", "Advanced")]
 )
 def test_nothing_is_priced_below_the_first_traded_stage(
     real: norms.Norms, word: str, floor: str
@@ -137,12 +134,7 @@ def test_solar_generator_carries_its_one_real_median_down_to_the_floor(
     rows = [
         (r["stage"], r["median"], r["estimated"]) for r in _stage(real, "solar panel")["stages"]
     ]
-    assert rows == [
-        ("Modern 1", 411.86, True),
-        ("Modern 2", 411.86, True),
-        ("Modern 3", 411.86, True),
-        ("Modern 4", 411.86, False),
-    ]
+    assert rows == [("Modern", 413.52, False)]
 
 
 def test_an_item_with_only_thin_stages_still_gets_estimates(real: norms.Norms) -> None:
@@ -157,8 +149,8 @@ def test_an_item_with_only_thin_stages_still_gets_estimates(real: norms.Norms) -
 
 def test_an_upgrade_name_is_the_item_not_a_stage(real: norms.Norms) -> None:
     rows = {r["stage"]: (r["median"], r["n"]) for r in _stage(real, "Basic Upgrade 4")["stages"]}
-    assert rows["Basic 4"] == (210.38, 13)
-    assert rows["Modern 4"] == (161.01, 19)
+    assert rows["Basic"] == (211.13, 13)
+    assert rows["Modern"] == (172.81, 45)
 
 
 def test_a_cycle_missing_from_the_file_prices_a_typical_cycle_and_says_so(
@@ -167,9 +159,9 @@ def test_a_cycle_missing_from_the_file_prices_a_typical_cycle_and_says_so(
     # Day 0 of a cycle has no trades to index, so a typical cycle stands in.
     out = real.price_by_stage("hewn log", norms.LiveContext(stage=None, cycle=99))
     rows = {r["stage"]: r["median"] for r in out["stages"]}
-    assert rows["Basic 4"] == 0.25 and all(v is not None for v in rows.values())
+    assert rows["Basic"] == 0.28 and all(v is not None for v in rows.values())
     assert out["basis"] == "typical-cycle" and out["currency"] is None
-    assert out["indexRange"] == [0.6834, 1.4638]
+    assert out["indexRange"] == [0.6815, 1.4601]
     assert "cycle 99 has no indexed trades yet" in out["basisNote"]
     assert out["reply"].startswith("Hewn Log typical credits by stage (trades, ~est.): ")
     assert "typical-cycle credits" in norms.price_by_stage_markdown(out)
@@ -209,9 +201,11 @@ async def _call(arguments: dict[str, Any]) -> tuple[mt.CallToolResult, str, dict
 async def test_the_tool_answers_through_mcp_with_one_line_per_stage() -> None:
     result, text, payload = await _call({"item": "hewn logs"})
     assert result.isError is False
-    assert text.startswith("**Hewn Log**") and "- Basic 4: 0.37 (178 trades)" in text
-    assert "- none: ~0.50 estimated (3 trades)" in text
+    assert text.startswith("**Hewn Log**") and "- Basic: 0.41 (436 trades)" in text
+    assert "- none: 0.46 (117 trades)" in text
     assert payload["resolved"] == "Hewn Log"
+    _, iron, _ = await _call({"item": "iron"})
+    assert "- none: ~1.18 estimated (4 trades)" in iron
     # No `norm`: it would carry a second median on another basis beside the stages.
     assert "norm" not in payload and "normContext" not in payload
 
@@ -227,10 +221,8 @@ def test_the_reply_template_renders_for_found_and_missing(real: norms.Norms) -> 
     templates = REPLY_TEMPLATES["price_by_stage"]
     found = render_reply(templates, _stage(real, "hewn logs"), {"item": "Hewn Log"})
     assert found == (
-        "Hewn Log median Spectres by stage (trades, ~est.): no upgrade ~0.50. "
-        "Basic 1 0.50 (9), 2 0.50 (169), 3 0.43 (21), 4 0.37 (178). "
-        "Advanced 1 0.33 (90), 2 0.30 (76), 3 0.31 (37), 4 0.28 (132). "
-        "Modern 1 0.35 (192), 2 0.30 (55), 3 0.31 (19), 4 0.24 (149)."
+        "Hewn Log median Spectres by stage (trades, ~est.): no upgrade 0.46 (117). "
+        "Basic 0.41 (436). Advanced 0.33 (335). Modern 0.33 (415)."
     )
     missing = render_reply(templates, _stage(real, "glorbnite"), {"item": "glorbnite"})
     assert missing == "Couldn't match 'glorbnite' to one Eco item."
