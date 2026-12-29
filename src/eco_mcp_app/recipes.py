@@ -964,6 +964,17 @@ def _match_options(index: RecipeIndex, axis: str) -> dict[str, str]:
         for name in index.by_station:
             _offer(name, name)
             _offer(prettify_eco_name(name), name)
+    elif axis == "ingredient":
+        for recipe in index.recipes:
+            for component in recipe.ingredients:
+                _offer(component.item, component.item)
+                if not component.is_tag:
+                    _offer(prettify_eco_name(component.item), component.item)
+        # An item a tag carries is a known name even when no recipe lists it directly.
+        for members in index.tags.values():
+            for member in members:
+                _offer(member, member)
+                _offer(prettify_eco_name(member), member)
     else:
         for name in index.by_product:
             _offer(name, name)
@@ -1038,9 +1049,10 @@ def filter_index(
     product: str | None = None,
     skill: str | None = None,
     station: str | None = None,
+    ingredient: str | None = None,
     narrow_maps: bool = True,
 ) -> dict[str, Any]:
-    """Serialize the index, optionally narrowed to one product / skill / station.
+    """Serialize the index, optionally narrowed to a product / skill / station / ingredient.
 
     The full graph is ~1,450 recipes; the recipes page (eco-app#98 B) will often
     want a slice. Filtering happens on the already-parsed index so the memo is
@@ -1054,12 +1066,18 @@ def filter_index(
     graph index — the recipes page needs it to populate its facet pickers.
     """
     payload = index.to_dict()
-    if not (product or skill or station):
+    if not (product or skill or station or ingredient):
         return payload
 
     warnings: list[str] = list(payload.get("warnings") or [])
     resolved: dict[str, str | None] = {}
-    for axis, value in (("product", product), ("skill", skill), ("station", station)):
+    axes = (
+        ("product", product),
+        ("skill", skill),
+        ("station", station),
+        ("ingredient", ingredient),
+    )
+    for axis, value in axes:
         if not value:
             resolved[axis] = None
             continue
@@ -1084,10 +1102,24 @@ def filter_index(
             return False
         if resolved["station"] and r["station"] != resolved["station"]:
             return False
+        if resolved["ingredient"] and not any(
+            c["item"] == resolved["ingredient"] for c in r["ingredients"]
+        ):
+            return False
         return True
 
     payload["recipes"] = [r for r in payload["recipes"] if _keep(r)]
     payload["counts"] = dict(payload["counts"], recipes=len(payload["recipes"]))
+    # An item is also taken by recipes that ask for a tag it carries, which a direct match
+    # leaves out. Say so beside the list, since the list alone reads as every use.
+    held_by = sorted(
+        t for t, members in payload["tags"].items() if resolved["ingredient"] in members
+    )
+    if resolved["ingredient"] and held_by:
+        warnings.append(
+            f"ingredient: {resolved['ingredient']} is also accepted through the tags "
+            f"{', '.join(held_by)}. Recipes that take one of those tags are not in this list."
+        )
     payload["warnings"] = warnings
     if narrow_maps:
         narrow_index_maps(payload)

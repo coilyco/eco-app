@@ -219,6 +219,42 @@ def test_filter_index_narrows_by_facet() -> None:
     assert by_skill["indexScope"] == "filtered"
 
 
+def test_filter_index_lists_the_recipes_that_use_an_ingredient() -> None:
+    index = build_recipe_index(_RAW)
+    for spelling in ("ShaleItem", "Shale"):
+        by_item = filter_index(index, ingredient=spelling)
+        assert {r["name"] for r in by_item["recipes"]} == {
+            "AshlarShaleRecipe",
+            "AshlarShaleKilnRecipe",
+        }
+    by_tag = filter_index(index, ingredient="Wood")
+    assert {r["name"] for r in by_tag["recipes"]} == {"AshlarShaleRecipe", "PlankRecipe"}
+
+
+def test_an_item_taken_only_through_a_tag_says_so_beside_an_empty_list() -> None:
+    index = build_recipe_index(_RAW)
+    payload = filter_index(index, ingredient="LumberItem")
+    assert payload["recipes"] == []
+    note = " ".join(payload["warnings"])
+    assert "LumberItem is also accepted through the tags Wood" in note
+    assert "no ingredient named" not in note
+
+
+def test_an_unknown_ingredient_is_a_named_miss_not_an_empty_list() -> None:
+    payload = filter_index(build_recipe_index(_RAW), ingredient="Zzzzz")
+    assert payload["recipes"] == []
+    assert any("no ingredient named 'Zzzzz'" in w for w in payload["warnings"])
+
+
+def test_the_live_graph_lists_every_recipe_that_uses_fir_log() -> None:
+    # COI-6396: "which recipes use Fir Log" got the first 50 recipes by name and no answer.
+    payload = filter_index(load_recipe_index(), ingredient="Fir Log")
+    names = {r["name"] for r in payload["recipes"]}
+    assert "CompositeFirLumber" in names and len(names) >= 5
+    assert all(any(c["item"] == "FirLogItem" for c in r["ingredients"]) for r in payload["recipes"])
+    assert any("also accepted through the tags" in w for w in payload["warnings"])
+
+
 def test_filter_index_can_keep_the_whole_graph_for_facet_pickers() -> None:
     """The recipes page needs every facet value, not just the matching ones."""
     index = build_recipe_index(_RAW)

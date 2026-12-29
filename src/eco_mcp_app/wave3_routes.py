@@ -54,6 +54,13 @@ class RecipesInput(BaseModel):
             'name, e.g. AnvilItem or "Anvil".'
         ),
     )
+    ingredient: str | None = Field(
+        default=None,
+        description=(
+            "Only recipes that take this item as an ingredient, which answers 'what uses X'. "
+            'Accepts the id or the display name, e.g. FirLogItem or "Fir Log".'
+        ),
+    )
     # The SPA's existing query params. `/preview/recipes.json` keeps its path and contract: the
     # recipes and cost pages pass these.
     cost: str | None = Field(
@@ -135,9 +142,8 @@ def register_wave3_routes(registry: DualRouteRegistry, invoke: ToolInvoker) -> N
             "Look up how to make things in Eco: each recipe's ingredients, products, "
             "required skill, crafting station, and craft time. Answers 'what do I need to "
             "make X' and 'what can I make at a sawmill'. Filter by product, skill, or "
-            "station, for example everything a workbench or a sawmill can make. Each recipe lists "
-            "its inputs, so the graph also shows what an item is "
-            "used in and which recipes consume a given item. For what making it costs in currency "
+            "station, for example everything a workbench or a sawmill can make. Filter by "
+            "ingredient to list the recipes that use an item. For what making it costs in currency "
             "use price_recipe. Summary-first, "
             "the full graph is ~1,450 recipes, so pass a filter or raise `limit`. The "
             "payload names its source "
