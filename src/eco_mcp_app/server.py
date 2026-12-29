@@ -2391,6 +2391,7 @@ def build_server(
                 product=product,
                 skill=args.get("skill"),
                 station=args.get("station"),
+                ingredient=args.get("ingredient"),
             )
 
             wants_cost = name == "price_recipe" or _is_truthy_arg(args.get("cost"))
@@ -2444,7 +2445,7 @@ def build_server(
                     _recipe_warn(
                         recipe_payload,
                         f"showing {limit} of {total:,} matching recipes; filter by product, "
-                        "skill or station, or raise `limit`",
+                        "skill, station or ingredient, or raise `limit`",
                     )
                     # The maps have to follow the truncation, or a 25-recipe
                     # answer still carries the whole 1,450-recipe index.
