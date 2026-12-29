@@ -47,7 +47,7 @@ from .mods import read_mods
 from .progression import fetch_history, history_markdown
 from .public_routes import STORES_MAX_JSON_BYTES, STORES_NESTED_LIMIT, STORES_ROW_LIMIT
 from .reply_templates import with_reply_templates
-from .store_match import missing_reply, norm_store, strip_rich_text
+from .store_match import missing_reply, strip_rich_text
 from .store_owner import live_roster, narrow_to_roster, owner_reply
 from .stores import directory_markdown, fetch_directory
 from .tech_progression import build_tech_progression, tech_progression_markdown
@@ -1404,30 +1404,6 @@ STORE_VIEW_FOR_SALE_ROWS = 25
 STORE_VIEW_WANTED_ROWS = 15
 
 
-def _narrow_to_named_store(offers: list[Any], query: str | None) -> tuple[list[Any], str | None]:
-    """Keep one store's lines when the query is exactly its name and others merely contain it.
-
-    "thejaxx's Store" is part of "thejaxx's Store Annex" too, but it names only the first.
-    Several stores whose names are equal, or a query that is nobody's whole name (an owner
-    handle), narrow nothing."""
-    want = norm_store(query or "")
-    if not want:
-        return offers, None
-    named: dict[str, str] = {}
-    for o in offers:
-        for label in (o.store_label, o.store_name):
-            if label and norm_store(strip_rich_text(label)) == want:
-                named[o.store_key] = strip_rich_text(o.store_label)
-    if len(named) != 1 or len({o.store_key for o in offers}) == 1:
-        return offers, None
-    key, label = next(iter(named.items()))
-    return (
-        [o for o in offers if o.store_key == key],
-        f"store={query!r} is also part of other store names. This is only {label}, "
-        "the one named exactly.",
-    )
-
-
 def _store_trade_view(
     report: Any, item_filter: dict[str, Any] | None
 ) -> tuple[dict[str, Any], str]:
@@ -1436,8 +1412,7 @@ def _store_trade_view(
     stores: dict[str, dict[str, Any]] = {}
     sell: list[Any] = []
     want: list[Any] = []
-    kept_offers, narrowed_to = _narrow_to_named_store(report.kept_offers, report.store_query)
-    for o in kept_offers:
+    for o in report.kept_offers:
         acc = stores.setdefault(
             o.store_key,
             {
@@ -1490,49 +1465,25 @@ def _store_trade_view(
         f"Lists are the {STORE_VIEW_FOR_SALE_ROWS} in-stock and {STORE_VIEW_WANTED_ROWS} wanted "
         "lines with the most quantity. Ask find_trade store=<store> item=<item> for one line."
     )
-    choices = [a["store"] for a in summary]
-    warnings = [f"store shelf: {lead}.", *report.warnings]
-    if many:
-        # A model read "top 25 across all stores" as one store's whole shelf and said only 2
-        # of 25 lines were there (COI-6354). Say the result is several stores and name each.
-        ambiguity = (
-            f"store={report.store_query!r} matched {len(choices):,} stores: "
-            + "; ".join(f"{a['store']} ({a['inStock']:,} in stock)" for a in summary)
-            + ". The lists below mix them and cut at the largest lines across all of them, so "
-            "they are not any one store's shelf. For one store's whole shelf call find_trade "
-            "with store set to its exact name: " + "; ".join(repr(c) for c in choices) + "."
-        )
-        warnings.insert(0, ambiguity)
-        narrower = (
-            f"{len(choices):,} stores matched, so the lists below mix them: the "
-            f"{STORE_VIEW_FOR_SALE_ROWS} in-stock and {STORE_VIEW_WANTED_ROWS} wanted lines with "
-            "the most quantity across all of them. Call find_trade with store set to one exact "
-            "name from storeChoices for that store's own shelf."
-        )
-    elif narrowed_to:
-        warnings.append(narrowed_to)
     payload: dict[str, Any] = {
         "view": "logistics",
         "fetchedAtISO": report.fetched_at_iso,
         "sourceBaseUrl": report.source_base_url,
         "live": report.live,
         "storeQuery": report.store_query,
-        "storesMatched": len(stores),
+        "storesMatched": report.stores_matched,
         "storeResolvedFrom": report.store_resolved_from,
-        **({"storeChoices": choices} if many else {}),
         "byStore": summary,
         "forSale": for_sale,
         "forSaleShown": f"{len(for_sale)} of {len(sell)}",
         "wanted": wanted,
         "wantedShown": f"{len(wanted)} of {len(want)}",
         "next": narrower,
-        "warnings": warnings,
+        "warnings": [f"store shelf: {lead}.", *report.warnings],
     }
     if item_filter:
         payload["itemFilter"] = item_filter
     md = [f"**Store shelf.** {lead}.", ""]
-    if many:
-        md += [f"**{len(choices):,} stores matched.** {warnings[0]}", ""]
     md.append(f"**In stock** ({len(for_sale)} of {len(sell)}, most quantity first):")
     md += [
         f"- {r['item']}: {r['quantity']:,g} at {r['price']:g} {r['currency']}"

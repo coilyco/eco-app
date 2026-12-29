@@ -54,13 +54,9 @@ def _big_shelf() -> list[dict[str, Any]]:
 
 
 async def _find_trade(
-    monkeypatch: pytest.MonkeyPatch,
-    arguments: dict[str, Any],
-    *,
-    model: bool = True,
-    shelves: list[dict[str, Any]] | None = None,
+    monkeypatch: pytest.MonkeyPatch, arguments: dict[str, Any], *, model: bool = True
 ) -> tuple[dict[str, Any], str, str]:
-    offers = parse_live_stores(shelves if shelves is not None else _big_shelf())
+    offers = parse_live_stores(_big_shelf())
 
     async def _fetch(**kwargs: Any) -> Any:
         return build_logistics(
@@ -148,101 +144,3 @@ def test_the_spa_over_rest_keeps_the_full_shelf(monkeypatch: pytest.MonkeyPatch)
     payload = r.json()
     assert "byStore" not in payload
     assert payload["stores"][0]["shelf"]
-
-
-def _owner_shelves() -> list[dict[str, Any]]:
-    """One owner with three stores, and a fourth of someone else (COI-6354)."""
-
-    def shop(name: str, owner: str, lines: int) -> dict[str, Any]:
-        return {
-            "name": name,
-            "owner": owner,
-            "currency": "Credit",
-            "offers": [_line(f"Thing{i}Item", 0.5, 100 + i) for i in range(lines)],
-        }
-
-    return [
-        shop("Depot", "Jaxx", 40),
-        shop("Store", "Jaxx", 30),
-        shop("Store Annex", "Jaxx", 3),
-        shop("Other", "Someone", 5),
-    ]
-
-
-@pytest.mark.asyncio
-async def test_an_owner_handle_matching_several_stores_names_each_one(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    payload, markdown, _ = await _find_trade(
-        monkeypatch, {"store": "Jaxx"}, shelves=_owner_shelves()
-    )
-
-    assert payload["storesMatched"] == 3
-    assert payload["storeChoices"] == ["Jaxx's Depot", "Jaxx's Store", "Jaxx's Store Annex"]
-    first = payload["warnings"][0]
-    assert first.startswith("store='Jaxx' matched 3 stores:")
-    assert "not any one store's shelf" in first
-    assert '"Jaxx\'s Store"' in first
-    assert "storeChoices" in payload["next"]
-    assert "mix them" in payload["next"]
-    assert markdown.startswith("**Store shelf.**")
-    assert "**3 stores matched.**" in markdown
-    assert all("store" in row for row in payload["forSale"])
-
-
-@pytest.mark.asyncio
-async def test_a_name_that_is_exactly_one_store_returns_that_stores_whole_shelf(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    payload, _, _ = await _find_trade(monkeypatch, {"store": "Store"}, shelves=_owner_shelves())
-
-    assert payload["storesMatched"] == 1
-    assert [row["store"] for row in payload["byStore"]] == ["Jaxx's Store"]
-    assert "storeChoices" not in payload
-    assert payload["forSaleShown"] == "25 of 30"
-    assert "store" not in payload["forSale"][0]
-    assert payload["warnings"][-1].startswith("store='Store' is also part of other store names")
-
-
-@pytest.mark.asyncio
-async def test_a_full_store_name_from_the_choices_reads_that_one_store(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    payload, _, _ = await _find_trade(
-        monkeypatch, {"store": "Jaxx's Store"}, shelves=_owner_shelves()
-    )
-
-    assert [row["store"] for row in payload["byStore"]] == ["Jaxx's Store"]
-    assert payload["storesMatched"] == 1
-
-
-@pytest.mark.asyncio
-async def test_a_lone_match_is_left_as_it_was(monkeypatch: pytest.MonkeyPatch) -> None:
-    payload, _, _ = await _find_trade(monkeypatch, {"store": "Corner Shop"})
-
-    assert payload["storesMatched"] == 1
-    assert "storeChoices" not in payload
-    assert len(payload["warnings"]) == 2
-    assert payload["next"].startswith("Lists are the 25 in-stock")
-
-
-def test_the_spa_over_rest_still_gets_every_matched_store(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    from fastapi.testclient import TestClient
-
-    from eco_mcp_app.http_app import create_app
-
-    offers = parse_live_stores(_owner_shelves())
-
-    async def _fetch(**kwargs: Any) -> Any:
-        return build_logistics(offers, store=kwargs.get("store"))
-
-    monkeypatch.setattr(eco_server, "fetch_logistics", _fetch)
-    monkeypatch.setenv("ECO_ADMIN_API_KEY", "k")
-    r = TestClient(create_app()).get("/preview/logistics.json?store=Jaxx&limit=0")
-    assert r.status_code == 200
-    payload = r.json()
-    assert payload["storesMatched"] == 3
-    assert len(payload["stores"]) == 3
-    assert "storeChoices" not in payload
