@@ -134,7 +134,6 @@ export default function Labor() {
                     <th>Labor left</th>
                     <th>Skills needed</th>
                     <th>Nearest town</th>
-                    {me && <th>For you</th>}
                   </tr>
                 </thead>
                 <tbody>
@@ -142,13 +141,16 @@ export default function Labor() {
                     const short = me ? lacking(me, o.requiredSkills) : []
                     return (
                       <tr key={orderKey(o, i)} data-testid="labor-order">
-                        <td>{o.recipe}</td>
+                        <td>
+                          {o.recipe}
+                          {/* In the first column so a narrow screen shows it without scrolling. */}
+                          {me && <div data-testid="labor-fit"><strong>{short.length === 0 ? "You can do this" : `Needs ${skillText(short)}`}</strong></div>}
+                        </td>
                         <td>{o.table}</td>
                         <td>{o.owner ?? "Unclaimed"}</td>
                         <td>{formatCount(o.laborLeft)} of {formatCount(o.laborTotal)}</td>
                         <td>{skillText(o.requiredSkills)}</td>
                         <td>{o.nearestTown ?? "None"}</td>
-                        {me && <td data-testid="labor-fit">{short.length === 0 ? "You can do this" : `Needs ${skillText(short)}`}</td>}
                       </tr>
                     )
                   })}
