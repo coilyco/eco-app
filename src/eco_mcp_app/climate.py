@@ -47,6 +47,8 @@ from urllib.parse import urlparse
 import httpx
 from cachetools import TTLCache
 
+from .crafting import admin_headers
+
 # Candidate dataset names. We try each in order and use the first that
 # returns at least one point. An empty result simply means the server
 # doesn't expose that name — not an error.
@@ -744,7 +746,7 @@ async def fetch_climate(
         admin_ok=bool(admin_token),
     )
 
-    headers = {"X-API-Key": admin_token} if admin_token else {}
+    headers = admin_headers(base, admin_token)
     async with httpx.AsyncClient(timeout=10.0) as client:
         layer_task = asyncio.create_task(_fetch_pollution_layer_summary(client, base))
 

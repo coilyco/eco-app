@@ -71,6 +71,7 @@ from .crafting import (
     _normalize_admin_base,
     _now_iso,
     _stream_csv_rows,
+    admin_headers,
     fetch_citizen_name_map,
 )
 from .ledger_window import WindowRequest, describe_window
@@ -525,7 +526,7 @@ async def fetch_parsed_trades(
     late-cycle CSVs take a beat.
     """
     normalized = _normalize_admin_base(base_url)
-    headers = {"X-API-Key": api_key} if api_key else {}
+    headers = admin_headers(normalized, api_key)
     scratch = TradesLedger(fetched_at_iso="", source_base_url=normalized)
     parsed: list[_ParsedTrade] = []
 

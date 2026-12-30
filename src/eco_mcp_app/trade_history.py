@@ -21,7 +21,7 @@ from typing import Any
 
 import httpx
 
-from .crafting import _normalize_admin_base, _now_iso, prettify_eco_name
+from .crafting import _normalize_admin_base, _now_iso, admin_headers, prettify_eco_name
 from .ledger_window import WindowRequest, describe_window, resolve_bounds
 from .reply_templates import MAX_REPLY_CHARS
 from .store_match import RosterStore, StoreMatch, missing_reply, resolve_stores
@@ -202,7 +202,7 @@ async def _live_stores(
     http: httpx.AsyncClient, normalized: str, api_key: str | None
 ) -> list[dict[str, Any]] | None:
     """The live store list, or None when the exporter does not serve it."""
-    headers = {"X-API-Key": api_key} if api_key else {}
+    headers = admin_headers(normalized, api_key)
     try:
         resp = await http.get(f"{normalized}/api/v1/stores", headers=headers)
         resp.raise_for_status()

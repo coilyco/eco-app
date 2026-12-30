@@ -21,6 +21,7 @@ from typing import Any
 
 import httpx
 
+from .crafting import admin_headers
 from .server import _build_eco_url, _get_admin_token, fetch_eco_government, fetch_eco_info
 
 SECONDS_PER_DAY = 86400
@@ -213,7 +214,7 @@ async def _fetch_status(
 ) -> dict[str, Any]:
     # Eco gates mod routes behind the admin key, so a bare GET is a 401 on live.
     token = _get_admin_token()
-    headers = {"X-API-Key": token} if token else {}
+    headers = admin_headers(server, token)
     async with httpx.AsyncClient(timeout=5.0, transport=transport) as client:
         r = await client.get(_build_eco_url(server, "/api/v1/status"), headers=headers)
         r.raise_for_status()

@@ -26,6 +26,7 @@ from __future__ import annotations
 import csv
 import hashlib
 import json
+import logging
 import os
 import re
 import sqlite3
@@ -38,6 +39,7 @@ from typing import Any
 from urllib.parse import urlparse
 
 import httpx
+from opentelemetry import trace
 
 # Action types we aggregate. ItemCraftedAction is the canonical "crafted". A 401/404 on one
 # endpoint is skipped rather than fatal.
@@ -76,6 +78,7 @@ BY_MINER_NOTE = (
 )
 
 DEFAULT_BASE_URL = os.environ.get("ECO_ADMIN_BASE_URL", "http://eco.coilysiren.me:3001")
+_log = logging.getLogger(__name__)
 DEFAULT_CACHE_TTL_S = float(os.environ.get("ECO_CRAFTING_CACHE_TTL", "300"))
 
 # Max rows per action type before we bail out (defensive for pathological late-
@@ -360,6 +363,36 @@ def _normalize_admin_base(base: str | None) -> str:
     host = parsed.hostname or ""
     port = parsed.port or 3001
     return f"{parsed.scheme or 'http'}://{host}:{port}"
+
+
+def _admin_host(base: str | None) -> str:
+    return _normalize_admin_base(base).split("://", 1)[1].rsplit(":", 1)[0].lower()
+
+
+def _configured_admin_hosts() -> set[str]:
+    """Hosts the deployment names for the Eco server, read per call so a test can set them."""
+    env = os.environ
+    bases = (DEFAULT_BASE_URL, env.get("ECO_INFO_URL"), env.get("ECO_MAP_BASE_URL"))
+    return {_admin_host(base) for base in bases if base}
+
+
+def admin_headers(base: str | None, api_key: str | None) -> dict[str, str]:
+    """The `X-API-Key` header for a call to `base`, only when `base` is a configured host.
+
+    A caller-chosen `server` reaches `base`, so the admin key must never follow it to a
+    host the deployment did not name (COI-6429). Each call records its target host on the
+    current span and in the log. The key is never in either.
+    """
+    host = _admin_host(base)
+    configured = host in _configured_admin_hosts()
+    sends_key = bool(api_key) and configured
+    trace.get_current_span().add_event(
+        "eco.admin_call", {"eco.admin.host": host, "eco.admin.key_sent": sends_key}
+    )
+    _log.info("admin api call host=%s key_sent=%s", host, sends_key)
+    if api_key and not configured:
+        _log.warning("admin key withheld from unconfigured host=%s", host)
+    return {"X-API-Key": api_key} if sends_key and api_key else {}
 
 
 async def _stream_csv_rows(
@@ -668,7 +701,7 @@ async def fetch_atlas(
         fetched_at_iso=_now_iso(),
         source_base_url=normalized,
     )
-    headers = {"X-API-Key": api_key} if api_key else {}
+    headers = admin_headers(normalized, api_key)
 
     owns_client = client is None
     http = client or httpx.AsyncClient(timeout=httpx.Timeout(30.0, connect=5.0))

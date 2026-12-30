@@ -57,6 +57,7 @@ from .crafting import (
     _normalize_admin_base,
     _now_iso,
     _stream_csv_rows,
+    admin_headers,
     fetch_citizen_name_map,
 )
 
@@ -627,7 +628,7 @@ async def fetch_civics_raw(
     When omitted we build one with a 30 s timeout — late-cycle CSVs take a beat.
     """
     normalized = _normalize_admin_base(base_url)
-    headers = {"X-API-Key": api_key} if api_key else {}
+    headers = admin_headers(normalized, api_key)
     parsed: list[_CivicEvent] = []
     per_action_counts: dict[str, int] = {}
     unavailable_actions: list[str] = []

@@ -29,6 +29,7 @@ from .crafting import (
     _corrected_index,
     _normalize_admin_base,
     _stream_csv_rows,
+    admin_headers,
     prettify_eco_name,
 )
 from .logistics import fetch_logistics
@@ -327,7 +328,7 @@ async def _trades(api_key: str | None) -> ParsedTradeFetch | None:
 
 async def _crafts(api_key: str | None) -> list[Craft] | None:
     base = _normalize_admin_base(None)
-    headers = {"X-API-Key": api_key} if api_key else {}
+    headers = admin_headers(base, api_key)
     try:
         async with httpx.AsyncClient(timeout=httpx.Timeout(30.0, connect=5.0)) as client:
             return await _craft_rows(client, base, headers)
