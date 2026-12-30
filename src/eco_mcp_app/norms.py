@@ -22,7 +22,7 @@ from typing import Any
 
 import httpx
 
-from .crafting import _normalize_admin_base, prettify_eco_name
+from .crafting import _normalize_admin_base, admin_headers, prettify_eco_name
 from .recipes import _bundled_data_path
 
 # The stage is the tier of the highest module seen: Basic, Advanced or Modern (COI-6393, Jev:
@@ -817,7 +817,7 @@ async def _currency_names(server: str | None) -> dict[str, str]:
     from .currency import fetch_currency_id_map
 
     key = _admin_key()
-    headers = {"X-API-Key": key} if key else {}
+    headers = admin_headers(server, key)
     async with httpx.AsyncClient(timeout=15.0) as client:
         return await fetch_currency_id_map(client, _normalize_admin_base(server), headers)
 

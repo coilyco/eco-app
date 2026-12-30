@@ -47,7 +47,7 @@ from typing import Any
 
 import httpx
 
-from .crafting import _normalize_admin_base, _now_iso, prettify_eco_name
+from .crafting import _normalize_admin_base, _now_iso, admin_headers, prettify_eco_name
 from .store_match import NEAR_MARGIN as _NEAR_MARGIN
 from .store_match import NEAR_SUGGESTIONS as _NEAR_SUGGESTIONS
 from .store_match import handle_closeness as _handle_closeness
@@ -1082,7 +1082,7 @@ async def _fetch_live_offers(
     """Best-effort GET of the live shelf. Absence is normal (reset-gated), so a
     404 / connection error degrades to history rather than failing the tool."""
     url = f"{normalized_base_url}/api/v1/stores"
-    headers = {"X-API-Key": api_key} if api_key else {}
+    headers = admin_headers(normalized_base_url, api_key)
     try:
         resp = await http.get(url, headers=headers)
         if resp.status_code == 404:

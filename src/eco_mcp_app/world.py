@@ -53,6 +53,7 @@ from .crafting import (
     _normalize_admin_base,
     _now_iso,
     _stream_csv_rows,
+    admin_headers,
     fetch_citizen_name_map,
     prettify_eco_name,
     rank_citizen_counts,
@@ -558,7 +559,7 @@ async def fetch_world(
         return cached
 
     acc = WorldAccumulator()
-    headers = {"X-API-Key": api_key} if api_key else {}
+    headers = admin_headers(normalized, api_key)
 
     owns_client = client is None
     http = client or httpx.AsyncClient(timeout=httpx.Timeout(30.0, connect=5.0))

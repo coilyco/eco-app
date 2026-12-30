@@ -34,7 +34,7 @@ import httpx
 from cachetools import TTLCache
 
 from . import norms
-from .crafting import _normalize_admin_base, _now_iso
+from .crafting import _normalize_admin_base, _now_iso, admin_headers
 from .items import _fetch_world_clock
 from .recipes import _bundled_data_path
 from .trades import fetch_parsed_trades
@@ -251,8 +251,9 @@ async def _clock_offset(
     """Epoch seconds at world second 0, from the world clock, or None without one."""
     http = client or httpx.AsyncClient(timeout=httpx.Timeout(30.0, connect=5.0))
     try:
-        headers = {"X-API-Key": api_key} if api_key else {}
-        clock = await _fetch_world_clock(http, _normalize_admin_base(base_url), headers)
+        base = _normalize_admin_base(base_url)
+        headers = admin_headers(base, api_key)
+        clock = await _fetch_world_clock(http, base, headers)
     finally:
         if client is None:
             await http.aclose()

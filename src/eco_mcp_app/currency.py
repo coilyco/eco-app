@@ -55,6 +55,8 @@ from urllib.parse import urlparse
 import httpx
 from cachetools import TTLCache
 
+from .crafting import admin_headers
+
 # Dataset + action names (Eco 0.13.0.4 /datasets/flatlist).
 
 # ContinuousValue series pulled from /datasets/get. Each is absence-tolerant.
@@ -679,7 +681,7 @@ async def fetch_currency(
         _currency_cache[cache_key] = snapshot
         return snapshot
 
-    headers = {"X-API-Key": admin_token}
+    headers = admin_headers(base, admin_token)
     async with httpx.AsyncClient(timeout=httpx.Timeout(30.0, connect=5.0)) as client:
         (
             snapshot.active_currencies_series,

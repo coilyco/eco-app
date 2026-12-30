@@ -58,6 +58,7 @@ from .crafting import (
     _normalize_admin_base,
     _now_iso,
     _stream_csv_rows,
+    admin_headers,
     fetch_citizen_name_map,
     prettify_eco_name,
 )
@@ -569,7 +570,7 @@ async def fetch_history(
             return _history_from_dict(cached)
 
     history = ProgressionHistory(fetched_at_iso=_now_iso(), source_base_url=normalized)
-    headers = {"X-API-Key": api_key} if api_key else {}
+    headers = admin_headers(normalized, api_key)
     parsed: list[_ParsedEvent] = []
 
     owns_client = client is None

@@ -46,6 +46,7 @@ from .crafting import (
     _normalize_admin_base,
     _now_iso,
     _stream_csv_rows,
+    admin_headers,
     fetch_atlas,
     fetch_citizen_name_map,
 )
@@ -562,7 +563,7 @@ async def fetch_item_pivot(
             return cached
 
     pivot = ItemPivot(fetched_at_iso=_now_iso(), source_base_url=normalized, item=item)
-    headers = {"X-API-Key": api_key} if api_key else {}
+    headers = admin_headers(normalized, api_key)
 
     # Trade leg: reuse the parsed-trades spine, then filter + resolve names.
     fetch = await fetch_parsed_trades(base_url=base_url, api_key=api_key, client=client)

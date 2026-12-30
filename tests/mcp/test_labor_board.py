@@ -154,7 +154,7 @@ async def test_fetch_reads_the_three_routes_with_the_admin_key() -> None:
         }[request.url.path]
         return httpx.Response(200, json=body)
 
-    payload = await fetch_labor_board("eco.test", "secret", client=_client(handler))
+    payload = await fetch_labor_board(None, "secret", client=_client(handler))
     assert seen == [
         ("/api/v1/labor-board", "secret"),
         ("/api/v1/towns", "secret"),

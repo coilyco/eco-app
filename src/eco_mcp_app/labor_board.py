@@ -18,7 +18,7 @@ from typing import Any
 import httpx
 from cachetools import TTLCache
 
-from .crafting import _normalize_admin_base, _now_iso
+from .crafting import _normalize_admin_base, _now_iso, admin_headers
 
 # The mod holds /labor-board for 30 s and asks callers to poll at 60 s or slower.
 CACHE_TTL_S = 60.0
@@ -201,7 +201,7 @@ async def fetch_labor_board(
     key = _cache_key(base, api_key)
     if cache_ttl_s > 0 and (cached := _cache.get(key)) is not None:
         return cached
-    headers = {"X-API-Key": api_key} if api_key else {}
+    headers = admin_headers(base, api_key)
     warnings: list[str] = []
     http = client or httpx.AsyncClient(timeout=httpx.Timeout(30.0, connect=5.0))
     try:

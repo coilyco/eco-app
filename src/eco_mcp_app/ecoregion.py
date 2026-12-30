@@ -34,6 +34,8 @@ from typing import Any
 
 import httpx
 
+from .crafting import admin_headers
+
 # Ordered so the donut chart / table always renders in the same order
 # regardless of dict-iteration order in the response.
 BIOME_LAYERS: tuple[str, ...] = (
@@ -193,7 +195,7 @@ async def fetch_specieslist(base_url: str, api_key: str) -> list[str]:
     async with httpx.AsyncClient(timeout=5.0) as client:
         r = await client.get(
             base_url + _SPECIESLIST_PATH,
-            headers={"X-API-Key": api_key},
+            headers=admin_headers(base_url, api_key),
         )
         r.raise_for_status()
         names = [line.strip() for line in r.text.splitlines() if line.strip()]
@@ -219,7 +221,7 @@ async def fetch_species_samples(
         r = await client.get(
             base_url + _SPECIES_PATH,
             params={"speciesName": species_name},
-            headers={"X-API-Key": api_key},
+            headers=admin_headers(base_url, api_key),
         )
         r.raise_for_status()
         text = r.text

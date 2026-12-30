@@ -37,6 +37,8 @@ from urllib.parse import quote
 import httpx
 from aiolimiter import AsyncLimiter
 
+from .crafting import admin_headers
+
 ECO_BASE_URL = os.environ.get("ECO_ADMIN_BASE_URL", "http://eco.coilysiren.me:3001")
 INAT_BASE_URL = "https://api.inaturalist.org/v1"
 WIKIPEDIA_SUMMARY_URL = "https://en.wikipedia.org/api/rest_v1/page/summary"
@@ -355,7 +357,7 @@ async def _fetch_wikipedia_summary(name: str) -> dict[str, Any] | None:
 async def fetch_species_list() -> list[str]:
     """Return the exporter's newline-delimited species id list."""
     api_key = _get_admin_api_key()
-    headers = {"X-API-Key": api_key} if api_key else {}
+    headers = admin_headers(ECO_BASE_URL, api_key)
     url = f"{ECO_BASE_URL}/api/v1/exporter/specieslist"
     async with httpx.AsyncClient(timeout=8.0) as client:
         resp = await client.get(url, headers=headers)
@@ -367,7 +369,7 @@ async def fetch_species_list() -> list[str]:
 async def fetch_species_population(species_id: str) -> list[PopulationSample]:
     """Return population samples (converted to days-since-cycle-start)."""
     api_key = _get_admin_api_key()
-    headers = {"X-API-Key": api_key} if api_key else {}
+    headers = admin_headers(ECO_BASE_URL, api_key)
     url = f"{ECO_BASE_URL}/api/v1/exporter/species"
     async with httpx.AsyncClient(timeout=8.0) as client:
         resp = await client.get(url, params={"speciesName": species_id}, headers=headers)
