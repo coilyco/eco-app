@@ -401,6 +401,15 @@ def eco_name_candidates(name: str) -> list[str]:
     return candidates
 
 
+def _stem_notice(name: str, stem: str, description: str) -> str:
+    """Say in the card text that this is the stem's entry, not the item's own (COI-6397).
+
+    `resolved_from` is a field a reply can leave out, and the description is what
+    gets quoted, so the substitution rides on the text.
+    """
+    return f"No entry for {name}. This is the entry for {stem}, what it comes from. {description}"
+
+
 async def build_ecopedia_card(
     name: str, category: str | None = None, *, include_image: bool = True
 ) -> EcopediaCard:
@@ -411,6 +420,7 @@ async def build_ecopedia_card(
     `Steel Axe` does (#262).
     """
     candidates = eco_name_candidates(name.strip())
+    stem = _item_stem(name.strip())
     card: EcopediaCard | None = None
     for candidate in candidates:
         card = await _build_ecopedia_card_exact(candidate, category, include_image=include_image)
@@ -420,6 +430,8 @@ async def build_ecopedia_card(
                 # was resolved rather than silently swapping the name.
                 card.name = name
                 card.resolved_from = candidate
+                if candidate == stem:
+                    card.description = _stem_notice(name, candidate, card.description)
             return card
     if card is not None and len(candidates) > 1:
         card.name = name

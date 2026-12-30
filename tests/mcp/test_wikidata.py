@@ -375,6 +375,8 @@ async def test_canonical_eco_id_resolves_via_its_common_name() -> None:
     # Answers under the id the caller asked about, and says how it got there.
     assert card.name == "SteelAxeItem"
     assert card.resolved_from == "Steel Axe"
+    # A renamed id is the same item, so it carries no substitution notice.
+    assert not card.description.startswith("No entry for")
     assert "steel head" in card.description.lower()
 
 
@@ -420,6 +422,9 @@ async def test_fir_log_resolves_through_fir_and_says_so() -> None:
     assert card.not_found is False
     assert card.name == "Fir Log"
     assert card.resolved_from == "Fir"
+    # The notice is in the description itself, ahead of the stem's own text.
+    assert card.description.startswith("No entry for Fir Log. This is the entry for Fir")
+    assert "genus Abies" in card.description
 
 
 @respx.mock
