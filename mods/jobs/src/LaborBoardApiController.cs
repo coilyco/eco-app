@@ -60,7 +60,7 @@ public class LaborBoardApiController : ControllerBase
                     var recipe = (string)order.Recipe.DisplayName;
                     if (recipe.EndsWith(" Recipe")) recipe = recipe[..^7];
                     var near = towns.OrderBy(t => World.WrappedDistance(obj.Position, Pos(t))).FirstOrDefault();
-                    rows.Add(new LaborOrderDto(obj.ID, recipe, obj.Name, order.Owner?.Name, left, order.LaborFullCost,
+                    rows.Add(new LaborOrderDto(recipe, obj.Name, order.Owner?.Name, left, order.LaborFullCost,
                         skills, Loc(obj.Position), near?.Name));
                 }
             }

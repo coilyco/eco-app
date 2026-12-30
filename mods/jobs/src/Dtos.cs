@@ -55,7 +55,6 @@ public record RequiredSkillDto(
     [property: JsonPropertyName("level"), JsonProperty("level")] int Level);
 
 public record LaborOrderDto(
-    [property: JsonPropertyName("tableId"), JsonProperty("tableId")] int TableId,
     [property: JsonPropertyName("recipe"), JsonProperty("recipe")] string Recipe,
     [property: JsonPropertyName("table"), JsonProperty("table")] string Table,
     [property: JsonPropertyName("owner"), JsonProperty("owner")] string? Owner,

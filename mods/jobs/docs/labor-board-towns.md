@@ -3,15 +3,14 @@
 The job board and per-town missing-professions page on eco.coilyco.ai (COI-5310) reads these two routes. They serve as
 JSON what eco-mods `LaborBoard` (`/labor`, `/towns`) already reads in-process, with the same selection rules, so the
 page and the chat commands agree. Both are read-only and take the same `X-API-Key: <admin token>` as the other
-`/api/v1/*` routes. Neither carries ids beyond `tableId`, admin flags, or last-seen times.
+`/api/v1/*` routes. Neither carries ids, admin flags, or last-seen times.
 
 ## `GET /api/v1/labor-board`
 
 One row per unfinished work order whose labour left is at least 1:
 
 ```jsonc
-{ "tableId": 4101,                 // the crafting object's world-object id, for a stable row key
-  "recipe": "Lumber",              // recipe display name, " Recipe" trimmed
+{ "recipe": "Lumber",              // recipe display name, " Recipe" trimmed
   "table": "Carpentry Table",      // the crafting object's name
   "owner": "Haj_Abdallah",         // the order's owner, or null
   "laborLeft": 1830,               // LaborFullCost - LaborPerformed, for the whole order
@@ -44,7 +43,8 @@ player who appears in no town's `citizens`.
 
 - A skill's `name` is its `DisplayName` in both `requiredSkills` and `specialties`, so an order's need matches a
   town's holders by string.
-- Row key for an order: `tableId`, `recipe`, `owner`, with array position as the tie-break.
+- Row key for an order: `location`, `recipe`, `owner`, with array position as the tie-break. There is no table id,
+  because Eco renumbers world objects on every load, so an id would not survive a server restart.
 - A partial list is valid. An object the scan cannot read cleanly is skipped, as in the stores contract.
 
 ## Local development

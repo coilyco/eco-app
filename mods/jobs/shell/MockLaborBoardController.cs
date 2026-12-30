@@ -10,11 +10,11 @@ public class MockLaborBoardController : ControllerBase
     [HttpGet("api/v1/labor-board")]
     public LaborOrderDto[] LaborBoard() => new[]
     {
-        new LaborOrderDto(4101, "Lumber", "Carpentry Table", "Haj_Abdallah", 1830, 2400,
+        new LaborOrderDto("Lumber", "Carpentry Table", "Haj_Abdallah", 1830, 2400,
             new[] { new RequiredSkillDto("Carpentry", 1) }, new LocationDto(612, 71, 405), "Riverton"),
-        new LaborOrderDto(4377, "Refine Heart Of Palm", "Farmers Table", "Niki", 18294, 20000,
+        new LaborOrderDto("Refine Heart Of Palm", "Farmers Table", "Niki", 18294, 20000,
             new[] { new RequiredSkillDto("Gathering", 1) }, new LocationDto(1180, 64, 1502), "Underground Utopia"),
-        new LaborOrderDto(4402, "Dig Clay", "Workbench", "Netty", 120, 120,
+        new LaborOrderDto("Dig Clay", "Workbench", "Netty", 120, 120,
             Array.Empty<RequiredSkillDto>(), null, null),
     };
 
