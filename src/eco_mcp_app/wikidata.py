@@ -337,32 +337,6 @@ def _looks_like_eco_id(name: str) -> bool:
     return bool(name) and " " not in name and name[:1].isupper()
 
 
-def _item_stem(name: str) -> str:
-    """`Fir Log` -> `Fir` when the graph names several items ending in `Log` (COI-6397).
-
-    A form word is a last word two or more differently-stemmed items share, read
-    from the recipe graph so a mod's own form words count. Empty when `name` has
-    no such ending or the graph is unavailable.
-    """
-    stem, _, last = name.strip().rpartition(" ")
-    if not stem.strip() or not last:
-        return ""
-    try:
-        from .crafting import prettify_eco_name
-        from .recipes import load_recipe_index
-
-        index = load_recipe_index()
-    except Exception:
-        return ""
-    stems: dict[str, set[str]] = {}
-    for recipe in index.recipes:
-        for part in (recipe.product, *recipe.ingredients):
-            front, _, tail = prettify_eco_name(part.item).rpartition(" ")
-            if front and not part.is_tag:
-                stems.setdefault(tail.lower(), set()).add(front.lower())
-    return stem.strip() if len(stems.get(last.lower(), ())) > 1 else ""
-
-
 def eco_name_candidates(name: str) -> list[str]:
     """Ordered lookup names for a possibly-canonical Eco item id.
 
@@ -378,8 +352,6 @@ def eco_name_candidates(name: str) -> list[str]:
             candidates.append(value)
 
     if not _looks_like_eco_id(name):
-        # Last, so an item the exact name finds is never answered as its stem.
-        _add(_item_stem(name))
         return candidates
 
     from .crafting import prettify_eco_name
