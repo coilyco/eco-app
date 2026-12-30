@@ -41,3 +41,36 @@ public record SettlementStatusDto(
 public record ServerStatusDto(
     [property: JsonPropertyName("players"), JsonProperty("players")] OnlinePlayerDto[] Players,
     [property: JsonPropertyName("settlements"), JsonProperty("settlements")] SettlementStatusDto[] Settlements);
+
+// /api/v1/labor-board and /api/v1/towns (COI-5310), the facts eco-mods LaborBoard's /labor and /towns read in-process.
+// Contract: mods/jobs/docs/labor-board-towns.md. A skill's `name` is its DisplayName in both requiredSkills and specialties,
+// so the page matches an order's need to a town's holders by string.
+public record LocationDto(
+    [property: JsonPropertyName("x"), JsonProperty("x")] int X,
+    [property: JsonPropertyName("y"), JsonProperty("y")] int Y,
+    [property: JsonPropertyName("z"), JsonProperty("z")] int Z);
+
+public record RequiredSkillDto(
+    [property: JsonPropertyName("name"), JsonProperty("name")] string Name,
+    [property: JsonPropertyName("level"), JsonProperty("level")] int Level);
+
+public record LaborOrderDto(
+    [property: JsonPropertyName("recipe"), JsonProperty("recipe")] string Recipe,
+    [property: JsonPropertyName("table"), JsonProperty("table")] string Table,
+    [property: JsonPropertyName("owner"), JsonProperty("owner")] string? Owner,
+    [property: JsonPropertyName("laborLeft"), JsonProperty("laborLeft")] float LaborLeft,
+    [property: JsonPropertyName("laborTotal"), JsonProperty("laborTotal")] float LaborTotal,
+    [property: JsonPropertyName("requiredSkills"), JsonProperty("requiredSkills")] RequiredSkillDto[] RequiredSkills,
+    [property: JsonPropertyName("location"), JsonProperty("location")] LocationDto? Location,
+    [property: JsonPropertyName("nearestTown"), JsonProperty("nearestTown")] string? NearestTown);
+
+public record TownCitizenDto(
+    [property: JsonPropertyName("name"), JsonProperty("name")] string Name,
+    [property: JsonPropertyName("specialties"), JsonProperty("specialties")] SpecialtyDto[] Specialties);
+
+public record TownDto(
+    [property: JsonPropertyName("name"), JsonProperty("name")] string Name,
+    [property: JsonPropertyName("location"), JsonProperty("location")] LocationDto? Location,
+    [property: JsonPropertyName("active"), JsonProperty("active")] bool Active,
+    [property: JsonPropertyName("citizenCount"), JsonProperty("citizenCount")] int CitizenCount,
+    [property: JsonPropertyName("citizens"), JsonProperty("citizens")] TownCitizenDto[] Citizens);
