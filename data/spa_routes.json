@@ -29,6 +29,16 @@
       "note": "The wildcard swallows the retired server-rendered sub-paths (/jobs/professions). Only /jobs itself is canonical, so anything deeper renders but stays out of the index."
     },
     {
+      "path": "/labor",
+      "previewTitle": "Job board and town gaps on the Eco via Sirens server",
+      "previewDescription": "Open work orders waiting on labour, and the specialties each town is missing.",
+      "component": "Labor",
+      "crawl": "index",
+      "image": "/og/labor.png",
+      "title": "Job board and town gaps | Eco via Sirens",
+      "description": "Open work orders waiting on labour, the skill level each needs, and the specialties each town on the Eco via Sirens server is missing."
+    },
+    {
       "path": "/trade",
       "component": "Trade",
       "crawl": "index",

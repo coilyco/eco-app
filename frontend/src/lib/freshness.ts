@@ -71,6 +71,13 @@ export const REFRESH_CONTRACTS = {
     staleAfterMs: 15 * MINUTE,
     rationale: "Specialty holders change only when someone levels, and few do within a session.",
   },
+  labor: {
+    mode: "manual",
+    staleAfterMs: 5 * MINUTE,
+    rationale:
+      "Work orders fill and finish as players craft, but the mod holds its scan for 30 seconds " +
+      "and the server for 60, so a Refresh button beats a timer that re-walks the world.",
+  },
   logistics: {
     mode: "manual",
     staleAfterMs: 15 * MINUTE,
