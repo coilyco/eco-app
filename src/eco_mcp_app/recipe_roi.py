@@ -12,6 +12,7 @@ from __future__ import annotations
 import os
 import re
 from collections.abc import Callable
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -102,8 +103,18 @@ def trade_spread(norms: Norms, item: str) -> tuple[float, float, int] | None:
     return (lo / n, hi / n, n) if n else None
 
 
+def all_stages(ctx: LiveContext) -> LiveContext:
+    """The live context with its stage dropped, so every norm reads the all-stages figure.
+
+    Kai's call for the balance pass (COI-6391, 12-30): one overall average, no stage
+    buckets. Player-facing price lookups keep the live stage.
+    """
+    return replace(ctx, stage=None)
+
+
 def reference_prices(norms: Norms | None, ctx: LiveContext) -> PriceFn:
-    """A memoized item -> quote lookup over the trade norms."""
+    """A memoized item -> quote lookup over the trade norms, at the all-stages figure."""
+    ctx = all_stages(ctx)
     memo: dict[str, Quote | None] = {}
 
     def price(item: str) -> Quote | None:

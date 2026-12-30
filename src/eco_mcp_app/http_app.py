@@ -76,7 +76,7 @@ from .link_preview_card import render as render_card
 from .livereload import DEBUG, livereload_route
 from .map import build_map_payload, fetch_map_bundle
 from .price_history import fetch_item_price_history
-from .recipe_roi import reference_prices, roi_payload
+from .recipe_roi import all_stages, reference_prices, roi_payload
 from .recipes import load_recipe_index
 from .server import (
     ADMIN_API_KEY_ENV,
@@ -689,7 +689,8 @@ def create_app(route_registry: DualRouteRegistry | None = None) -> Starlette:
         verdict = q.get("verdict", "").strip() or None
         if verdict not in (None, "positive", "neutral", "negative", "unknown", "skill", "research"):
             return JSONResponse({"error": f"unknown verdict {verdict!r}"}, status_code=400)
-        ctx = await norms.live_context(q.get("server"))
+        # ROI feeds the balance pass, which reads one all-stages average (COI-6391).
+        ctx = all_stages(await norms.live_context(q.get("server")))
         table = norms.load()
         payload = roi_payload(
             load_recipe_index(),
