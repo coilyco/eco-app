@@ -68,6 +68,7 @@ from .eco_info import fetch_eco_info_payload
 from .food import fetch_food_report
 from .item_prices import fetch_item_prices, typical_cycle_sales
 from .items import fetch_item_index, fetch_item_pivot
+from .labor_board import fetch_labor_board
 from .labor_price import calorie_price
 from .laws import LAW_STATES, fetch_law_text
 from .link_preview import BOT_BUDGET_S, Preview, PreviewCache, budget_for
@@ -706,6 +707,12 @@ def create_app(route_registry: DualRouteRegistry | None = None) -> Starlette:
         """`/preview/balance.json` - server settings and recipes against the base game."""
         return JSONResponse(balance_payload())
 
+    async def preview_labor_board_json(request: Request) -> JSONResponse:
+        """`/preview/labor-board.json` - open work orders and each town's missing specialties."""
+        server_arg = request.query_params.get("server")
+        payload = await fetch_labor_board(base_url=server_arg, api_key=_resolve_admin_key())
+        return JSONResponse(payload)
+
     async def preview_items_json(request: Request) -> JSONResponse:
         """`/preview/items.json` — the SPA's `/items` list-page data plane.
 
@@ -955,6 +962,7 @@ def create_app(route_registry: DualRouteRegistry | None = None) -> Starlette:
         Route("/preview/tag-prices.json", preview_tag_prices_json, methods=["GET"]),
         Route("/preview/recipe-roi.json", preview_recipe_roi_json, methods=["GET"]),
         Route("/preview/balance.json", preview_balance_json, methods=["GET"]),
+        Route("/preview/labor-board.json", preview_labor_board_json, methods=["GET"]),
         Route("/preview/{tool}", preview_tool, methods=["GET"]),
         Mount("/mcp", app=handle_mcp),
         Mount("/jobs/api", app=jobs_app),

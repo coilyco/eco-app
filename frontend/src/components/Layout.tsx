@@ -16,6 +16,7 @@ interface LayoutProps {
 const NAV: Array<[string, string]> = [
   ["/", "Home"],
   ["/jobs", "Jobs"],
+  ["/labor", "Labor"],
   ["/trade", "Trade"],
   ["/daily", "Daily"],
   ["/items", "Items"],

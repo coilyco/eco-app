@@ -650,6 +650,7 @@ OVERVIEWS: dict[str, Overview] = {
 STATIC = frozenset(
     {
         "/balance",
+        "/labor",
         "/cycle-14",
         "/cycle-14/castle",
         "/cycle-14/biodrive",

@@ -17,6 +17,7 @@ import Home from "./pages/Home"
 import Item from "./pages/Item"
 import Items from "./pages/Items"
 import Jobs from "./pages/Jobs"
+import Labor from "./pages/Labor"
 import Laws from "./pages/Laws"
 import MapPage from "./pages/Map"
 import Recipe from "./pages/Recipe"
@@ -46,6 +47,7 @@ import UsesShopCheck from "./pages/UsesShopCheck"
 const PAGES: Record<string, () => ReactElement> = {
   Home,
   Jobs,
+  Labor,
   Trade,
   Crafting,
   Daily,
