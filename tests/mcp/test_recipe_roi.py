@@ -217,3 +217,31 @@ def test_a_research_paper_keeps_its_numbers_but_takes_the_research_verdict() -> 
     assert payload["coverage"]["positive"] == 0
     positive = recipe_roi.roi_payload(index, priced, mods_root="/none", verdict="positive")
     assert positive["recipes"] == []
+
+
+def test_roi_prices_ignore_the_live_stage() -> None:
+    """The balance pass reads one all-stages average, never a stage bucket (COI-6391)."""
+    from eco_mcp_app import norms as norms_mod
+    from eco_mcp_app.recipe_roi import reference_prices
+
+    whole = {"n": 30, "median": 1.0, "p25": 0.8, "p75": 1.2}
+    basic = {"n": 12, "median": 0.5, "p25": 0.4, "p75": 0.6}
+    data = {
+        "cycles": [{"cycle": 14, "primaryCurrency": "Spectres", "basketIndex": 1.0}],
+        "items": {
+            "Lumber": {
+                "cycles": {
+                    "14": {
+                        "byCurrency": {"Spectres": whole},
+                        "stages": {"Basic": {"Spectres": basic}},
+                    }
+                },
+                "crossCycle": {"Basic": {"median": 0.5, "cycles": 1, "n": 12}},
+            }
+        },
+    }
+    table = norms_mod.Norms(data, {"LumberItem": "Lumber"})
+    ctx = norms_mod.LiveContext(stage="Basic", cycle=14)
+    assert table.lookup("Lumber", None, None, ctx)["referencePrice"] == 0.5
+    quote = reference_prices(table, ctx)("Lumber")
+    assert isinstance(quote, tuple) and quote[0] == 1.0
