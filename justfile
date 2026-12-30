@@ -59,6 +59,10 @@ trades-baseline *ARGS:
 daily-snapshot *ARGS:
     @uv run python -m scripts.daily_snapshot "$@"
 
+# Render the player-hours infographic (portrait US Letter PDF and 300 dpi PNG) from data/eco_player_hours_baseline.json (docs/eco-infographic.md). Native args - --website WEBSITE_CHECKOUT --out DIR [--chrome BIN].
+eco-infographic *ARGS:
+    @uv run python scripts/eco_infographic.py "$@"
+
 # Install frontend deps into frontend/node_modules (pnpm).
 frontend-install *ARGS:
     @pnpm --dir frontend install "$@"
