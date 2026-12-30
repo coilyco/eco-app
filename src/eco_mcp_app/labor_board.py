@@ -54,7 +54,6 @@ def _held(levels: dict[str, int]) -> list[dict[str, Any]]:
 
 def _order(row: dict[str, Any]) -> dict[str, Any]:
     return {
-        "tableId": row.get("tableId"),
         "recipe": row.get("recipe") or "",
         "table": row.get("table") or "",
         "owner": row.get("owner"),

@@ -11,7 +11,6 @@ from eco_mcp_app import labor_board
 from eco_mcp_app.labor_board import build_payload, fetch_labor_board
 
 ORDER = {
-    "tableId": 4101,
     "recipe": "Lumber",
     "table": "Carpentry Table",
     "owner": "Haj_Abdallah",

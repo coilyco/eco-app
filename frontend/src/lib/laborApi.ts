@@ -15,7 +15,6 @@ export interface SkillNeed {
 }
 
 export interface LaborOrder {
-  tableId: number | null
   recipe: string
   table: string
   owner: string | null

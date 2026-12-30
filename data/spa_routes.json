@@ -34,6 +34,7 @@
       "previewDescription": "Open work orders waiting on labour, and the specialties each town is missing.",
       "component": "Labor",
       "crawl": "index",
+      "image": "/og/labor.png",
       "title": "Job board and town gaps | Eco via Sirens",
       "description": "Open work orders waiting on labour, the skill level each needs, and the specialties each town on the Eco via Sirens server is missing."
     },
