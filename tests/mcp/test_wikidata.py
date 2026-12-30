@@ -345,7 +345,7 @@ def test_eco_item_ids_produce_common_name_candidates() -> None:
 
     assert eco_name_candidates("SteelAxeItem")[:2] == ["SteelAxeItem", "Steel Axe"]
     assert eco_name_candidates("IronOreItem")[:2] == ["IronOreItem", "Iron Ore"]
-    assert eco_name_candidates("Iron Ore") == ["Iron Ore"]
+    assert eco_name_candidates("Iron Ore")[0] == "Iron Ore"
 
 
 @respx.mock
@@ -376,3 +376,62 @@ async def test_canonical_eco_id_resolves_via_its_common_name() -> None:
     assert card.name == "SteelAxeItem"
     assert card.resolved_from == "Steel Axe"
     assert "steel head" in card.description.lower()
+
+
+def test_a_spoken_item_name_falls_back_to_its_stem() -> None:
+    """`Fir Log` is not a page, `Fir` is, and the graph knows `Log` is a form word (COI-6397)."""
+    from eco_mcp_app.wikidata import eco_name_candidates
+
+    assert eco_name_candidates("Fir Log") == ["Fir Log", "Fir"]
+    assert eco_name_candidates("Oak Log") == ["Oak Log", "Oak"]
+    assert eco_name_candidates("Iron Ore")[:2] == ["Iron Ore", "Iron"]
+
+
+def test_a_name_without_a_known_form_word_gets_no_stem() -> None:
+    from eco_mcp_app.wikidata import eco_name_candidates
+
+    assert eco_name_candidates("Moonwater") == ["Moonwater"]
+    assert eco_name_candidates("Log") == ["Log"]
+    assert eco_name_candidates("Frobnicate Zorp") == ["Frobnicate Zorp"]
+
+
+@respx.mock
+@pytest.mark.asyncio
+async def test_fir_log_resolves_through_fir_and_says_so() -> None:
+    respx.get("https://en.wikipedia.org/api/rest_v1/page/summary/Fir_Log").mock(
+        return_value=httpx.Response(404, json={})
+    )
+    respx.get("https://en.wikipedia.org/api/rest_v1/page/summary/Fir").mock(
+        return_value=httpx.Response(
+            200,
+            json={
+                "title": "Fir",
+                "extract": "Firs are coniferous trees of the genus Abies.",
+                "type": "standard",
+                "content_urls": {"desktop": {"page": "https://en.wikipedia.org/wiki/Fir"}},
+            },
+        )
+    )
+    respx.get(WIKIDATA_SPARQL_URL).mock(
+        return_value=httpx.Response(200, json={"results": {"bindings": []}})
+    )
+
+    card = await build_ecopedia_card("Fir Log", include_image=False)
+    assert card.not_found is False
+    assert card.name == "Fir Log"
+    assert card.resolved_from == "Fir"
+
+
+@respx.mock
+@pytest.mark.asyncio
+async def test_a_real_miss_still_reports_not_found_with_the_names_tried() -> None:
+    respx.get(url__regex=r"https://en\.wikipedia\.org/api/rest_v1/page/summary/.*").mock(
+        return_value=httpx.Response(404, json={})
+    )
+    respx.get(WIKIDATA_SPARQL_URL).mock(
+        return_value=httpx.Response(200, json={"results": {"bindings": []}})
+    )
+
+    card = await build_ecopedia_card("Zorbium Log", include_image=False)
+    assert card.not_found is True
+    assert card.tried_names == ["Zorbium Log", "Zorbium"]
