@@ -551,6 +551,7 @@ def _parse_modded_export(configured: str, path: Path, mtime_ns: int) -> tuple[_M
             f"{len(raw['Recipes'])} recipes (Version {version}), so its layout may have changed"
         )
         return _ModdedParse(None, exported_at_iso, late_refusal=reason), True
+    _backfill_garbage(index)
     if version not in MODDED_EXPORT_CHECKED_VERSIONS:
         checked = sorted(MODDED_EXPORT_CHECKED_VERSIONS)
         index.warnings.append(
@@ -558,6 +559,58 @@ def _parse_modded_export(configured: str, path: Path, mtime_ns: int) -> tuple[_M
             f"(checked: {checked}). It parsed, so verify the recipes."
         )
     return _ModdedParse(None, exported_at_iso, index=index), True
+
+
+def _recipe_key(name: str) -> str:
+    """AutoGen names a family `IronBar`, and the export names the same recipe `IronBarRecipe`."""
+    return name.removesuffix("Recipe")
+
+
+def _backfill_garbage(index: RecipeIndex) -> None:
+    """Add each recipe's GarbageOutput, which the Eco Gnome export has no field for (COI-6489).
+
+    The export lists every CraftingElement product, so an output the vendored AutoGen recipe has and
+    the export's recipe lacks, as neither a product nor an ingredient, is that recipe's garbage.
+    Only recipes that share a name with a base-game one get it. A mod's own GarbageOutput stays
+    invisible until the exporter carries it.
+    """
+    autogen = _autogen_index()
+    if autogen is None:
+        index.warnings.append(
+            f"garbage byproducts are missing: {_AUTOGEN_DATA_FILENAME} could not be read"
+        )
+        return
+    vanilla = {_recipe_key(r.name): r for r in autogen.recipes}
+    for recipe in index.recipes:
+        base = vanilla.get(_recipe_key(recipe.name))
+        if base is None:
+            continue
+        present = {recipe.product.item}
+        present.update(c.item for c in recipe.byproducts)
+        present.update(c.item for c in recipe.ingredients)
+        recipe.byproducts.extend(
+            RecipeComponent(item=c.item, quantity=c.quantity, is_tag=c.is_tag)
+            for c in base.byproducts
+            if c.item not in present
+        )
+
+
+def _autogen_index() -> RecipeIndex | None:
+    """The vendored AutoGen graph, cached, or None when the bundle is missing or unreadable."""
+    path = _bundled_data_path(_AUTOGEN_DATA_FILENAME)
+    if path is None:
+        return None
+    key = str(path)
+    if key not in _INDEX_CACHE:
+        try:
+            index = index_from_serialized(
+                json.loads(gzip.decompress(path.read_bytes()).decode("utf-8"))
+            )
+        except (OSError, ValueError, gzip.BadGzipFile):
+            return None
+        index.source_kind = SOURCE_KIND_AUTOGEN
+        _INDEX_CACHE[key] = index
+    return _INDEX_CACHE[key]
 
 
 def _load_modded_export() -> tuple[RecipeIndex | None, str | None]:

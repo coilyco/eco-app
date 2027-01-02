@@ -47,3 +47,12 @@ player or store state, no pricing configuration. The export goes through the
 same `build_recipe_index` the vanilla seed does, so there is no parser fork.
 Producing and mounting the export is an operator action, and eco-app's half is
 ingestion, provenance, and the refusals.
+
+## Garbage byproducts
+
+The Eco Gnome export format has no field for a recipe's `GarbageOutput`, so the
+parse fills it from the vendored AutoGen graph (COI-6489). For each exported
+recipe that shares a name with a base-game one, an AutoGen output the export
+lists as neither a product nor an ingredient is added as a byproduct. A mod's own
+garbage on a recipe with no base-game namesake stays missing until the exporter
+carries it.
