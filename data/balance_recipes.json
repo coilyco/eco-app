@@ -1,7 +1,7 @@
 {
  "source": {
-  "commit": "748b9cf",
-  "committedAt": "2026-12-28T16:10:51Z"
+  "commit": "ea7b23f",
+  "committedAt": "2027-01-01T22:42:18Z"
  },
  "recipes": [
   {
@@ -1254,6 +1254,109 @@
    ]
   },
   {
+   "recipe": "HoneyRoast",
+   "displayName": "Honey Roast",
+   "mod": "Beekeeping",
+   "baseline": "as imported",
+   "ours": {
+    "ingredients": [
+     {
+      "item": "BakedRoastItem",
+      "displayName": "Baked Roast",
+      "quantity": 1.0,
+      "isTag": false
+     },
+     {
+      "item": "Fat",
+      "displayName": "Fat",
+      "quantity": 1.0,
+      "isTag": true
+     },
+     {
+      "item": "HoneyItem",
+      "displayName": "Honey",
+      "quantity": 2.0,
+      "isTag": false
+     },
+     {
+      "item": "MeatStockItem",
+      "displayName": "Meat Stock",
+      "quantity": 1.0,
+      "isTag": false
+     },
+     {
+      "item": "SimpleSyrupItem",
+      "displayName": "Simple Syrup",
+      "quantity": 1.0,
+      "isTag": false
+     }
+    ],
+    "product": {
+     "item": "HoneyRoastItem",
+     "displayName": "Honey Roast",
+     "quantity": 1.0,
+     "isTag": false
+    },
+    "byproducts": [],
+    "laborCost": 45.0,
+    "craftMinutes": 4.0,
+    "skill": {
+     "name": "AdvancedCookingSkill",
+     "level": 4
+    }
+   },
+   "vanilla": {
+    "ingredients": [
+     {
+      "item": "BakedRoastItem",
+      "displayName": "Baked Roast",
+      "quantity": 1.0,
+      "isTag": false
+     },
+     {
+      "item": "Fat",
+      "displayName": "Fat",
+      "quantity": 1.0,
+      "isTag": true
+     },
+     {
+      "item": "HoneyItem",
+      "displayName": "Honey",
+      "quantity": 1.0,
+      "isTag": false
+     },
+     {
+      "item": "MeatStockItem",
+      "displayName": "Meat Stock",
+      "quantity": 1.0,
+      "isTag": false
+     },
+     {
+      "item": "SimpleSyrupItem",
+      "displayName": "Simple Syrup",
+      "quantity": 1.0,
+      "isTag": false
+     }
+    ],
+    "product": {
+     "item": "HoneyRoastItem",
+     "displayName": "Honey Roast",
+     "quantity": 1.0,
+     "isTag": false
+    },
+    "byproducts": [],
+    "laborCost": 45.0,
+    "craftMinutes": 4.0,
+    "skill": {
+     "name": "AdvancedCookingSkill",
+     "level": 4
+    }
+   },
+   "fields": [
+    "ingredients"
+   ]
+  },
+  {
    "recipe": "PureWax",
    "displayName": "Pure Wax",
    "mod": "Beekeeping",
@@ -1397,6 +1500,219 @@
    },
    "fields": [
     "ingredients"
+   ]
+  },
+  {
+   "recipe": "SalmonHoney",
+   "displayName": "Salmon Honey",
+   "mod": "Beekeeping",
+   "baseline": "as imported",
+   "ours": {
+    "ingredients": [
+     {
+      "item": "HoneyItem",
+      "displayName": "Honey",
+      "quantity": 1.0,
+      "isTag": false
+     },
+     {
+      "item": "InfusedFishOilItem",
+      "displayName": "Infused Fish Oil",
+      "quantity": 2.0,
+      "isTag": false
+     },
+     {
+      "item": "SalmonItem",
+      "displayName": "Salmon",
+      "quantity": 2.0,
+      "isTag": false
+     }
+    ],
+    "product": {
+     "item": "SalmonHoneyItem",
+     "displayName": "Salmon Honey",
+     "quantity": 1.0,
+     "isTag": false
+    },
+    "byproducts": [],
+    "laborCost": 20.0,
+    "craftMinutes": 5.0,
+    "skill": {
+     "name": "AdvancedCookingSkill",
+     "level": 7
+    }
+   },
+   "vanilla": {
+    "ingredients": [
+     {
+      "item": "HoneyItem",
+      "displayName": "Honey",
+      "quantity": 2.0,
+      "isTag": false
+     },
+     {
+      "item": "InfusedFishOilItem",
+      "displayName": "Infused Fish Oil",
+      "quantity": 2.0,
+      "isTag": false
+     },
+     {
+      "item": "SalmonItem",
+      "displayName": "Salmon",
+      "quantity": 2.0,
+      "isTag": false
+     }
+    ],
+    "product": {
+     "item": "SalmonHoneyItem",
+     "displayName": "Salmon Honey",
+     "quantity": 1.0,
+     "isTag": false
+    },
+    "byproducts": [],
+    "laborCost": 20.0,
+    "craftMinutes": 5.0,
+    "skill": {
+     "name": "AdvancedCookingSkill",
+     "level": 7
+    }
+   },
+   "fields": [
+    "ingredients"
+   ]
+  },
+  {
+   "recipe": "SimpleSyrupFromHoney",
+   "displayName": "Simple Syrup from Honey",
+   "mod": "Beekeeping",
+   "baseline": "as imported",
+   "ours": {
+    "ingredients": [
+     {
+      "item": "HoneyItem",
+      "displayName": "Honey",
+      "quantity": 1.0,
+      "isTag": false
+     }
+    ],
+    "product": {
+     "item": "SimpleSyrupItem",
+     "displayName": "Simple Syrup",
+     "quantity": 1.0,
+     "isTag": false
+    },
+    "byproducts": [],
+    "laborCost": 20.0,
+    "craftMinutes": 3.0,
+    "skill": {
+     "name": "MillingSkill",
+     "level": 2
+    }
+   },
+   "vanilla": {
+    "ingredients": [
+     {
+      "item": "HoneyItem",
+      "displayName": "Honey",
+      "quantity": 2.0,
+      "isTag": false
+     }
+    ],
+    "product": {
+     "item": "SimpleSyrupItem",
+     "displayName": "Simple Syrup",
+     "quantity": 1.0,
+     "isTag": false
+    },
+    "byproducts": [],
+    "laborCost": 20.0,
+    "craftMinutes": 3.0,
+    "skill": {
+     "name": "MillingSkill",
+     "level": 2
+    }
+   },
+   "fields": [
+    "ingredients"
+   ]
+  },
+  {
+   "recipe": "SmallMoaiStatue",
+   "displayName": "Small Moai Statue",
+   "mod": "Beekeeping",
+   "baseline": "as imported",
+   "ours": {
+    "ingredients": [
+     {
+      "item": "LimestoneItem",
+      "displayName": "Limestone",
+      "quantity": 15.0,
+      "isTag": false
+     },
+     {
+      "item": "PropolisItem",
+      "displayName": "Propolis",
+      "quantity": 1.0,
+      "isTag": false
+     },
+     {
+      "item": "PureWaxItem",
+      "displayName": "Pure Wax",
+      "quantity": 2.0,
+      "isTag": false
+     }
+    ],
+    "product": {
+     "item": "SmallMoaiStatueItem",
+     "displayName": "Small Moai Statue",
+     "quantity": 4.0,
+     "isTag": false
+    },
+    "byproducts": [],
+    "laborCost": 150.0,
+    "craftMinutes": 8.0,
+    "skill": {
+     "name": "MasonrySkill",
+     "level": 3
+    }
+   },
+   "vanilla": {
+    "ingredients": [
+     {
+      "item": "LimestoneItem",
+      "displayName": "Limestone",
+      "quantity": 15.0,
+      "isTag": false
+     },
+     {
+      "item": "PropolisItem",
+      "displayName": "Propolis",
+      "quantity": 1.0,
+      "isTag": false
+     },
+     {
+      "item": "PureWaxItem",
+      "displayName": "Pure Wax",
+      "quantity": 2.0,
+      "isTag": false
+     }
+    ],
+    "product": {
+     "item": "SmallMoaiStatueItem",
+     "displayName": "Small Moai Statue",
+     "quantity": 3.0,
+     "isTag": false
+    },
+    "byproducts": [],
+    "laborCost": 150.0,
+    "craftMinutes": 8.0,
+    "skill": {
+     "name": "MasonrySkill",
+     "level": 3
+    }
+   },
+   "fields": [
+    "product"
    ]
   },
   {
@@ -2952,6 +3268,61 @@
    ]
   },
   {
+   "recipe": "Empty Paper Cup",
+   "displayName": "Empty Paper Cup",
+   "mod": "Mixology",
+   "baseline": "as imported",
+   "ours": {
+    "ingredients": [
+     {
+      "item": "PaperItem",
+      "displayName": "Paper",
+      "quantity": 2.0,
+      "isTag": false
+     }
+    ],
+    "product": {
+     "item": "EmptyPaperCupItem",
+     "displayName": "Empty Paper Cup",
+     "quantity": 5.0,
+     "isTag": false
+    },
+    "byproducts": [],
+    "laborCost": 60.0,
+    "craftMinutes": 0.1,
+    "skill": {
+     "name": "PaperMillingSkill",
+     "level": 1
+    }
+   },
+   "vanilla": {
+    "ingredients": [
+     {
+      "item": "PaperItem",
+      "displayName": "Paper",
+      "quantity": 3.0,
+      "isTag": false
+     }
+    ],
+    "product": {
+     "item": "EmptyPaperCupItem",
+     "displayName": "Empty Paper Cup",
+     "quantity": 5.0,
+     "isTag": false
+    },
+    "byproducts": [],
+    "laborCost": 60.0,
+    "craftMinutes": 0.1,
+    "skill": {
+     "name": "PaperMillingSkill",
+     "level": 1
+    }
+   },
+   "fields": [
+    "ingredients"
+   ]
+  },
+  {
    "recipe": "EspressoMartini",
    "displayName": "Espresso Martini",
    "mod": "Mixology",
@@ -3978,6 +4349,128 @@
    ]
   },
   {
+   "recipe": "WoodenBarrel",
+   "displayName": "Wooden Barrel",
+   "mod": "Mixology",
+   "baseline": "as imported",
+   "ours": {
+    "ingredients": [
+     {
+      "item": "HewnLog",
+      "displayName": "HewnLog",
+      "quantity": 2.0,
+      "isTag": true
+     },
+     {
+      "item": "WoodBoard",
+      "displayName": "WoodBoard",
+      "quantity": 10.0,
+      "isTag": true
+     }
+    ],
+    "product": {
+     "item": "WoodenBarrelItem",
+     "displayName": "Wooden Barrel",
+     "quantity": 1.0,
+     "isTag": false
+    },
+    "byproducts": [],
+    "laborCost": 60.0,
+    "craftMinutes": 1.0,
+    "skill": {
+     "name": "LoggingSkill",
+     "level": 2
+    }
+   },
+   "vanilla": {
+    "ingredients": [
+     {
+      "item": "HewnLog",
+      "displayName": "HewnLog",
+      "quantity": 5.0,
+      "isTag": true
+     },
+     {
+      "item": "WoodBoard",
+      "displayName": "WoodBoard",
+      "quantity": 25.0,
+      "isTag": true
+     }
+    ],
+    "product": {
+     "item": "WoodenBarrelItem",
+     "displayName": "Wooden Barrel",
+     "quantity": 1.0,
+     "isTag": false
+    },
+    "byproducts": [],
+    "laborCost": 60.0,
+    "craftMinutes": 1.0,
+    "skill": {
+     "name": "LoggingSkill",
+     "level": 2
+    }
+   },
+   "fields": [
+    "ingredients"
+   ]
+  },
+  {
+   "recipe": "PurifyPanDrippings",
+   "displayName": "Purify Pan Drippings",
+   "mod": "PanDrippingsMod",
+   "baseline": "as imported",
+   "ours": {
+    "ingredients": [
+     {
+      "item": "PanDrippingsItem",
+      "displayName": "Pan Drippings",
+      "quantity": 3.0,
+      "isTag": false
+     }
+    ],
+    "product": {
+     "item": "TallowItem",
+     "displayName": "Tallow",
+     "quantity": 1.0,
+     "isTag": false
+    },
+    "byproducts": [],
+    "laborCost": 15.0,
+    "craftMinutes": 1.0,
+    "skill": {
+     "name": "AdvancedCookingSkill",
+     "level": 1
+    }
+   },
+   "vanilla": {
+    "ingredients": [
+     {
+      "item": "PanDrippingsItem",
+      "displayName": "Pan Drippings",
+      "quantity": 2.0,
+      "isTag": false
+     }
+    ],
+    "product": {
+     "item": "TallowItem",
+     "displayName": "Tallow",
+     "quantity": 1.0,
+     "isTag": false
+    },
+    "byproducts": [],
+    "laborCost": 15.0,
+    "craftMinutes": 1.0,
+    "skill": {
+     "name": "AdvancedCookingSkill",
+     "level": 1
+    }
+   },
+   "fields": [
+    "ingredients"
+   ]
+  },
+  {
    "recipe": "RefinePanDrippings",
    "displayName": "Refine Pan Drippings",
    "mod": "PanDrippingsMod",
@@ -4030,6 +4523,67 @@
    },
    "fields": [
     "ingredients"
+   ]
+  },
+  {
+   "recipe": "Adobe",
+   "displayName": "Adobe",
+   "mod": "server override",
+   "baseline": "base game",
+   "ours": {
+    "ingredients": [
+     {
+      "item": "DirtItem",
+      "displayName": "Dirt",
+      "quantity": 1.0,
+      "isTag": false
+     },
+     {
+      "item": "Wood",
+      "displayName": "Wood",
+      "quantity": 1.0,
+      "isTag": true
+     }
+    ],
+    "product": {
+     "item": "AdobeItem",
+     "displayName": "Adobe",
+     "quantity": 7.0,
+     "isTag": false
+    },
+    "byproducts": [],
+    "laborCost": 20.0,
+    "craftMinutes": 0.16,
+    "skill": null
+   },
+   "vanilla": {
+    "ingredients": [
+     {
+      "item": "DirtItem",
+      "displayName": "Dirt",
+      "quantity": 1.0,
+      "isTag": false
+     },
+     {
+      "item": "Wood",
+      "displayName": "Wood",
+      "quantity": 1.0,
+      "isTag": true
+     }
+    ],
+    "product": {
+     "item": "AdobeItem",
+     "displayName": "Adobe",
+     "quantity": 4.0,
+     "isTag": false
+    },
+    "byproducts": [],
+    "laborCost": 20.0,
+    "craftMinutes": 0.16,
+    "skill": null
+   },
+   "fields": [
+    "product"
    ]
   },
   {
@@ -4276,6 +4830,116 @@
    },
    "fields": [
     "ingredients"
+   ]
+  },
+  {
+   "recipe": "AgaveSeed",
+   "displayName": "Agave Seed",
+   "mod": "server override",
+   "baseline": "base game",
+   "ours": {
+    "ingredients": [
+     {
+      "item": "AgaveLeavesItem",
+      "displayName": "Agave Leaves",
+      "quantity": 4.0,
+      "isTag": false
+     }
+    ],
+    "product": {
+     "item": "AgaveSeedItem",
+     "displayName": "Agave Seed",
+     "quantity": 12.0,
+     "isTag": false
+    },
+    "byproducts": [],
+    "laborCost": 60.0,
+    "craftMinutes": 0.2,
+    "skill": {
+     "name": "FarmingSkill",
+     "level": 1
+    }
+   },
+   "vanilla": {
+    "ingredients": [
+     {
+      "item": "AgaveLeavesItem",
+      "displayName": "Agave Leaves",
+      "quantity": 4.0,
+      "isTag": false
+     }
+    ],
+    "product": {
+     "item": "AgaveSeedItem",
+     "displayName": "Agave Seed",
+     "quantity": 6.0,
+     "isTag": false
+    },
+    "byproducts": [],
+    "laborCost": 60.0,
+    "craftMinutes": 0.2,
+    "skill": {
+     "name": "FarmingSkill",
+     "level": 1
+    }
+   },
+   "fields": [
+    "product"
+   ]
+  },
+  {
+   "recipe": "AmanitaMushroomSpores",
+   "displayName": "Amanita Mushroom Spores",
+   "mod": "server override",
+   "baseline": "base game",
+   "ours": {
+    "ingredients": [
+     {
+      "item": "AmanitaMushroomsItem",
+      "displayName": "Amanita Mushrooms",
+      "quantity": 4.0,
+      "isTag": false
+     }
+    ],
+    "product": {
+     "item": "AmanitaMushroomSporesItem",
+     "displayName": "Amanita Mushroom Spores",
+     "quantity": 11.0,
+     "isTag": false
+    },
+    "byproducts": [],
+    "laborCost": 60.0,
+    "craftMinutes": 0.2,
+    "skill": {
+     "name": "FarmingSkill",
+     "level": 1
+    }
+   },
+   "vanilla": {
+    "ingredients": [
+     {
+      "item": "AmanitaMushroomsItem",
+      "displayName": "Amanita Mushrooms",
+      "quantity": 4.0,
+      "isTag": false
+     }
+    ],
+    "product": {
+     "item": "AmanitaMushroomSporesItem",
+     "displayName": "Amanita Mushroom Spores",
+     "quantity": 6.0,
+     "isTag": false
+    },
+    "byproducts": [],
+    "laborCost": 60.0,
+    "craftMinutes": 0.2,
+    "skill": {
+     "name": "FarmingSkill",
+     "level": 1
+    }
+   },
+   "fields": [
+    "product"
    ]
   },
   {
@@ -5695,7 +6359,7 @@
      {
       "item": "WoodPulpItem",
       "displayName": "Wood Pulp",
-      "quantity": 3.0,
+      "quantity": 2.0,
       "isTag": false
      }
     ],
@@ -5954,6 +6618,73 @@
    ]
   },
   {
+   "recipe": "Bearclaw",
+   "displayName": "Bearclaw",
+   "mod": "server override",
+   "baseline": "base game",
+   "ours": {
+    "ingredients": [
+     {
+      "item": "PastryDoughItem",
+      "displayName": "Pastry Dough",
+      "quantity": 1.0,
+      "isTag": false
+     },
+     {
+      "item": "SugarItem",
+      "displayName": "Sugar",
+      "quantity": 5.0,
+      "isTag": false
+     }
+    ],
+    "product": {
+     "item": "BearclawItem",
+     "displayName": "Bearclaw",
+     "quantity": 1.0,
+     "isTag": false
+    },
+    "byproducts": [],
+    "laborCost": 45.0,
+    "craftMinutes": 3.0,
+    "skill": {
+     "name": "AdvancedBakingSkill",
+     "level": 2
+    }
+   },
+   "vanilla": {
+    "ingredients": [
+     {
+      "item": "PastryDoughItem",
+      "displayName": "Pastry Dough",
+      "quantity": 1.0,
+      "isTag": false
+     },
+     {
+      "item": "SugarItem",
+      "displayName": "Sugar",
+      "quantity": 4.0,
+      "isTag": false
+     }
+    ],
+    "product": {
+     "item": "BearclawItem",
+     "displayName": "Bearclaw",
+     "quantity": 1.0,
+     "isTag": false
+    },
+    "byproducts": [],
+    "laborCost": 45.0,
+    "craftMinutes": 3.0,
+    "skill": {
+     "name": "AdvancedBakingSkill",
+     "level": 2
+    }
+   },
+   "fields": [
+    "ingredients"
+   ]
+  },
+  {
    "recipe": "BeetSeed",
    "displayName": "Beet Seed",
    "mod": "server override",
@@ -6155,6 +6886,61 @@
    ]
   },
   {
+   "recipe": "BoiledRice",
+   "displayName": "Boiled Rice",
+   "mod": "server override",
+   "baseline": "base game",
+   "ours": {
+    "ingredients": [
+     {
+      "item": "RiceItem",
+      "displayName": "Rice",
+      "quantity": 11.0,
+      "isTag": false
+     }
+    ],
+    "product": {
+     "item": "BoiledRiceItem",
+     "displayName": "Boiled Rice",
+     "quantity": 1.0,
+     "isTag": false
+    },
+    "byproducts": [],
+    "laborCost": 15.0,
+    "craftMinutes": 2.0,
+    "skill": {
+     "name": "AdvancedCookingSkill",
+     "level": 1
+    }
+   },
+   "vanilla": {
+    "ingredients": [
+     {
+      "item": "RiceItem",
+      "displayName": "Rice",
+      "quantity": 10.0,
+      "isTag": false
+     }
+    ],
+    "product": {
+     "item": "BoiledRiceItem",
+     "displayName": "Boiled Rice",
+     "quantity": 1.0,
+     "isTag": false
+    },
+    "byproducts": [],
+    "laborCost": 15.0,
+    "craftMinutes": 2.0,
+    "skill": {
+     "name": "AdvancedCookingSkill",
+     "level": 1
+    }
+   },
+   "fields": [
+    "ingredients"
+   ]
+  },
+  {
    "recipe": "BoiledSausage",
    "displayName": "Boiled Sausage",
    "mod": "server override",
@@ -6298,6 +7084,61 @@
    },
    "fields": [
     "ingredients"
+   ]
+  },
+  {
+   "recipe": "BoleteMushroomSpores",
+   "displayName": "Bolete Mushroom Spores",
+   "mod": "server override",
+   "baseline": "base game",
+   "ours": {
+    "ingredients": [
+     {
+      "item": "BoleteMushroomsItem",
+      "displayName": "Bolete Mushrooms",
+      "quantity": 4.0,
+      "isTag": false
+     }
+    ],
+    "product": {
+     "item": "BoleteMushroomSporesItem",
+     "displayName": "Bolete Mushroom Spores",
+     "quantity": 12.0,
+     "isTag": false
+    },
+    "byproducts": [],
+    "laborCost": 60.0,
+    "craftMinutes": 0.2,
+    "skill": {
+     "name": "FarmingSkill",
+     "level": 1
+    }
+   },
+   "vanilla": {
+    "ingredients": [
+     {
+      "item": "BoleteMushroomsItem",
+      "displayName": "Bolete Mushrooms",
+      "quantity": 4.0,
+      "isTag": false
+     }
+    ],
+    "product": {
+     "item": "BoleteMushroomSporesItem",
+     "displayName": "Bolete Mushroom Spores",
+     "quantity": 6.0,
+     "isTag": false
+    },
+    "byproducts": [],
+    "laborCost": 60.0,
+    "craftMinutes": 0.2,
+    "skill": {
+     "name": "FarmingSkill",
+     "level": 1
+    }
+   },
+   "fields": [
+    "product"
    ]
   },
   {
@@ -7055,6 +7896,825 @@
    ]
   },
   {
+   "recipe": "CompositeBirchLumber",
+   "displayName": "Composite Birch Lumber",
+   "mod": "server override",
+   "baseline": "base game",
+   "ours": {
+    "ingredients": [
+     {
+      "item": "BirchLogItem",
+      "displayName": "Birch Log",
+      "quantity": 1.0,
+      "isTag": false
+     },
+     {
+      "item": "EpoxyItem",
+      "displayName": "Epoxy",
+      "quantity": 1.0,
+      "isTag": false
+     },
+     {
+      "item": "PlasticItem",
+      "displayName": "Plastic",
+      "quantity": 1.0,
+      "isTag": false
+     },
+     {
+      "item": "WoodBoard",
+      "displayName": "WoodBoard",
+      "quantity": 4.0,
+      "isTag": true
+     }
+    ],
+    "product": {
+     "item": "CompositeBirchLumberItem",
+     "displayName": "Composite Birch Lumber",
+     "quantity": 1.0,
+     "isTag": false
+    },
+    "byproducts": [],
+    "laborCost": 0.0,
+    "craftMinutes": 0.0,
+    "skill": {
+     "name": "CompositesSkill",
+     "level": 1
+    }
+   },
+   "vanilla": {
+    "ingredients": [
+     {
+      "item": "BirchLogItem",
+      "displayName": "Birch Log",
+      "quantity": 1.0,
+      "isTag": false
+     },
+     {
+      "item": "EpoxyItem",
+      "displayName": "Epoxy",
+      "quantity": 1.0,
+      "isTag": false
+     },
+     {
+      "item": "PlasticItem",
+      "displayName": "Plastic",
+      "quantity": 1.0,
+      "isTag": false
+     },
+     {
+      "item": "WoodBoard",
+      "displayName": "WoodBoard",
+      "quantity": 4.0,
+      "isTag": true
+     }
+    ],
+    "product": {
+     "item": "CompositeBirchLumberItem",
+     "displayName": "Composite Birch Lumber",
+     "quantity": 3.0,
+     "isTag": false
+    },
+    "byproducts": [],
+    "laborCost": 0.0,
+    "craftMinutes": 0.0,
+    "skill": {
+     "name": "CompositesSkill",
+     "level": 1
+    }
+   },
+   "fields": [
+    "product"
+   ]
+  },
+  {
+   "recipe": "CompositeCedarLumber",
+   "displayName": "Composite Cedar Lumber",
+   "mod": "server override",
+   "baseline": "base game",
+   "ours": {
+    "ingredients": [
+     {
+      "item": "CedarLogItem",
+      "displayName": "Cedar Log",
+      "quantity": 1.0,
+      "isTag": false
+     },
+     {
+      "item": "EpoxyItem",
+      "displayName": "Epoxy",
+      "quantity": 1.0,
+      "isTag": false
+     },
+     {
+      "item": "PlasticItem",
+      "displayName": "Plastic",
+      "quantity": 1.0,
+      "isTag": false
+     },
+     {
+      "item": "WoodBoard",
+      "displayName": "WoodBoard",
+      "quantity": 4.0,
+      "isTag": true
+     }
+    ],
+    "product": {
+     "item": "CompositeCedarLumberItem",
+     "displayName": "Composite Cedar Lumber",
+     "quantity": 1.0,
+     "isTag": false
+    },
+    "byproducts": [],
+    "laborCost": 0.0,
+    "craftMinutes": 0.0,
+    "skill": {
+     "name": "CompositesSkill",
+     "level": 1
+    }
+   },
+   "vanilla": {
+    "ingredients": [
+     {
+      "item": "CedarLogItem",
+      "displayName": "Cedar Log",
+      "quantity": 1.0,
+      "isTag": false
+     },
+     {
+      "item": "EpoxyItem",
+      "displayName": "Epoxy",
+      "quantity": 1.0,
+      "isTag": false
+     },
+     {
+      "item": "PlasticItem",
+      "displayName": "Plastic",
+      "quantity": 1.0,
+      "isTag": false
+     },
+     {
+      "item": "WoodBoard",
+      "displayName": "WoodBoard",
+      "quantity": 4.0,
+      "isTag": true
+     }
+    ],
+    "product": {
+     "item": "CompositeCedarLumberItem",
+     "displayName": "Composite Cedar Lumber",
+     "quantity": 3.0,
+     "isTag": false
+    },
+    "byproducts": [],
+    "laborCost": 0.0,
+    "craftMinutes": 0.0,
+    "skill": {
+     "name": "CompositesSkill",
+     "level": 1
+    }
+   },
+   "fields": [
+    "product"
+   ]
+  },
+  {
+   "recipe": "CompositeCeibaLumber",
+   "displayName": "Composite Ceiba Lumber",
+   "mod": "server override",
+   "baseline": "base game",
+   "ours": {
+    "ingredients": [
+     {
+      "item": "CeibaLogItem",
+      "displayName": "Ceiba Log",
+      "quantity": 1.0,
+      "isTag": false
+     },
+     {
+      "item": "EpoxyItem",
+      "displayName": "Epoxy",
+      "quantity": 1.0,
+      "isTag": false
+     },
+     {
+      "item": "PlasticItem",
+      "displayName": "Plastic",
+      "quantity": 1.0,
+      "isTag": false
+     },
+     {
+      "item": "WoodBoard",
+      "displayName": "WoodBoard",
+      "quantity": 4.0,
+      "isTag": true
+     }
+    ],
+    "product": {
+     "item": "CompositeCeibaLumberItem",
+     "displayName": "Composite Ceiba Lumber",
+     "quantity": 1.0,
+     "isTag": false
+    },
+    "byproducts": [],
+    "laborCost": 0.0,
+    "craftMinutes": 0.0,
+    "skill": {
+     "name": "CompositesSkill",
+     "level": 1
+    }
+   },
+   "vanilla": {
+    "ingredients": [
+     {
+      "item": "CeibaLogItem",
+      "displayName": "Ceiba Log",
+      "quantity": 1.0,
+      "isTag": false
+     },
+     {
+      "item": "EpoxyItem",
+      "displayName": "Epoxy",
+      "quantity": 1.0,
+      "isTag": false
+     },
+     {
+      "item": "PlasticItem",
+      "displayName": "Plastic",
+      "quantity": 1.0,
+      "isTag": false
+     },
+     {
+      "item": "WoodBoard",
+      "displayName": "WoodBoard",
+      "quantity": 4.0,
+      "isTag": true
+     }
+    ],
+    "product": {
+     "item": "CompositeCeibaLumberItem",
+     "displayName": "Composite Ceiba Lumber",
+     "quantity": 3.0,
+     "isTag": false
+    },
+    "byproducts": [],
+    "laborCost": 0.0,
+    "craftMinutes": 0.0,
+    "skill": {
+     "name": "CompositesSkill",
+     "level": 1
+    }
+   },
+   "fields": [
+    "product"
+   ]
+  },
+  {
+   "recipe": "CompositeJoshuaLumber",
+   "displayName": "Composite Joshua Lumber",
+   "mod": "server override",
+   "baseline": "base game",
+   "ours": {
+    "ingredients": [
+     {
+      "item": "EpoxyItem",
+      "displayName": "Epoxy",
+      "quantity": 1.0,
+      "isTag": false
+     },
+     {
+      "item": "JoshuaLogItem",
+      "displayName": "Joshua Log",
+      "quantity": 1.0,
+      "isTag": false
+     },
+     {
+      "item": "PlasticItem",
+      "displayName": "Plastic",
+      "quantity": 1.0,
+      "isTag": false
+     },
+     {
+      "item": "WoodBoard",
+      "displayName": "WoodBoard",
+      "quantity": 5.0,
+      "isTag": true
+     }
+    ],
+    "product": {
+     "item": "CompositeJoshuaLumberItem",
+     "displayName": "Composite Joshua Lumber",
+     "quantity": 3.0,
+     "isTag": false
+    },
+    "byproducts": [],
+    "laborCost": 0.0,
+    "craftMinutes": 0.0,
+    "skill": {
+     "name": "CompositesSkill",
+     "level": 1
+    }
+   },
+   "vanilla": {
+    "ingredients": [
+     {
+      "item": "EpoxyItem",
+      "displayName": "Epoxy",
+      "quantity": 1.0,
+      "isTag": false
+     },
+     {
+      "item": "JoshuaLogItem",
+      "displayName": "Joshua Log",
+      "quantity": 1.0,
+      "isTag": false
+     },
+     {
+      "item": "PlasticItem",
+      "displayName": "Plastic",
+      "quantity": 1.0,
+      "isTag": false
+     },
+     {
+      "item": "WoodBoard",
+      "displayName": "WoodBoard",
+      "quantity": 4.0,
+      "isTag": true
+     }
+    ],
+    "product": {
+     "item": "CompositeJoshuaLumberItem",
+     "displayName": "Composite Joshua Lumber",
+     "quantity": 3.0,
+     "isTag": false
+    },
+    "byproducts": [],
+    "laborCost": 0.0,
+    "craftMinutes": 0.0,
+    "skill": {
+     "name": "CompositesSkill",
+     "level": 1
+    }
+   },
+   "fields": [
+    "ingredients"
+   ]
+  },
+  {
+   "recipe": "CompositeLumber",
+   "displayName": "Composite Lumber",
+   "mod": "server override",
+   "baseline": "base game",
+   "ours": {
+    "ingredients": [
+     {
+      "item": "EpoxyItem",
+      "displayName": "Epoxy",
+      "quantity": 1.0,
+      "isTag": false
+     },
+     {
+      "item": "PlasticItem",
+      "displayName": "Plastic",
+      "quantity": 1.0,
+      "isTag": false
+     },
+     {
+      "item": "Wood",
+      "displayName": "Wood",
+      "quantity": 1.0,
+      "isTag": true
+     },
+     {
+      "item": "WoodBoard",
+      "displayName": "WoodBoard",
+      "quantity": 4.0,
+      "isTag": true
+     }
+    ],
+    "product": {
+     "item": "CompositeLumberItem",
+     "displayName": "Composite Lumber",
+     "quantity": 1.0,
+     "isTag": false
+    },
+    "byproducts": [],
+    "laborCost": 120.0,
+    "craftMinutes": 0.64,
+    "skill": {
+     "name": "CompositesSkill",
+     "level": 1
+    }
+   },
+   "vanilla": {
+    "ingredients": [
+     {
+      "item": "EpoxyItem",
+      "displayName": "Epoxy",
+      "quantity": 1.0,
+      "isTag": false
+     },
+     {
+      "item": "PlasticItem",
+      "displayName": "Plastic",
+      "quantity": 1.0,
+      "isTag": false
+     },
+     {
+      "item": "Wood",
+      "displayName": "Wood",
+      "quantity": 1.0,
+      "isTag": true
+     },
+     {
+      "item": "WoodBoard",
+      "displayName": "WoodBoard",
+      "quantity": 4.0,
+      "isTag": true
+     }
+    ],
+    "product": {
+     "item": "CompositeLumberItem",
+     "displayName": "Composite Lumber",
+     "quantity": 3.0,
+     "isTag": false
+    },
+    "byproducts": [],
+    "laborCost": 120.0,
+    "craftMinutes": 0.64,
+    "skill": {
+     "name": "CompositesSkill",
+     "level": 1
+    }
+   },
+   "fields": [
+    "product"
+   ]
+  },
+  {
+   "recipe": "CompositeOakLumber",
+   "displayName": "Composite Oak Lumber",
+   "mod": "server override",
+   "baseline": "base game",
+   "ours": {
+    "ingredients": [
+     {
+      "item": "EpoxyItem",
+      "displayName": "Epoxy",
+      "quantity": 1.0,
+      "isTag": false
+     },
+     {
+      "item": "OakLogItem",
+      "displayName": "Oak Log",
+      "quantity": 1.0,
+      "isTag": false
+     },
+     {
+      "item": "PlasticItem",
+      "displayName": "Plastic",
+      "quantity": 1.0,
+      "isTag": false
+     },
+     {
+      "item": "WoodBoard",
+      "displayName": "WoodBoard",
+      "quantity": 4.0,
+      "isTag": true
+     }
+    ],
+    "product": {
+     "item": "CompositeOakLumberItem",
+     "displayName": "Composite Oak Lumber",
+     "quantity": 2.0,
+     "isTag": false
+    },
+    "byproducts": [],
+    "laborCost": 0.0,
+    "craftMinutes": 0.0,
+    "skill": {
+     "name": "CompositesSkill",
+     "level": 1
+    }
+   },
+   "vanilla": {
+    "ingredients": [
+     {
+      "item": "EpoxyItem",
+      "displayName": "Epoxy",
+      "quantity": 1.0,
+      "isTag": false
+     },
+     {
+      "item": "OakLogItem",
+      "displayName": "Oak Log",
+      "quantity": 1.0,
+      "isTag": false
+     },
+     {
+      "item": "PlasticItem",
+      "displayName": "Plastic",
+      "quantity": 1.0,
+      "isTag": false
+     },
+     {
+      "item": "WoodBoard",
+      "displayName": "WoodBoard",
+      "quantity": 4.0,
+      "isTag": true
+     }
+    ],
+    "product": {
+     "item": "CompositeOakLumberItem",
+     "displayName": "Composite Oak Lumber",
+     "quantity": 3.0,
+     "isTag": false
+    },
+    "byproducts": [],
+    "laborCost": 0.0,
+    "craftMinutes": 0.0,
+    "skill": {
+     "name": "CompositesSkill",
+     "level": 1
+    }
+   },
+   "fields": [
+    "product"
+   ]
+  },
+  {
+   "recipe": "CompositePalmLumber",
+   "displayName": "Composite Palm Lumber",
+   "mod": "server override",
+   "baseline": "base game",
+   "ours": {
+    "ingredients": [
+     {
+      "item": "EpoxyItem",
+      "displayName": "Epoxy",
+      "quantity": 1.0,
+      "isTag": false
+     },
+     {
+      "item": "PalmLogItem",
+      "displayName": "Palm Log",
+      "quantity": 1.0,
+      "isTag": false
+     },
+     {
+      "item": "PlasticItem",
+      "displayName": "Plastic",
+      "quantity": 1.0,
+      "isTag": false
+     },
+     {
+      "item": "WoodBoard",
+      "displayName": "WoodBoard",
+      "quantity": 5.0,
+      "isTag": true
+     }
+    ],
+    "product": {
+     "item": "CompositePalmLumberItem",
+     "displayName": "Composite Palm Lumber",
+     "quantity": 3.0,
+     "isTag": false
+    },
+    "byproducts": [],
+    "laborCost": 0.0,
+    "craftMinutes": 0.0,
+    "skill": {
+     "name": "CompositesSkill",
+     "level": 1
+    }
+   },
+   "vanilla": {
+    "ingredients": [
+     {
+      "item": "EpoxyItem",
+      "displayName": "Epoxy",
+      "quantity": 1.0,
+      "isTag": false
+     },
+     {
+      "item": "PalmLogItem",
+      "displayName": "Palm Log",
+      "quantity": 1.0,
+      "isTag": false
+     },
+     {
+      "item": "PlasticItem",
+      "displayName": "Plastic",
+      "quantity": 1.0,
+      "isTag": false
+     },
+     {
+      "item": "WoodBoard",
+      "displayName": "WoodBoard",
+      "quantity": 4.0,
+      "isTag": true
+     }
+    ],
+    "product": {
+     "item": "CompositePalmLumberItem",
+     "displayName": "Composite Palm Lumber",
+     "quantity": 3.0,
+     "isTag": false
+    },
+    "byproducts": [],
+    "laborCost": 0.0,
+    "craftMinutes": 0.0,
+    "skill": {
+     "name": "CompositesSkill",
+     "level": 1
+    }
+   },
+   "fields": [
+    "ingredients"
+   ]
+  },
+  {
+   "recipe": "CompositeRedwoodLumber",
+   "displayName": "Composite Redwood Lumber",
+   "mod": "server override",
+   "baseline": "base game",
+   "ours": {
+    "ingredients": [
+     {
+      "item": "EpoxyItem",
+      "displayName": "Epoxy",
+      "quantity": 1.0,
+      "isTag": false
+     },
+     {
+      "item": "PlasticItem",
+      "displayName": "Plastic",
+      "quantity": 1.0,
+      "isTag": false
+     },
+     {
+      "item": "RedwoodLogItem",
+      "displayName": "Redwood Log",
+      "quantity": 1.0,
+      "isTag": false
+     },
+     {
+      "item": "WoodBoard",
+      "displayName": "WoodBoard",
+      "quantity": 4.0,
+      "isTag": true
+     }
+    ],
+    "product": {
+     "item": "CompositeRedwoodLumberItem",
+     "displayName": "Composite Redwood Lumber",
+     "quantity": 2.0,
+     "isTag": false
+    },
+    "byproducts": [],
+    "laborCost": 0.0,
+    "craftMinutes": 0.0,
+    "skill": {
+     "name": "CompositesSkill",
+     "level": 1
+    }
+   },
+   "vanilla": {
+    "ingredients": [
+     {
+      "item": "EpoxyItem",
+      "displayName": "Epoxy",
+      "quantity": 1.0,
+      "isTag": false
+     },
+     {
+      "item": "PlasticItem",
+      "displayName": "Plastic",
+      "quantity": 1.0,
+      "isTag": false
+     },
+     {
+      "item": "RedwoodLogItem",
+      "displayName": "Redwood Log",
+      "quantity": 1.0,
+      "isTag": false
+     },
+     {
+      "item": "WoodBoard",
+      "displayName": "WoodBoard",
+      "quantity": 4.0,
+      "isTag": true
+     }
+    ],
+    "product": {
+     "item": "CompositeRedwoodLumberItem",
+     "displayName": "Composite Redwood Lumber",
+     "quantity": 3.0,
+     "isTag": false
+    },
+    "byproducts": [],
+    "laborCost": 0.0,
+    "craftMinutes": 0.0,
+    "skill": {
+     "name": "CompositesSkill",
+     "level": 1
+    }
+   },
+   "fields": [
+    "product"
+   ]
+  },
+  {
+   "recipe": "CompositeSaguaroLumber",
+   "displayName": "Composite Saguaro Lumber",
+   "mod": "server override",
+   "baseline": "base game",
+   "ours": {
+    "ingredients": [
+     {
+      "item": "EpoxyItem",
+      "displayName": "Epoxy",
+      "quantity": 1.0,
+      "isTag": false
+     },
+     {
+      "item": "PlasticItem",
+      "displayName": "Plastic",
+      "quantity": 1.0,
+      "isTag": false
+     },
+     {
+      "item": "SaguaroRibItem",
+      "displayName": "Saguaro Rib",
+      "quantity": 1.0,
+      "isTag": false
+     },
+     {
+      "item": "WoodBoard",
+      "displayName": "WoodBoard",
+      "quantity": 4.0,
+      "isTag": true
+     }
+    ],
+    "product": {
+     "item": "CompositeSaguaroLumberItem",
+     "displayName": "Composite Saguaro Lumber",
+     "quantity": 1.0,
+     "isTag": false
+    },
+    "byproducts": [],
+    "laborCost": 0.0,
+    "craftMinutes": 0.0,
+    "skill": {
+     "name": "CompositesSkill",
+     "level": 1
+    }
+   },
+   "vanilla": {
+    "ingredients": [
+     {
+      "item": "EpoxyItem",
+      "displayName": "Epoxy",
+      "quantity": 1.0,
+      "isTag": false
+     },
+     {
+      "item": "PlasticItem",
+      "displayName": "Plastic",
+      "quantity": 1.0,
+      "isTag": false
+     },
+     {
+      "item": "SaguaroRibItem",
+      "displayName": "Saguaro Rib",
+      "quantity": 1.0,
+      "isTag": false
+     },
+     {
+      "item": "WoodBoard",
+      "displayName": "WoodBoard",
+      "quantity": 4.0,
+      "isTag": true
+     }
+    ],
+    "product": {
+     "item": "CompositeSaguaroLumberItem",
+     "displayName": "Composite Saguaro Lumber",
+     "quantity": 3.0,
+     "isTag": false
+    },
+    "byproducts": [],
+    "laborCost": 0.0,
+    "craftMinutes": 0.0,
+    "skill": {
+     "name": "CompositesSkill",
+     "level": 1
+    }
+   },
+   "fields": [
+    "product"
+   ]
+  },
+  {
    "recipe": "CornEthanol",
    "displayName": "Corn Ethanol",
    "mod": "server override",
@@ -7552,6 +9212,61 @@
    },
    "fields": [
     "ingredients"
+   ]
+  },
+  {
+   "recipe": "CriminiMushroomSpores",
+   "displayName": "Crimini Mushroom Spores",
+   "mod": "server override",
+   "baseline": "base game",
+   "ours": {
+    "ingredients": [
+     {
+      "item": "CriminiMushroomsItem",
+      "displayName": "Crimini Mushrooms",
+      "quantity": 4.0,
+      "isTag": false
+     }
+    ],
+    "product": {
+     "item": "CriminiMushroomSporesItem",
+     "displayName": "Crimini Mushroom Spores",
+     "quantity": 12.0,
+     "isTag": false
+    },
+    "byproducts": [],
+    "laborCost": 60.0,
+    "craftMinutes": 0.2,
+    "skill": {
+     "name": "FarmingSkill",
+     "level": 1
+    }
+   },
+   "vanilla": {
+    "ingredients": [
+     {
+      "item": "CriminiMushroomsItem",
+      "displayName": "Crimini Mushrooms",
+      "quantity": 4.0,
+      "isTag": false
+     }
+    ],
+    "product": {
+     "item": "CriminiMushroomSporesItem",
+     "displayName": "Crimini Mushroom Spores",
+     "quantity": 6.0,
+     "isTag": false
+    },
+    "byproducts": [],
+    "laborCost": 60.0,
+    "craftMinutes": 0.2,
+    "skill": {
+     "name": "FarmingSkill",
+     "level": 1
+    }
+   },
+   "fields": [
+    "product"
    ]
   },
   {
@@ -8483,6 +10198,104 @@
    ]
   },
   {
+   "recipe": "DirtRamp",
+   "displayName": "Dirt Ramp",
+   "mod": "server override",
+   "baseline": "base game",
+   "ours": {
+    "ingredients": [
+     {
+      "item": "DirtItem",
+      "displayName": "Dirt",
+      "quantity": 3.0,
+      "isTag": false
+     }
+    ],
+    "product": {
+     "item": "DirtRampItem",
+     "displayName": "Dirt Ramp",
+     "quantity": 1.0,
+     "isTag": false
+    },
+    "byproducts": [],
+    "laborCost": 15.0,
+    "craftMinutes": 0.5,
+    "skill": null
+   },
+   "vanilla": {
+    "ingredients": [
+     {
+      "item": "DirtItem",
+      "displayName": "Dirt",
+      "quantity": 6.0,
+      "isTag": false
+     }
+    ],
+    "product": {
+     "item": "DirtRampItem",
+     "displayName": "Dirt Ramp",
+     "quantity": 1.0,
+     "isTag": false
+    },
+    "byproducts": [],
+    "laborCost": 15.0,
+    "craftMinutes": 0.5,
+    "skill": null
+   },
+   "fields": [
+    "ingredients"
+   ]
+  },
+  {
+   "recipe": "DirtRampBasic",
+   "displayName": "Dirt Ramp Basic",
+   "mod": "server override",
+   "baseline": "base game",
+   "ours": {
+    "ingredients": [
+     {
+      "item": "DirtItem",
+      "displayName": "Dirt",
+      "quantity": 3.0,
+      "isTag": false
+     }
+    ],
+    "product": {
+     "item": "DirtRampItem",
+     "displayName": "Dirt Ramp",
+     "quantity": 1.0,
+     "isTag": false
+    },
+    "byproducts": [],
+    "laborCost": 20.0,
+    "craftMinutes": 0.5,
+    "skill": null
+   },
+   "vanilla": {
+    "ingredients": [
+     {
+      "item": "DirtItem",
+      "displayName": "Dirt",
+      "quantity": 6.0,
+      "isTag": false
+     }
+    ],
+    "product": {
+     "item": "DirtRampItem",
+     "displayName": "Dirt Ramp",
+     "quantity": 1.0,
+     "isTag": false
+    },
+    "byproducts": [],
+    "laborCost": 20.0,
+    "craftMinutes": 0.5,
+    "skill": null
+   },
+   "fields": [
+    "ingredients"
+   ]
+  },
+  {
    "recipe": "Easel",
    "displayName": "Easel",
    "mod": "server override",
@@ -8639,6 +10452,85 @@
     "craftMinutes": 8.0,
     "skill": {
      "name": "MechanicsSkill",
+     "level": 1
+    }
+   },
+   "fields": [
+    "ingredients"
+   ]
+  },
+  {
+   "recipe": "ElectronicsAssembly",
+   "displayName": "Electronics Assembly",
+   "mod": "server override",
+   "baseline": "base game",
+   "ours": {
+    "ingredients": [
+     {
+      "item": "CopperWiringItem",
+      "displayName": "Copper Wiring",
+      "quantity": 28.0,
+      "isTag": false
+     },
+     {
+      "item": "CorrugatedSteelItem",
+      "displayName": "Corrugated Steel",
+      "quantity": 8.0,
+      "isTag": false
+     },
+     {
+      "item": "RivetItem",
+      "displayName": "Rivet",
+      "quantity": 20.0,
+      "isTag": false
+     }
+    ],
+    "product": {
+     "item": "ElectronicsAssemblyItem",
+     "displayName": "Electronics Assembly",
+     "quantity": 1.0,
+     "isTag": false
+    },
+    "byproducts": [],
+    "laborCost": 300.0,
+    "craftMinutes": 25.0,
+    "skill": {
+     "name": "ElectronicsSkill",
+     "level": 1
+    }
+   },
+   "vanilla": {
+    "ingredients": [
+     {
+      "item": "CopperWiringItem",
+      "displayName": "Copper Wiring",
+      "quantity": 25.0,
+      "isTag": false
+     },
+     {
+      "item": "CorrugatedSteelItem",
+      "displayName": "Corrugated Steel",
+      "quantity": 8.0,
+      "isTag": false
+     },
+     {
+      "item": "RivetItem",
+      "displayName": "Rivet",
+      "quantity": 20.0,
+      "isTag": false
+     }
+    ],
+    "product": {
+     "item": "ElectronicsAssemblyItem",
+     "displayName": "Electronics Assembly",
+     "quantity": 1.0,
+     "isTag": false
+    },
+    "byproducts": [],
+    "laborCost": 300.0,
+    "craftMinutes": 25.0,
+    "skill": {
+     "name": "ElectronicsSkill",
      "level": 1
     }
    },
@@ -8826,6 +10718,87 @@
    },
    "fields": [
     "ingredients"
+   ]
+  },
+  {
+   "recipe": "Epoxy",
+   "displayName": "Epoxy",
+   "mod": "server override",
+   "baseline": "base game",
+   "ours": {
+    "ingredients": [
+     {
+      "item": "PetroleumItem",
+      "displayName": "Petroleum",
+      "quantity": 3.0,
+      "isTag": false
+     }
+    ],
+    "product": {
+     "item": "EpoxyItem",
+     "displayName": "Epoxy",
+     "quantity": 4.0,
+     "isTag": false
+    },
+    "byproducts": [
+     {
+      "item": "IronScrap",
+      "displayName": "Iron Scrap",
+      "quantity": 1.5,
+      "isTag": false
+     },
+     {
+      "item": "SulfurItem",
+      "displayName": "Sulfur",
+      "quantity": 1.0,
+      "isTag": false
+     }
+    ],
+    "laborCost": 180.0,
+    "craftMinutes": 1.5,
+    "skill": {
+     "name": "OilDrillingSkill",
+     "level": 1
+    }
+   },
+   "vanilla": {
+    "ingredients": [
+     {
+      "item": "PetroleumItem",
+      "displayName": "Petroleum",
+      "quantity": 3.0,
+      "isTag": false
+     }
+    ],
+    "product": {
+     "item": "EpoxyItem",
+     "displayName": "Epoxy",
+     "quantity": 8.0,
+     "isTag": false
+    },
+    "byproducts": [
+     {
+      "item": "IronScrap",
+      "displayName": "Iron Scrap",
+      "quantity": 1.5,
+      "isTag": false
+     },
+     {
+      "item": "SulfurItem",
+      "displayName": "Sulfur",
+      "quantity": 1.0,
+      "isTag": false
+     }
+    ],
+    "laborCost": 180.0,
+    "craftMinutes": 1.5,
+    "skill": {
+     "name": "OilDrillingSkill",
+     "level": 1
+    }
+   },
+   "fields": [
+    "product"
    ]
   },
   {
@@ -9192,6 +11165,61 @@
    },
    "fields": [
     "ingredients"
+   ]
+  },
+  {
+   "recipe": "FlaxSeed",
+   "displayName": "Flax Seed",
+   "mod": "server override",
+   "baseline": "base game",
+   "ours": {
+    "ingredients": [
+     {
+      "item": "FlaxStemItem",
+      "displayName": "Flax Stem",
+      "quantity": 2.0,
+      "isTag": false
+     }
+    ],
+    "product": {
+     "item": "FlaxSeedItem",
+     "displayName": "Flax Seed",
+     "quantity": 7.0,
+     "isTag": false
+    },
+    "byproducts": [],
+    "laborCost": 60.0,
+    "craftMinutes": 0.2,
+    "skill": {
+     "name": "FarmingSkill",
+     "level": 1
+    }
+   },
+   "vanilla": {
+    "ingredients": [
+     {
+      "item": "FlaxStemItem",
+      "displayName": "Flax Stem",
+      "quantity": 2.0,
+      "isTag": false
+     }
+    ],
+    "product": {
+     "item": "FlaxSeedItem",
+     "displayName": "Flax Seed",
+     "quantity": 6.0,
+     "isTag": false
+    },
+    "byproducts": [],
+    "laborCost": 60.0,
+    "craftMinutes": 0.2,
+    "skill": {
+     "name": "FarmingSkill",
+     "level": 1
+    }
+   },
+   "fields": [
+    "product"
    ]
   },
   {
@@ -9648,6 +11676,73 @@
    },
    "fields": [
     "byproducts"
+   ]
+  },
+  {
+   "recipe": "FruitTart",
+   "displayName": "Fruit Tart",
+   "mod": "server override",
+   "baseline": "base game",
+   "ours": {
+    "ingredients": [
+     {
+      "item": "Fruit",
+      "displayName": "Fruit",
+      "quantity": 15.0,
+      "isTag": true
+     },
+     {
+      "item": "PastryDoughItem",
+      "displayName": "Pastry Dough",
+      "quantity": 4.0,
+      "isTag": false
+     }
+    ],
+    "product": {
+     "item": "FruitTartItem",
+     "displayName": "Fruit Tart",
+     "quantity": 1.0,
+     "isTag": false
+    },
+    "byproducts": [],
+    "laborCost": 45.0,
+    "craftMinutes": 2.0,
+    "skill": {
+     "name": "AdvancedBakingSkill",
+     "level": 1
+    }
+   },
+   "vanilla": {
+    "ingredients": [
+     {
+      "item": "Fruit",
+      "displayName": "Fruit",
+      "quantity": 4.0,
+      "isTag": true
+     },
+     {
+      "item": "PastryDoughItem",
+      "displayName": "Pastry Dough",
+      "quantity": 1.0,
+      "isTag": false
+     }
+    ],
+    "product": {
+     "item": "FruitTartItem",
+     "displayName": "Fruit Tart",
+     "quantity": 1.0,
+     "isTag": false
+    },
+    "byproducts": [],
+    "laborCost": 45.0,
+    "craftMinutes": 2.0,
+    "skill": {
+     "name": "AdvancedBakingSkill",
+     "level": 1
+    }
+   },
+   "fields": [
+    "ingredients"
    ]
   },
   {
@@ -10283,6 +12378,85 @@
    ]
   },
   {
+   "recipe": "KelpyCrabRoll",
+   "displayName": "Kelpy Crab Roll",
+   "mod": "server override",
+   "baseline": "base game",
+   "ours": {
+    "ingredients": [
+     {
+      "item": "BoiledRiceItem",
+      "displayName": "Boiled Rice",
+      "quantity": 3.0,
+      "isTag": false
+     },
+     {
+      "item": "CrabCarcassItem",
+      "displayName": "Crab Carcass",
+      "quantity": 1.0,
+      "isTag": false
+     },
+     {
+      "item": "KelpItem",
+      "displayName": "Kelp",
+      "quantity": 2.0,
+      "isTag": false
+     }
+    ],
+    "product": {
+     "item": "KelpyCrabRollItem",
+     "displayName": "Kelpy Crab Roll",
+     "quantity": 2.0,
+     "isTag": false
+    },
+    "byproducts": [],
+    "laborCost": 65.0,
+    "craftMinutes": 4.0,
+    "skill": {
+     "name": "AdvancedCookingSkill",
+     "level": 3
+    }
+   },
+   "vanilla": {
+    "ingredients": [
+     {
+      "item": "BoiledRiceItem",
+      "displayName": "Boiled Rice",
+      "quantity": 2.0,
+      "isTag": false
+     },
+     {
+      "item": "CrabCarcassItem",
+      "displayName": "Crab Carcass",
+      "quantity": 1.0,
+      "isTag": false
+     },
+     {
+      "item": "KelpItem",
+      "displayName": "Kelp",
+      "quantity": 2.0,
+      "isTag": false
+     }
+    ],
+    "product": {
+     "item": "KelpyCrabRollItem",
+     "displayName": "Kelpy Crab Roll",
+     "quantity": 2.0,
+     "isTag": false
+    },
+    "byproducts": [],
+    "laborCost": 65.0,
+    "craftMinutes": 4.0,
+    "skill": {
+     "name": "AdvancedCookingSkill",
+     "level": 3
+    }
+   },
+   "fields": [
+    "ingredients"
+   ]
+  },
+  {
    "recipe": "LeavenedDough",
    "displayName": "Leavened Dough",
    "mod": "server override",
@@ -10476,6 +12650,97 @@
     "craftMinutes": 3.0,
     "skill": {
      "name": "AdvancedBakingSkill",
+     "level": 5
+    }
+   },
+   "fields": [
+    "ingredients"
+   ]
+  },
+  {
+   "recipe": "MiningCharge",
+   "displayName": "Mining Charge",
+   "mod": "server override",
+   "baseline": "base game",
+   "ours": {
+    "ingredients": [
+     {
+      "item": "BasicCircuitItem",
+      "displayName": "Basic Circuit",
+      "quantity": 1.0,
+      "isTag": false
+     },
+     {
+      "item": "BlastingCapItem",
+      "displayName": "Blasting Cap",
+      "quantity": 2.0,
+      "isTag": false
+     },
+     {
+      "item": "DynamiteItem",
+      "displayName": "Dynamite",
+      "quantity": 1.0,
+      "isTag": false
+     },
+     {
+      "item": "PlasticItem",
+      "displayName": "Plastic",
+      "quantity": 4.0,
+      "isTag": false
+     }
+    ],
+    "product": {
+     "item": "MiningChargeItem",
+     "displayName": "Mining Charge",
+     "quantity": 1.0,
+     "isTag": false
+    },
+    "byproducts": [],
+    "laborCost": 300.0,
+    "craftMinutes": 2.0,
+    "skill": {
+     "name": "MiningSkill",
+     "level": 5
+    }
+   },
+   "vanilla": {
+    "ingredients": [
+     {
+      "item": "BasicCircuitItem",
+      "displayName": "Basic Circuit",
+      "quantity": 1.0,
+      "isTag": false
+     },
+     {
+      "item": "BlastingCapItem",
+      "displayName": "Blasting Cap",
+      "quantity": 2.0,
+      "isTag": false
+     },
+     {
+      "item": "DynamiteItem",
+      "displayName": "Dynamite",
+      "quantity": 2.0,
+      "isTag": false
+     },
+     {
+      "item": "PlasticItem",
+      "displayName": "Plastic",
+      "quantity": 4.0,
+      "isTag": false
+     }
+    ],
+    "product": {
+     "item": "MiningChargeItem",
+     "displayName": "Mining Charge",
+     "quantity": 1.0,
+     "isTag": false
+    },
+    "byproducts": [],
+    "laborCost": 300.0,
+    "craftMinutes": 2.0,
+    "skill": {
+     "name": "MiningSkill",
      "level": 5
     }
    },
@@ -11195,6 +13460,87 @@
    ]
   },
   {
+   "recipe": "Nylon",
+   "displayName": "Nylon",
+   "mod": "server override",
+   "baseline": "base game",
+   "ours": {
+    "ingredients": [
+     {
+      "item": "PetroleumItem",
+      "displayName": "Petroleum",
+      "quantity": 3.0,
+      "isTag": false
+     }
+    ],
+    "product": {
+     "item": "NylonItem",
+     "displayName": "Nylon",
+     "quantity": 5.0,
+     "isTag": false
+    },
+    "byproducts": [
+     {
+      "item": "IronScrap",
+      "displayName": "Iron Scrap",
+      "quantity": 1.5,
+      "isTag": false
+     },
+     {
+      "item": "SulfurItem",
+      "displayName": "Sulfur",
+      "quantity": 1.0,
+      "isTag": false
+     }
+    ],
+    "laborCost": 180.0,
+    "craftMinutes": 1.5,
+    "skill": {
+     "name": "OilDrillingSkill",
+     "level": 1
+    }
+   },
+   "vanilla": {
+    "ingredients": [
+     {
+      "item": "PetroleumItem",
+      "displayName": "Petroleum",
+      "quantity": 3.0,
+      "isTag": false
+     }
+    ],
+    "product": {
+     "item": "NylonItem",
+     "displayName": "Nylon",
+     "quantity": 8.0,
+     "isTag": false
+    },
+    "byproducts": [
+     {
+      "item": "IronScrap",
+      "displayName": "Iron Scrap",
+      "quantity": 1.5,
+      "isTag": false
+     },
+     {
+      "item": "SulfurItem",
+      "displayName": "Sulfur",
+      "quantity": 1.0,
+      "isTag": false
+     }
+    ],
+    "laborCost": 180.0,
+    "craftMinutes": 1.5,
+    "skill": {
+     "name": "OilDrillingSkill",
+     "level": 1
+    }
+   },
+   "fields": [
+    "product"
+   ]
+  },
+  {
    "recipe": "NylonCarpet",
    "displayName": "Nylon Carpet",
    "mod": "server override",
@@ -11645,6 +13991,85 @@
    ]
   },
   {
+   "recipe": "PastryDough",
+   "displayName": "Pastry Dough",
+   "mod": "server override",
+   "baseline": "base game",
+   "ours": {
+    "ingredients": [
+     {
+      "item": "Fat",
+      "displayName": "Fat",
+      "quantity": 1.0,
+      "isTag": true
+     },
+     {
+      "item": "FlourItem",
+      "displayName": "Flour",
+      "quantity": 1.0,
+      "isTag": false
+     },
+     {
+      "item": "YeastItem",
+      "displayName": "Yeast",
+      "quantity": 1.0,
+      "isTag": false
+     }
+    ],
+    "product": {
+     "item": "PastryDoughItem",
+     "displayName": "Pastry Dough",
+     "quantity": 1.0,
+     "isTag": false
+    },
+    "byproducts": [],
+    "laborCost": 25.0,
+    "craftMinutes": 0.4,
+    "skill": {
+     "name": "BakingSkill",
+     "level": 1
+    }
+   },
+   "vanilla": {
+    "ingredients": [
+     {
+      "item": "Fat",
+      "displayName": "Fat",
+      "quantity": 2.0,
+      "isTag": true
+     },
+     {
+      "item": "FlourItem",
+      "displayName": "Flour",
+      "quantity": 2.0,
+      "isTag": false
+     },
+     {
+      "item": "YeastItem",
+      "displayName": "Yeast",
+      "quantity": 1.0,
+      "isTag": false
+     }
+    ],
+    "product": {
+     "item": "PastryDoughItem",
+     "displayName": "Pastry Dough",
+     "quantity": 1.0,
+     "isTag": false
+    },
+    "byproducts": [],
+    "laborCost": 25.0,
+    "craftMinutes": 0.4,
+    "skill": {
+     "name": "BakingSkill",
+     "level": 1
+    }
+   },
+   "fields": [
+    "ingredients"
+   ]
+  },
+  {
    "recipe": "PeltFertilizer",
    "displayName": "Pelt Fertilizer",
    "mod": "server override",
@@ -11846,6 +14271,166 @@
    ]
   },
   {
+   "recipe": "Pirozhok",
+   "displayName": "Pirozhok",
+   "mod": "server override",
+   "baseline": "base game",
+   "ours": {
+    "ingredients": [
+     {
+      "item": "Fungus",
+      "displayName": "Fungus",
+      "quantity": 2.0,
+      "isTag": true
+     },
+     {
+      "item": "PastryDoughItem",
+      "displayName": "Pastry Dough",
+      "quantity": 1.0,
+      "isTag": false
+     },
+     {
+      "item": "PreparedMeatItem",
+      "displayName": "Prepared Meat",
+      "quantity": 3.0,
+      "isTag": false
+     }
+    ],
+    "product": {
+     "item": "PirozhokItem",
+     "displayName": "Pirozhok",
+     "quantity": 1.0,
+     "isTag": false
+    },
+    "byproducts": [],
+    "laborCost": 45.0,
+    "craftMinutes": 3.0,
+    "skill": {
+     "name": "AdvancedBakingSkill",
+     "level": 1
+    }
+   },
+   "vanilla": {
+    "ingredients": [
+     {
+      "item": "Fungus",
+      "displayName": "Fungus",
+      "quantity": 2.0,
+      "isTag": true
+     },
+     {
+      "item": "PastryDoughItem",
+      "displayName": "Pastry Dough",
+      "quantity": 1.0,
+      "isTag": false
+     },
+     {
+      "item": "PreparedMeatItem",
+      "displayName": "Prepared Meat",
+      "quantity": 2.0,
+      "isTag": false
+     }
+    ],
+    "product": {
+     "item": "PirozhokItem",
+     "displayName": "Pirozhok",
+     "quantity": 1.0,
+     "isTag": false
+    },
+    "byproducts": [],
+    "laborCost": 45.0,
+    "craftMinutes": 3.0,
+    "skill": {
+     "name": "AdvancedBakingSkill",
+     "level": 1
+    }
+   },
+   "fields": [
+    "ingredients"
+   ]
+  },
+  {
+   "recipe": "Plastic",
+   "displayName": "Plastic",
+   "mod": "server override",
+   "baseline": "base game",
+   "ours": {
+    "ingredients": [
+     {
+      "item": "PetroleumItem",
+      "displayName": "Petroleum",
+      "quantity": 3.0,
+      "isTag": false
+     }
+    ],
+    "product": {
+     "item": "PlasticItem",
+     "displayName": "Plastic",
+     "quantity": 4.0,
+     "isTag": false
+    },
+    "byproducts": [
+     {
+      "item": "IronScrap",
+      "displayName": "Iron Scrap",
+      "quantity": 0.5,
+      "isTag": false
+     },
+     {
+      "item": "SulfurItem",
+      "displayName": "Sulfur",
+      "quantity": 1.0,
+      "isTag": false
+     }
+    ],
+    "laborCost": 180.0,
+    "craftMinutes": 1.5,
+    "skill": {
+     "name": "OilDrillingSkill",
+     "level": 1
+    }
+   },
+   "vanilla": {
+    "ingredients": [
+     {
+      "item": "PetroleumItem",
+      "displayName": "Petroleum",
+      "quantity": 3.0,
+      "isTag": false
+     }
+    ],
+    "product": {
+     "item": "PlasticItem",
+     "displayName": "Plastic",
+     "quantity": 8.0,
+     "isTag": false
+    },
+    "byproducts": [
+     {
+      "item": "IronScrap",
+      "displayName": "Iron Scrap",
+      "quantity": 0.5,
+      "isTag": false
+     },
+     {
+      "item": "SulfurItem",
+      "displayName": "Sulfur",
+      "quantity": 1.0,
+      "isTag": false
+     }
+    ],
+    "laborCost": 180.0,
+    "craftMinutes": 1.5,
+    "skill": {
+     "name": "OilDrillingSkill",
+     "level": 1
+    }
+   },
+   "fields": [
+    "product"
+   ]
+  },
+  {
    "recipe": "PoweredStorageSilo",
    "displayName": "Powered Storage Silo",
    "mod": "server override",
@@ -11965,7 +14550,7 @@
     "product": {
      "item": "PricklyPearSeedItem",
      "displayName": "Prickly Pear Seed",
-     "quantity": 6.0,
+     "quantity": 13.0,
      "isTag": false
     },
     "byproducts": [],
@@ -11996,6 +14581,74 @@
     "craftMinutes": 0.2,
     "skill": {
      "name": "FarmingSkill",
+     "level": 1
+    }
+   },
+   "fields": [
+    "ingredients",
+    "product"
+   ]
+  },
+  {
+   "recipe": "PrimitiveBackpack",
+   "displayName": "Primitive Backpack",
+   "mod": "server override",
+   "baseline": "base game",
+   "ours": {
+    "ingredients": [
+     {
+      "item": "LeatherHideItem",
+      "displayName": "Leather Hide",
+      "quantity": 8.0,
+      "isTag": false
+     },
+     {
+      "item": "PlantFibersItem",
+      "displayName": "Plant Fibers",
+      "quantity": 25.0,
+      "isTag": false
+     }
+    ],
+    "product": {
+     "item": "BasicBackpackItem",
+     "displayName": "Basic Backpack",
+     "quantity": 1.0,
+     "isTag": false
+    },
+    "byproducts": [],
+    "laborCost": 120.0,
+    "craftMinutes": 2.0,
+    "skill": {
+     "name": "HuntingSkill",
+     "level": 1
+    }
+   },
+   "vanilla": {
+    "ingredients": [
+     {
+      "item": "LeatherHideItem",
+      "displayName": "Leather Hide",
+      "quantity": 10.0,
+      "isTag": false
+     },
+     {
+      "item": "PlantFibersItem",
+      "displayName": "Plant Fibers",
+      "quantity": 25.0,
+      "isTag": false
+     }
+    ],
+    "product": {
+     "item": "BasicBackpackItem",
+     "displayName": "Basic Backpack",
+     "quantity": 1.0,
+     "isTag": false
+    },
+    "byproducts": [],
+    "laborCost": 120.0,
+    "craftMinutes": 2.0,
+    "skill": {
+     "name": "HuntingSkill",
      "level": 1
     }
    },
@@ -12339,6 +14992,116 @@
     "skill": {
      "name": "ButcherySkill",
      "level": 2
+    }
+   },
+   "fields": [
+    "ingredients"
+   ]
+  },
+  {
+   "recipe": "RecycledCelluloseFiber",
+   "displayName": "Recycled Cellulose Fiber",
+   "mod": "server override",
+   "baseline": "base game",
+   "ours": {
+    "ingredients": [
+     {
+      "item": "WoodScrapItem",
+      "displayName": "Wood Scrap",
+      "quantity": 2.0,
+      "isTag": false
+     }
+    ],
+    "product": {
+     "item": "CelluloseFiberItem",
+     "displayName": "Cellulose Fiber",
+     "quantity": 3.0,
+     "isTag": false
+    },
+    "byproducts": [],
+    "laborCost": 60.0,
+    "craftMinutes": 1.0,
+    "skill": {
+     "name": "RecyclingSkill",
+     "level": 1
+    }
+   },
+   "vanilla": {
+    "ingredients": [
+     {
+      "item": "WoodScrapItem",
+      "displayName": "Wood Scrap",
+      "quantity": 2.0,
+      "isTag": false
+     }
+    ],
+    "product": {
+     "item": "CelluloseFiberItem",
+     "displayName": "Cellulose Fiber",
+     "quantity": 4.0,
+     "isTag": false
+    },
+    "byproducts": [],
+    "laborCost": 60.0,
+    "craftMinutes": 1.0,
+    "skill": {
+     "name": "RecyclingSkill",
+     "level": 1
+    }
+   },
+   "fields": [
+    "product"
+   ]
+  },
+  {
+   "recipe": "RefineTallow",
+   "displayName": "Refine Tallow",
+   "mod": "server override",
+   "baseline": "base game",
+   "ours": {
+    "ingredients": [
+     {
+      "item": "TallowItem",
+      "displayName": "Tallow",
+      "quantity": 5.0,
+      "isTag": false
+     }
+    ],
+    "product": {
+     "item": "OilItem",
+     "displayName": "Oil",
+     "quantity": 1.0,
+     "isTag": false
+    },
+    "byproducts": [],
+    "laborCost": 20.0,
+    "craftMinutes": 0.8,
+    "skill": {
+     "name": "AdvancedCookingSkill",
+     "level": 1
+    }
+   },
+   "vanilla": {
+    "ingredients": [
+     {
+      "item": "TallowItem",
+      "displayName": "Tallow",
+      "quantity": 18.0,
+      "isTag": false
+     }
+    ],
+    "product": {
+     "item": "OilItem",
+     "displayName": "Oil",
+     "quantity": 1.0,
+     "isTag": false
+    },
+    "byproducts": [],
+    "laborCost": 20.0,
+    "craftMinutes": 0.8,
+    "skill": {
+     "name": "AdvancedCookingSkill",
+     "level": 1
     }
    },
    "fields": [
@@ -12751,7 +15514,7 @@
      {
       "item": "PrimeCutItem",
       "displayName": "Prime Cut",
-      "quantity": 2.0,
+      "quantity": 4.0,
       "isTag": false
      }
     ],
@@ -12851,6 +15614,61 @@
     "skill": {
      "name": "HuntingSkill",
      "level": 0
+    }
+   },
+   "fields": [
+    "ingredients"
+   ]
+  },
+  {
+   "recipe": "ShuckClams",
+   "displayName": "Shuck Clams",
+   "mod": "server override",
+   "baseline": "base game",
+   "ours": {
+    "ingredients": [
+     {
+      "item": "ClamItem",
+      "displayName": "Clam",
+      "quantity": 1.0,
+      "isTag": false
+     }
+    ],
+    "product": {
+     "item": "RawFishItem",
+     "displayName": "Raw Fish",
+     "quantity": 1.0,
+     "isTag": false
+    },
+    "byproducts": [],
+    "laborCost": 25.0,
+    "craftMinutes": 0.5,
+    "skill": {
+     "name": "HuntingSkill",
+     "level": 1
+    }
+   },
+   "vanilla": {
+    "ingredients": [
+     {
+      "item": "ClamItem",
+      "displayName": "Clam",
+      "quantity": 2.0,
+      "isTag": false
+     }
+    ],
+    "product": {
+     "item": "RawFishItem",
+     "displayName": "Raw Fish",
+     "quantity": 1.0,
+     "isTag": false
+    },
+    "byproducts": [],
+    "laborCost": 25.0,
+    "craftMinutes": 0.5,
+    "skill": {
+     "name": "HuntingSkill",
+     "level": 1
     }
    },
    "fields": [
@@ -13582,6 +16400,73 @@
    ]
   },
   {
+   "recipe": "SyntheticRubber",
+   "displayName": "Synthetic Rubber",
+   "mod": "server override",
+   "baseline": "base game",
+   "ours": {
+    "ingredients": [
+     {
+      "item": "CrushedSulfurItem",
+      "displayName": "Crushed Sulfur",
+      "quantity": 1.0,
+      "isTag": false
+     },
+     {
+      "item": "PetroleumItem",
+      "displayName": "Petroleum",
+      "quantity": 3.0,
+      "isTag": false
+     }
+    ],
+    "product": {
+     "item": "SyntheticRubberItem",
+     "displayName": "Synthetic Rubber",
+     "quantity": 5.0,
+     "isTag": false
+    },
+    "byproducts": [],
+    "laborCost": 180.0,
+    "craftMinutes": 1.5,
+    "skill": {
+     "name": "OilDrillingSkill",
+     "level": 1
+    }
+   },
+   "vanilla": {
+    "ingredients": [
+     {
+      "item": "CrushedSulfurItem",
+      "displayName": "Crushed Sulfur",
+      "quantity": 1.0,
+      "isTag": false
+     },
+     {
+      "item": "PetroleumItem",
+      "displayName": "Petroleum",
+      "quantity": 3.0,
+      "isTag": false
+     }
+    ],
+    "product": {
+     "item": "SyntheticRubberItem",
+     "displayName": "Synthetic Rubber",
+     "quantity": 6.0,
+     "isTag": false
+    },
+    "byproducts": [],
+    "laborCost": 180.0,
+    "craftMinutes": 1.5,
+    "skill": {
+     "name": "OilDrillingSkill",
+     "level": 1
+    }
+   },
+   "fields": [
+    "product"
+   ]
+  },
+  {
    "recipe": "TanningLeather",
    "displayName": "Tanning Leather",
    "mod": "server override",
@@ -13828,61 +16713,6 @@
     "skill": {
      "name": "FarmingSkill",
      "level": 1
-    }
-   },
-   "fields": [
-    "ingredients"
-   ]
-  },
-  {
-   "recipe": "Tortilla",
-   "displayName": "Tortilla",
-   "mod": "server override",
-   "baseline": "base game",
-   "ours": {
-    "ingredients": [
-     {
-      "item": "CornmealItem",
-      "displayName": "Cornmeal",
-      "quantity": 1.0,
-      "isTag": false
-     }
-    ],
-    "product": {
-     "item": "TortillaItem",
-     "displayName": "Tortilla",
-     "quantity": 1.0,
-     "isTag": false
-    },
-    "byproducts": [],
-    "laborCost": 45.0,
-    "craftMinutes": 2.0,
-    "skill": {
-     "name": "AdvancedCookingSkill",
-     "level": 2
-    }
-   },
-   "vanilla": {
-    "ingredients": [
-     {
-      "item": "CornmealItem",
-      "displayName": "Cornmeal",
-      "quantity": 2.0,
-      "isTag": false
-     }
-    ],
-    "product": {
-     "item": "TortillaItem",
-     "displayName": "Tortilla",
-     "quantity": 1.0,
-     "isTag": false
-    },
-    "byproducts": [],
-    "laborCost": 45.0,
-    "craftMinutes": 2.0,
-    "skill": {
-     "name": "AdvancedCookingSkill",
-     "level": 2
     }
    },
    "fields": [
