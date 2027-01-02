@@ -471,3 +471,75 @@ def test_an_unreadable_export_is_not_cached_so_a_permission_fix_takes_effect(
 
     assert refused.source_kind != SOURCE_KIND_MODDED_EXPORT
     assert load_recipe_index().source_kind == SOURCE_KIND_MODDED_EXPORT
+
+
+def _gnome_recipe(
+    name: str, products: list[tuple[str, float]], ingredients: list[tuple[str, float]]
+) -> dict[str, Any]:
+    def entries(pairs: list[tuple[str, float]]) -> list[dict[str, Any]]:
+        return [{"ItemOrTag": item, "Quantity": {"BaseValue": qty}} for item, qty in pairs]
+
+    return {
+        "Name": name,
+        "CraftingTable": "BlastFurnaceItem",
+        "Ingredients": entries(ingredients),
+        "Products": entries(products),
+    }
+
+
+def _served(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *recipes: dict[str, Any]
+) -> dict[str, Any]:
+    path = _write(tmp_path, _export(Recipes=list(recipes)))
+    monkeypatch.setenv(MODDED_EXPORT_ENV, str(path))
+    return {r["name"]: r for r in load_recipe_index().to_dict()["recipes"]}
+
+
+def _byproducts(recipe: dict[str, Any]) -> list[tuple[str, float]]:
+    return [(b["item"], b["quantity"]) for b in recipe["byproducts"]]
+
+
+def test_a_base_game_recipe_gains_the_garbage_the_export_format_drops(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """COI-6489: IronBar.cs declares GarbageOutput CeramicScrap 0.2, and the export has no field."""
+    served = _served(
+        tmp_path,
+        monkeypatch,
+        _gnome_recipe(
+            "IronBarRecipe",
+            [("IronBarItem", 4), ("SlagItem", 1), ("ClayMoldItem", 2)],
+            [("IronConcentrateItem", 1), ("ClayMoldItem", 4)],
+        ),
+    )
+    assert _byproducts(served["IronBarRecipe"]) == [
+        ("SlagItem", 1.0),
+        ("ClayMoldItem", 2.0),
+        ("CeramicScrap", 0.2),
+    ]
+
+
+def test_a_recipe_with_no_base_game_namesake_gains_no_garbage(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    served = _served(
+        tmp_path,
+        monkeypatch,
+        _gnome_recipe("ModdedAlloyRecipe", [("ModdedAlloyItem", 2)], [("IronBarItem", 4)]),
+    )
+    assert _byproducts(served["ModdedAlloyRecipe"]) == []
+
+
+def test_garbage_the_export_already_lists_is_not_added_twice(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    served = _served(
+        tmp_path,
+        monkeypatch,
+        _gnome_recipe(
+            "IronBarRecipe",
+            [("IronBarItem", 4), ("SlagItem", 1), ("CeramicScrap", 0.5)],
+            [("IronConcentrateItem", 1)],
+        ),
+    )
+    assert _byproducts(served["IronBarRecipe"]) == [("SlagItem", 1.0), ("CeramicScrap", 0.5)]
